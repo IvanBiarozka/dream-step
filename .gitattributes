@@ -1,0 +1,9 @@
+# Preserve downloaded vendor snapshots exactly; apply source formatting to our code.
+Packages/** -text -whitespace
+Assets/Plugins/** -text -whitespace
+Assets/TutorialInfo/** -text -whitespace
+Assets/Game/**/*.cs text eol=lf
+# Unity serializers conventionally emit spaces after empty YAML values.
+*.meta whitespace=-blank-at-eol
+*.asset whitespace=-blank-at-eol
+*.unity whitespace=-blank-at-eol

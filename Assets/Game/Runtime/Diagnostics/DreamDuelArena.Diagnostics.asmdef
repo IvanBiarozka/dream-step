@@ -1,0 +1,9 @@
+{
+  "name": "DreamDuelArena.Diagnostics",
+  "rootNamespace": "DreamDuelArena.Diagnostics",
+  "references": [
+    "DreamDuelArena.Loop"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

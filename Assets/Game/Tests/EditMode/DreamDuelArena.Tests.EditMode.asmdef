@@ -1,0 +1,22 @@
+{
+  "name": "DreamDuelArena.Tests.EditMode",
+  "rootNamespace": "DreamDuelArena.Tests.EditMode",
+  "references": [
+    "DreamDuelArena.Application",
+    "DreamDuelArena.Loop",
+    "DreamDuelArena.Bootstrap",
+    "UniTask",
+    "VContainer"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

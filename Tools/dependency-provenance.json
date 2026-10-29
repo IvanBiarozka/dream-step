@@ -1,0 +1,95 @@
+[
+  {
+    "name": "com.cysharp.unitask",
+    "version": "2.5.11",
+    "path": "Packages/com.cysharp.unitask",
+    "origin": "https://github.com/Cysharp/UniTask/releases/tag/2.5.11",
+    "treeSha256": "ce69ad8d2aff6e5a44169d610eb38b49856dcc1a9f4c86af92252b1c675a9635",
+    "fileCount": 358,
+    "importVerified": false
+  },
+  {
+    "name": "com.firstgeargames.fishnet",
+    "version": "4.7.2",
+    "path": "Packages/com.firstgeargames.fishnet",
+    "origin": "https://github.com/FirstGearGames/FishNet/tree/4.7.2",
+    "treeSha256": "0cc27b08a428837530dc43d3b81d48277e4cda756b89cbdadf7bcd4844a7f980",
+    "fileCount": 2015,
+    "importVerified": false
+  },
+  {
+    "name": "com.unity.addressables",
+    "version": "2.7.6",
+    "path": "Packages/com.unity.addressables",
+    "origin": "https://download.packages.unity.com/com.unity.addressables/-/com.unity.addressables-2.7.6.tgz",
+    "treeSha256": "52030012fa1a1c439f77dd21c5c6acf4cb439b4a9d13486bee52cdcc5b2a0ad5",
+    "fileCount": 1434,
+    "importVerified": false
+  },
+  {
+    "name": "com.unity.inputsystem",
+    "version": "1.14.2",
+    "path": "Packages/com.unity.inputsystem",
+    "origin": "https://download.packages.unity.com/com.unity.inputsystem/-/com.unity.inputsystem-1.14.2.tgz",
+    "treeSha256": "d541534a387b1adb161c43d15446a71653af3f9e6ae9acfe91418531ae188712",
+    "fileCount": 1682,
+    "importVerified": false
+  },
+  {
+    "name": "com.unity.nuget.newtonsoft-json",
+    "version": "3.2.1",
+    "path": "Packages/com.unity.nuget.newtonsoft-json",
+    "origin": "Unity local registry cache, 3.2.1",
+    "treeSha256": "0ed7b35c25cd494b13efb187cbfc613c9da392e9829af94767420b17c0be03c8",
+    "fileCount": 1,
+    "importVerified": false
+  },
+  {
+    "name": "com.unity.profiling.core",
+    "version": "1.0.2",
+    "path": "Packages/com.unity.profiling.core",
+    "origin": "Unity local registry cache, 1.0.2",
+    "treeSha256": "44d50fb2d1686454d3e5bc67060ea99b957aa4a862a7c732062e5f4740178ec9",
+    "fileCount": 1,
+    "importVerified": false
+  },
+  {
+    "name": "com.unity.scriptablebuildpipeline",
+    "version": "2.5.0",
+    "path": "Packages/com.unity.scriptablebuildpipeline",
+    "origin": "https://download.packages.unity.com/com.unity.scriptablebuildpipeline/-/com.unity.scriptablebuildpipeline-2.5.0.tgz",
+    "treeSha256": "8f5acf5b57115c864781bf1851587a9f8aae469c69c23282dee6ad8bce42077f",
+    "fileCount": 332,
+    "importVerified": false
+  },
+  {
+    "name": "jp.hadashikick.vcontainer",
+    "version": "1.19.0",
+    "path": "Packages/jp.hadashikick.vcontainer",
+    "origin": "https://github.com/hadashiA/VContainer/releases/tag/1.19.0",
+    "treeSha256": "1d3a792eae6cef68280d67d955df2e83dbd445c8e0c990bba70dacb7d4be47f9",
+    "fileCount": 192,
+    "importVerified": false,
+    "upstreamTreeSha256": "bdc137fae08dc1e2272973d7a310081d3c288c423ba52e3809e1b39e0e66ead2",
+    "localPatches": [
+      {
+        "path": "Runtime/VContainer.asmdef",
+        "reason": "Disable unused optional Unity.Entities reference/versionDefine; keep UniTask integration and explicit Collections dependency."
+      }
+    ]
+  },
+  {
+    "name": "DOTween",
+    "version": "1.3.045",
+    "path": "Assets/Plugins/Demigiant/DOTween",
+    "origin": "https://dotween.demigiant.com/downloads/DOTween_1_3_045.zip",
+    "dllSha256": "c51b065925bb37c308f9a05a776cdf09f49a97a6f7c2393b4fb3b3f01c045232",
+    "importVerified": false,
+    "localPatches": [
+      {
+        "path": "Modules/DOTween.Modules.asmdef",
+        "reason": "Assembly boundary required by UniTask.DOTween; references UnityEngine.UI."
+      }
+    ]
+  }
+]

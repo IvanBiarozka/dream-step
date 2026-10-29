@@ -1,0 +1,11 @@
+{
+  "name": "DreamDuelArena.Server",
+  "rootNamespace": "DreamDuelArena.Server",
+  "references": [
+    "DreamDuelArena.Gameplay",
+    "DreamDuelArena.Application",
+    "DreamDuelArena.Loop"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

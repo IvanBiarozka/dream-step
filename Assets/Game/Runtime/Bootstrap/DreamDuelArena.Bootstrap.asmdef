@@ -1,0 +1,13 @@
+{
+  "name": "DreamDuelArena.Bootstrap",
+  "rootNamespace": "DreamDuelArena.Bootstrap",
+  "references": [
+    "DreamDuelArena.Application",
+    "DreamDuelArena.Loop",
+    "DreamDuelArena.Infrastructure",
+    "VContainer",
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

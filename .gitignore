@@ -107,3 +107,32 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Project-specific ignores
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+.DS_Store
+
+.env
+.env.*
+!.env.example
+secrets/
+.local/
+**/__pycache__/
+*.pyc
+
+# Checked-in tooling projects; Unity-generated root projects stay ignored.
+!/Tools/PortableTests/PortableTests.csproj
+!/Tools/CompileChecks/UnityCompile.csproj
+/Tools/**/bin/
+/Tools/**/obj/

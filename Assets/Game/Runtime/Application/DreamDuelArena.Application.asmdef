@@ -1,0 +1,9 @@
+{
+  "name": "DreamDuelArena.Application",
+  "rootNamespace": "DreamDuelArena.Application",
+  "references": [
+    "UniTask"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": true
+}

@@ -1,0 +1,19 @@
+{
+  "name": "DreamDuelArena.Tests.PlayMode",
+  "rootNamespace": "DreamDuelArena.Tests.PlayMode",
+  "references": [
+    "DreamDuelArena.Application",
+    "DreamDuelArena.Loop",
+    "DreamDuelArena.Bootstrap",
+    "UniTask",
+    "VContainer"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

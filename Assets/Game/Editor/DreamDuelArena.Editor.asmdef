@@ -1,0 +1,12 @@
+{
+  "name": "DreamDuelArena.Editor",
+  "rootNamespace": "DreamDuelArena.Editor",
+  "references": [
+    "DreamDuelArena.Bootstrap"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false,
+  "includePlatforms": [
+    "Editor"
+  ]
+}

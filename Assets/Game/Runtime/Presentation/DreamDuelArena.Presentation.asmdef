@@ -1,0 +1,13 @@
+{
+  "name": "DreamDuelArena.Presentation",
+  "rootNamespace": "DreamDuelArena.Presentation",
+  "references": [
+    "DreamDuelArena.Gameplay",
+    "DreamDuelArena.Loop",
+    "DreamDuelArena.Application",
+    "DOTween.Modules",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

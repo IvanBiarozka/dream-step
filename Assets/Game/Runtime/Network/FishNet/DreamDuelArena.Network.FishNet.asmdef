@@ -1,0 +1,11 @@
+{
+  "name": "DreamDuelArena.Network.FishNet",
+  "rootNamespace": "DreamDuelArena.Network.FishNet",
+  "references": [
+    "DreamDuelArena.Gameplay",
+    "DreamDuelArena.Loop",
+    "FishNet.Runtime"
+  ],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}

@@ -1,0 +1,7 @@
+{
+  "name": "DreamDuelArena.Gameplay",
+  "rootNamespace": "DreamDuelArena.Gameplay",
+  "references": [],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}
