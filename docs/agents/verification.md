@@ -15,7 +15,7 @@
 - Persistence: migrations, повреждённый локальный файл, повтор/перестановка результатов, сбой до/после DB commit, восстановление outbox. При появлении БД проверить backup/restore.
 - Performance: профилирование player/server builds с размеченными сценариями; указать железо и конфигурацию. Не подменять измерение обещанием 0 GC или 120 FPS.
 
-Unity batch commands добавляются после установки пакетов и реальных test assemblies/build entry methods. Сейчас нет собственной Bootstrap-сцены и build entry; не придумывать успешные проверки.
+Bootstrap и test assemblies созданы; отдельного build entry пока нет. Результаты Editor Test Runner и batch execution различать.
 
 Известное ограничение среды: предыдущий batch запуск 6000.5.0f1 остановился на EPERM сокета Package Manager. При повторении указать фактическую ошибку и какие проверки всё же выполнены.
 
@@ -25,4 +25,20 @@ Unity batch commands добавляются после установки пак
 
 Portable runner исполняет те же обычные NUnit EditMode тесты lifecycle/loop с исходниками UniTask по правилам его NetCore-сборки. Он не запускает Unity callbacks, сценовые тесты или PlayerLoop. Проверочная UnityCompile сборка компилирует C# против настоящих Unity DLL и исходников VContainer/UniTask/DOTween.Modules; это API/type check, не Unity build pipeline и не отдельная компиляция каждого asmdef. Vendor warnings отмечены в dependencies.md.
 
-PlayMode BootstrapTests проверяют повторную загрузку Bootstrap и реальную иерархию DI/scopes. После успешного Unity import выполнить EditMode и PlayMode через Test Runner или batch команду из плана, проверив XML. SampleScene проверяется отдельно визуально. Пока обе PlayMode проверки не выполнены, полный статус T01/T02 остаётся открытым.
+PlayMode BootstrapTests проверяют повторную загрузку Bootstrap и реальную иерархию DI/scopes. Unity import выполнен; EditMode и PlayMode запускать через Test Runner с Export Results в XML или batch команду из плана. SampleScene проверяется отдельно визуально. Актуальный результат ниже; standalone/server build проверяется отдельно.
+
+
+## Реальная проверка 2026-10-31
+
+Unity 6000.5.0f1 открыт через Hub, зависимости разрешены UPM. После обновления несовместимых пакетов C# compilation завершилась; исправлен повторный RegisterInstance(this) в AppLifetimeScope, поскольку LifetimeScope регистрирует себя сам.
+
+- **EditMode: 9 passed, 0 failed** — `Logs/EditMode-results.xml`.
+- **PlayMode: 4 passed, 0 failed** — `Logs/PlayMode-results.xml`: один root после двух загрузок Bootstrap, отмена и unregister session/match, серверная ветка AppEntryPoint без Menu, освобождение Menu при отмене незавершённой загрузки.
+- `python3 Tools/verify_t01_t02.py`: portable tests и type-check проверяются дополнительно; это не замена двух Unity XML.
+- DOTween Utility Setup/Apply и Create ASMDEF выполнены. После генерации восстановлены явная UI ссылка и autoReferenced=false.
+- SampleScene открыта визуально: стандартное небо URP, Console без ошибок. Сцена содержит камеру/свет/volume без игровых mesh, поэтому это ограниченный render smoke, не проверка будущих игровых материалов.
+- Play из SampleScene действительно переключается на Bootstrap и загружает Menu; выход возвращает исходную сцену. Menu пока пустая и не содержит камеры/UI: «No cameras rendering» при таком запуске ожидаем до T16.
+
+Повторить тесты: **Tools → Dream Duel Arena → Run EditMode Tests / Run PlayMode Tests**. Команды фильтруют собственную тестовую сборку и экспортируют XML в Logs. На время test run принудительная Bootstrap start scene отключена, после завершения восстановлена; SessionState сохраняет это правило через domain reload. Можно пользоваться и стандартным Test Runner.
+
+Ограничение T02: серверная ветка проверена внутри настоящего Unity PlayerLoop, но отдельный процесс со стартовым аргументом --server / dedicated server build ещё не запускался. Сетевая готовность, соединение и prediction сюда не входят (T07). Fresh import из чистого checkout и standalone build ещё не выполнялись.

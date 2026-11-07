@@ -2,7 +2,7 @@
 
 Корень проекта — dream-duel-arena. Unity Hub открывает именно эту папку. Документы перенесены в docs внутри корня; прежняя ../docs в общем workspace — совместимая ссылка на этот каталог, не вторая копия документации.
 
-Статус на 2026-10-30: добавлены Bootstrap/Menu, AppEntryPoint/AppLoop, scopes, начальные EntityId/TickContext, asmdef и EditMode/PlayMode тесты. Gameplay механики ещё не реализованы. Исходники зависимостей добавлены; Unity import/PlayMode остаются непроверенными. Существующие .meta сохраняются; новые уникальные .meta создаются один раз при создании assets и затем проверяются в Unity. Ниже карта назначения папок; она не утверждает наличие каждого будущего класса.
+Статус на 2026-11-07: добавлены Bootstrap/Menu, AppEntryPoint/AppLoop, scopes, начальные EntityId/TickContext, asmdef и EditMode/PlayMode тесты. Gameplay механики ещё не реализованы. Зависимости импортированы, EditMode/PlayMode прошли в Unity; standalone и server build не проверялись. Существующие .meta сохраняются; новые уникальные .meta создаются один раз при создании assets и затем проверяются в Unity. Ниже карта назначения папок; она не утверждает наличие каждого будущего класса.
 
 ```text
 dream-duel-arena/
@@ -46,7 +46,7 @@ dream-duel-arena/
 │   │                               # AddressableAssetsData определяется пакетом
 │   ├── Editor/                     # Editor-only validators/build tooling
 │   └── Tests/{EditMode,PlayMode,Network}/
-├── Packages/                       # Embedded packages + manifest; lock после успешного UPM
+├── Packages/                       # Embedded packages + manifest + настоящий UPM lock
 ├── ProjectSettings/                # Версия редактора и Unity project settings
 ├── Backend/{src,tests,migrations}/ # Целевая реализация API/статистики
 ├── Deployment/                     # Будущие Dockerfiles/Compose/runbook

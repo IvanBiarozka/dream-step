@@ -18,7 +18,7 @@
 
 - AppLifetimeScope → один AppEntryPoint; только он реализует прикладной ITickable. У своих компонентов нет Update/FixedUpdate/LateUpdate. Сетевой tick/replay приходит через один bridge SDK, не дублируется frame loop.
 - Весь влияющий на replay gameplay state явно включён в snapshot. Presentation и запись статистики отделены от повторной симуляции.
-- Только бесплатные зависимости; Fish-Net Public выбран для текущей подготовки и добавлен как embedded package. Импорт Unity/UPM пока не подтверждён; статус — в docs/dependencies.md. Новые библиотеки добавляй лишь в рамках задачи, фиксируй версию/лицензию.
+- Только бесплатные зависимости; Fish-Net Public выбран для текущей подготовки и добавлен как embedded package. Первый Unity import/compile подтверждён; версии и ограничения — в docs/dependencies.md. Новые библиотеки добавляй лишь в рамках задачи, фиксируй версию/лицензию.
 - Сохраняй Unity .meta при перемещении assets. Версии и установленные API проверяй в Packages, состояние реализации — в файлах; документация не доказательство работающего кода.
 
 Базовая проверка из корня: `python3 Tools/check_project.py`. Она проверяет docs/структуру и ограниченные source guards, не заменяет Unity import, compile, тесты или профилирование.

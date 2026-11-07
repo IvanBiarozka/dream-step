@@ -2,7 +2,7 @@
 
 Дата: 2026-10-30. Правила игры: [GDD](GDD.md). Расположение файлов: [project-structure.md](project-structure.md). Сохранения: [persistence.md](persistence.md).
 
-Статус: MonoBehaviour-компоненты, единый вход и один прикладной ITickable заданы пользователем. Unity 6, VContainer, UniTask, Addressables, DOTween и Input System утверждены. Fish-Net Public выбран при подготовке проекта; прямые пакеты добавлены. Разрешение зависимостей и импорт ещё не подтверждены; см. [dependencies.md](dependencies.md). R3 необязателен. Только бесплатные ассеты и зависимости.
+Статус: MonoBehaviour-компоненты, единый вход и один прикладной ITickable заданы пользователем. Unity 6, VContainer, UniTask, Addressables, DOTween и Input System утверждены. Fish-Net Public выбран при подготовке проекта; зависимости разрешены UPM, первый импорт и C# compilation подтверждены в Unity 6000.5.0f1; см. [dependencies.md](dependencies.md). R3 необязателен. Только бесплатные ассеты и зависимости.
 
 ## 1. Единый подход: сущности, компоненты, системы
 
@@ -163,7 +163,7 @@ Addressables: карта/config → scope/physics → прогрев пулов 
 
 Network matrix: RTT 0/50/100/150 мс, jitter 0/10/30, loss 0/1/3%, burst-loss и обрыв. Не путать RTT с one-way delay. Тестировать с двумя отдельными клиентами и dedicated server. Сходимость после доставки ввода и остановки проверяется в заданном epsilon, без требования точного float equality.
 
-Исходники прямых библиотек добавлены, но импорт не подтверждён. До runtime-кода нужно проверить импорт в 6000.5.0f1, нужные tick hooks, две сборки клиентов и Linux server. DOTS/Jobs/Burst и сложный interest management добавлять только при доказанном bottleneck. Серверная сборка исключает UI/камеру/звук, но сохраняет physics/collision data.
+Импорт и компиляция прямых библиотек в 6000.5.0f1 подтверждены. До кода мотора нужно проверить (T07a) нужные tick hooks, порядок ITickable/TimeManager, два клиента и Linux server build. DOTS/Jobs/Burst и сложный interest management добавлять только при доказанном bottleneck. Серверная сборка исключает UI/камеру/звук, но сохраняет physics/collision data.
 
 ## 13. Источники и ещё открытые технические решения
 
@@ -177,4 +177,4 @@ Network matrix: RTT 0/50/100/150 мс, jitter 0/10/30, loss 0/1/3%, burst-loss �
 
 Сейчас IAppStartup реализован через обычную additive-загрузку placeholder Menu; сервер переходит в локальный ServerReady, без запуска транспорта/readiness endpoint. Настройки/identity и реальный network readiness остаются T07/T15/T17. Addressables scene lifecycle — T13. Это временная реализация оговорённого startup seam, не завершённые меню/сервер.
 
-Логика lifecycle проверяется EditMode-тестами, которые также запускаются portable runner с реальным UniTask без Unity PlayerLoop. PlayMode BootstrapTests добавлены, но не выполнены из-за UPM IPC EPERM. Полное закрытие T01/T02 требует успешного импорта и этих тестов в Unity.
+Логика lifecycle проверяется EditMode-тестами, которые также запускаются portable runner с реальным UniTask без Unity PlayerLoop. PlayMode BootstrapTests выполнены в Unity (см. verification.md). Остаётся отдельный запуск процесса --server и standalone build.

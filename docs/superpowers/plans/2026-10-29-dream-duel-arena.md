@@ -22,6 +22,22 @@
 - Рывок без неуязвимости: один заряд, 3 секунды восстановления после окончания; доступен в воздухе. Бег по стене без таймера — до отскока или конца стены.
 - Раунд 90 секунд, затем точка 10 секунд накопления, decay 1 за 2 секунды вне зоны, contest freeze; overtime максимум 60 секунд. Матч до трёх побед.
 
+## Открытые решения (не принимать молча)
+
+- **Бесконечный матч из ничьих.** GDD: ничья раунда без очков, общего лимита матча нет. При серии ничьих матч не завершается. Нужно решение владельца GDD: лимит раундов, sudden-death или оставить как есть. До решения T11 тестирует только текущие правила и логирует число подряд идущих ничьих.
+- **Стек backend** — [ADR (предложено)](../../decisions/2026-11-07-backend-stack.md). Нужно утверждение до начала T15.
+- **Физическое взаимодействие игроков** (толкаются или нет) — архитектура §7 предлагает «нет»; проверить в T07/T08 на ощущениях.
+- **Эталонный ПК** для бюджетов — не выбран; нужен до первых измерений T04.
+
+## Риски и запасной план
+
+| Риск | Сигнал | Запасной вариант |
+|---|---|---|
+| Fish-Net Public prediction не вмещает kinematic motor с ручным snapshot/restore | T07a: reconcile не сходится или требует NetworkTransform/Rigidbody | Свой tick-based replicate/reconcile поверх Tugboat с теми же PlayerSnapshot/PlayerInputFrame; адаптер Network/FishNet заменяется, gameplay-системы нет |
+| Порядок ITickable и TimeManager даёт лишний кадр задержки | T07a: измеренная задержка ввода > 1 tick | Читать ввод только в network tick callback, ITickable — для презентации |
+| Расхождение PhysX клиента и сервера | T07b: корректировки > epsilon на ровной поверхности | Ограничить motor собственными sweep/overlap queries, исключить Rigidbody |
+| Backend раздувает объём | T15 не закрывается за разумное время | Урезать до комнат по коду + direct connect; очередь и PostgreSQL — P3 |
+
 ## Review Focus
 
 - Малый FPS и несколько кликов между ticks: edge не теряется и не выполняется повторно — T03/T07.
@@ -29,6 +45,8 @@
 - Тонкие стены/низкий потолок: рывок не проходит сквозь геометрию, выход из подката безопасен — T04/T05.
 - Смерть, захват и подбор одновременно: исход не зависит от порядка сущностей/callbacks — T08/T10/T11.
 - Повтор результата и обрыв HTTP после commit: статистика не удваивается — T18.
+- Враждебный ввод (NaN, диапазоны, sequence, rate) и зависший клиент: сервер не падает и не ждёт вечно — T07d.
+- Несовместимые версии клиента/сервера не входят в матч — T07d.
 
 ## Цвета и статусы
 
@@ -36,20 +54,23 @@
 
 Приоритет не заменяет зависимости: P2-настройки могут делаться раньше независимой P1-задачи. Checkbox отмечается только после проверенного результата. Каждый Task заканчивается небольшим отдельным commit после успешной проверки; коммиты/публикация не выполняются самим созданием этого плана.
 
-| Этап | Задачи | Результат |
-|---|---|---|
-| 0. Рабочая основа | T01–T03 | Редактор импортирует зависимости; единый запуск и ввод |
-| 1. Движение | T04–T06 | Приятный и восстанавливаемый паркур |
-| 2. Сетевой каркас | T07 | Два клиента + dedicated server, prediction |
-| 3. Бой и матч | T08–T11 | Полностью играемый матч с ресурсами и точкой |
-| 4. Сетевое качество | T12 | Проверенная политика попаданий/защиты при задержке |
-| 5. Контент/подключение | T13–T16 | Две карты, обучение движению, комнаты, очередь и UI |
-| 6. Сохранения | T17–T18 | Настройки и серверная карьерная статистика |
-| 7. Поставка | T19–T20 | Проверенные сборки, сервер и демонстрация |
+| Этап | Задачи | Результат | Demo-сценарий («готово» этапа) |
+|---|---|---|---|
+| 0. Рабочая основа | T01–T03 | Редактор импортирует зависимости; единый запуск и ввод | Play из Editor → Bootstrap → Menu; Jump между ticks не теряется на 30/60/144 FPS |
+| 0.5 Сетевой спайк | T07a | Prediction Fish-Net подтверждён на капсуле до написания мотора | Два клиента + сервер, куб двигается, reconcile сходится при RTT 100 мс |
+| 1. Движение | T04–T06 | Приятный и восстанавливаемый паркур | Тренировочная площадка проходится связкой wall run → отскок → dash → slide |
+| 2. Сетевой каркас | T07, T07b–T07d | Dedicated server, prediction мотора, overlay, CI/Linux build, handshake | Два клиента гоняют мотор по сети при RTT 100 мс/loss 1%; Linux server собирается и стартует |
+| 3. Бой и матч | T08–T11 | Полностью играемый матч с ресурсами и точкой | Матч до 3 побед между двумя процессами без backend (direct connect) |
+| 4. Сетевое качество | T12a, T12 | Интерполяция, измеренный baseline, политика попаданий при задержке | Таблица измерений по матрице RTT/jitter/loss; docs/decisions/lag-policy.md |
+| 5. Контент/подключение | T13–T16, T16a | Две карты, обучение движению, комнаты, очередь, UI, минимальное аудио | Menu → Search/Room → Match → Results → Rematch без вмешательства в Editor |
+| 6. Сохранения | T17–T18 | Настройки и серверная карьерная статистика | Перезапуск возвращает настройки; один матч меняет агрегаты ровно один раз |
+| 7. Поставка | T19–T20 | Проверенные сборки, сервер и демонстрация | Release builds вне Editor; clean clone запускается по инструкции |
 
 ## Как выполнять и проверять
 
 Имена ниже — целевые файлы, если они ещё отсутствуют. До runtime-кода T01 добавляет asmdef/Test assemblies. Для каждой логической задачи: сначала тест ожидаемого поведения, затем минимальная реализация, затем проверка и commit. Визуальная/инфраструктурная задача вместо искусственного unit test имеет явную проверку в Editor/build.
+
+**Сквозное правило:** каждая задача движения/боя/снарядов/подборов вместе с проверкой замеряет GC после прогрева (Profiler/ProfilerRecorder, сценарий записан в коммите) и сверяет с бюджетами architecture §12. Нулевая аллокация проверяется замером, а не декларируется. Бюджеты в T19 подтверждаются на тех же сценариях, а не вводятся заново.
 
 Unity batch-пример после успешного импорта (UNITY_EDITOR — путь к установленному executable, PROJECT_PATH — абсолютный путь клона):
 
@@ -63,27 +84,27 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T01 🔴 P0 — Импорт, зависимости и сборки
 
-**Статус 2026-10-30:** сборки/интеграционные ссылки подготовлены и статически проверены; импорт/lock/визуальный smoke заблокированы UPM EPERM. Задача целиком не закрыта.
+**Статус 2026-10-31:** T01 завершён в установленном Editor: UPM resolution/lock, compilation, DOTween setup, test-runner smoke и ограниченный визуальный smoke SampleScene подтверждены. Fresh checkout import и standalone build отдельно не проверялись.
 
 **Files:** Packages/manifest.json; Packages/*/package.json; Assets/Plugins/Demigiant/DOTween; ProjectSettings/ProjectSettings.asset; Assets/Game/Tests/{EditMode,PlayMode}; docs/dependencies.md.
 **Depends:** нет. **Interface:** закреплённые package identities/версии, тестовые сборки DreamDuelArena.Tests; gameplay API пока нет.
 
-- [ ] Открыть 6000.5.0f1, завершить UPM resolution, импорт URP/Input System и DOTween setup; сохранить .meta.
+- [x] Открыть 6000.5.0f1, завершить UPM resolution, импорт URP/Input System и DOTween setup; сохранить .meta.
 - [x] Создать ацикличные runtime/test asmdef по карте проекта; включить UniTask-интеграцию VContainer, проверить ссылки на DOTween modules.
-- [ ] Выполнить минимальный test-runner smoke test, проверить SampleScene без розовых материалов и Console compile errors.
-- [ ] Зафиксировать реальный packages-lock.json; записать resolved versions/лицензии. **Готово:** clean import и smoke test проходят, а не только существует manifest.
+- [x] Выполнить минимальный test-runner smoke test, проверить SampleScene без розовых материалов и Console compile errors.
+- [x] Зафиксировать реальный packages-lock.json; записать resolved versions/лицензии. **Готово:** clean import и smoke test проходят, а не только существует manifest.
 
 ### T02 🔴 P0 — Единый вход, scopes и один frame dispatcher
 
-**Статус 2026-10-30:** код и сцены реализованы; 9 portable lifecycle/dispatch tests проходят, C# type-check против DLL Unity 6.5 проходит. PlayMode-тесты duplicate root и disposal DI-scopes добавлены, но не запускались. Задача целиком не закрыта.
+**Статус 2026-10-31:** реализация проверена в Unity: 9 EditMode + 4 PlayMode passed. Исправлены duplicate registration root и конфликт Bootstrap start scene с Test Runner. Остаётся отдельный smoke запуска процесса --server; серверная ветка AppEntryPoint уже проверена PlayMode-тестом.
 
 **Files:** Runtime/Bootstrap/{AppLifetimeScope,AppEntryPoint}.cs; Runtime/Loop/{AppLoop,IFrameSystem}.cs; Content/Scenes/Bootstrap/Bootstrap.unity; Tests/PlayMode/BootstrapTests.cs.
 **Depends:** T01. **Interfaces:** AppEntryPoint : IAsyncStartable, ITickable; AppLoop.Tick(float deltaTime); IFrameSystem.TickFrame(float deltaTime); EntityId и TickContext в Gameplay/Player/State (значения tick/delta/epoch).
 
-- [ ] Тест BootstrapTests: повторная загрузка bootstrap не создаёт второй entry point; Tick в Booting безопасен; cancel не запускает Menu позднее.
+- [x] Тест BootstrapTests: повторная загрузка bootstrap не создаёт второй entry point; Tick в Booting безопасен; cancel не запускает Menu позднее.
 - [x] Реализовать AppScope → SessionScope → MatchScope; один dispatcher без регистрации дополнительных ITickable.
 - [ ] Проверить старт client/server mode из одной Bootstrap; ошибку boot отобразить/залогировать и очистить partial resources.
-- [ ] Запустить тесты и `Tools/check_project.py`. **Готово:** счётчик активных AppEntryPoint равен 1, циклы компонентов отсутствуют.
+- [x] Запустить тесты и `Tools/check_project.py`. **Готово:** счётчик активных AppEntryPoint равен 1, циклы компонентов отсутствуют.
 
 ### T03 🔴 P0 — Ввод и компонентная регистрация
 
@@ -94,6 +115,17 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 - [ ] Создать Move/Look/Jump/Slide/Dash/Attack/Throw/Block, UI context и отключение ввода при отсчёте/смерти.
 - [ ] Подключить сбор к AppLoop и callbacks Input System, без Update у PlayerInputComponent; cache references при регистрации.
 - [ ] Проверить 30/60/144 FPS и многократный spawn/despawn. **Готово:** нет потерянных edges и дублирующихся registrations.
+
+### T07a 🔴 P0 — Сетевой спайк: prediction на капсуле до мотора
+
+**Files:** Network/FishNet/{NetworkTickBridge,SpikePlayerAdapter}.cs (черновые, могут быть заменены в T07); Content/Scenes/Spike/Spike.unity; Tests/Network/SpikeNotes.md → docs/decisions/2026-MM-DD-prediction-spike.md.
+**Depends:** T02, T03. **Interfaces:** NetworkTickBridge вызывает MatchTickPipeline.Step(in TickContext) по событию TimeManager; PlayerInputFrame уже из T03.
+
+- [ ] Минимальная сцена: сервер + два клиента (отдельные процессы), капсула движется по PlayerInputFrame через Fish-Net replicate/reconcile без NetworkTransform на том же root.
+- [ ] Измерить фактический порядок ITickable.Tick, input callbacks и tick events TimeManager; зафиксировать лишний кадр задержки, если есть.
+- [ ] Проверить восстановление ручного snapshot (позиция/скорость/таймеры) и сходимость в epsilon при RTT 100 мс, loss 1% (встроенный/внешний симулятор задержки).
+- [ ] Собрать Linux dedicated server (Mono или IL2CPP) и запустить его с `--server`; закрыть остаток T02.
+- [ ] **Готово:** написана короткая запись решения: работает ли prediction Fish-Net Public с нашей моделью, или включается запасной вариант из раздела рисков. Только после этого начинать T04.
 
 ### T04 🔴 P0 — Capsule motor и snapshot
 
@@ -134,6 +166,37 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 - [ ] Проверить фактический порядок frame-input/network ticks, движение обоих до combat, replay без повторного consume mouse/edges.
 - [ ] **Готово:** network Step не вызывается ещё раз из ITickable, slow render не меняет скорость, клиенты не назначают себе позицию/ресурсы.
 
+### T07b 🔴 P0 — Сетевой оверлей и симуляция плохой сети
+
+**Files:** Diagnostics/{NetworkOverlay,NetworkMetrics}.cs; Network/FishNet/LatencySimulatorSettings.cs; Tests/Network/MetricsTests.cs.
+**Depends:** T07. **Interfaces:** NetworkMetrics (RTT, jitter, loss, correction distance, reconcile count/s, input queue depth, tick backlog) только read-only для UI; профиль задержки задаётся конфигом, не кодом gameplay.
+
+- [ ] Метрики собираются без аллокаций в тике; оверлей включается клавишей/настройкой и отсутствует на сервере.
+- [ ] Профили плохой сети (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%, burst-loss) переключаются без пересборки; применяются только в Editor/Development build.
+- [ ] Записать числа correction distance в CSV/лог для сравнений в T12a.
+- [ ] **Готово:** по оверлею и логу видно, когда клиент расходится с сервером; вся матрица T12a воспроизводится одной настройкой.
+
+### T07c 🔴 P0 — CI и воспроизводимые сборки
+
+**Files:** .github/workflows/ci.yml (или Tools/ci.sh); Editor/Build/BuildEntry.cs (BuildClient/BuildServer, ранний вариант); docs/agents/verification.md.
+**Depends:** T07a. **Interfaces:** команды `check_project.py`, portable-тесты, Unity EditMode (при наличии лицензии/раннера), Linux server build.
+
+- [ ] Автоматически запускать `python3 Tools/check_project.py` и `Tools/verify_t01_t02.py` на каждый push.
+- [ ] Unity EditMode/PlayMode в CI только если доступен бесплатный путь активации; иначе явно документировать «локально перед commit» вместо притворной проверки.
+- [ ] Скрипт сборки Linux server и Windows/macOS client; артефакты вне git.
+- [ ] **Готово:** проблемы IL2CPP/stripping и Fish-Net codegen выявляются в первых этапах, а не в T19.
+
+### T07d 🔴 P0 — Handshake, lifecycle сервера и дисконнект
+
+**Files:** Network/FishNet/ProtocolHandshake.cs; Server/{ServerLifecycle,ClientWatchdog,InputValidator}.cs; Tests/Network/{HandshakeTests,InputValidatorTests}.cs.
+**Depends:** T07. **Interfaces:** ProtocolVersion/ContentHash/ConfigHash сравниваются до допуска в матч; InputValidator.TryAccept(in PlayerInputFrame, in ConnectionState) → bool.
+
+- [ ] Тесты: несовместимые protocol/content/config hash отклоняются; третий клиент отклоняется; повтор handshake безопасен.
+- [ ] InputValidator: NaN/Infinity, диапазоны Move/pitch, sequence назад/дубликат, tick из будущего/слишком старый, rate limit по edges; все случаи покрыты тестами враждебного ввода.
+- [ ] ClientWatchdog: нет input N мс → отпустить held, затем технический проигрыш (в T11 связывается с MatchSystem); сервер не ждёт бесконечно.
+- [ ] ServerLifecycle: Idle → WaitingPlayers → InMatch → Finished → выход процесса/возврат в пул; режим direct connect (host:port) для разработки без backend.
+- [ ] **Готово:** сервер переживает мусорный ввод и обрыв клиента; процесс завершает матч и освобождает слот предсказуемо.
+
 ### T08 🟠 P1 — Меч, блок и серверный урон
 
 **Files:** Combat/Components/PlayerCombatComponent.cs; Combat/Systems/{MeleeSystem,BlockSystem,DamageSystem}.cs; Combat/State/DamageEvent.cs; Tests/EditMode/CombatRulesTests.cs.
@@ -170,16 +233,24 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 - [ ] Тесты 90 секунд → overtime, 10 секунд capture, contest freeze, decay 1/2, overtime60 → ничья без очков, матч до3 побед.
 - [ ] Реализовать отсчёт3 секунды, чередование spawn, полный reset здоровья/ресурсов/actions/pickups/point и отмену старых epoch events.
-- [ ] Тесты damage/death до capture, simultaneous death → ничья; disconnect → technical defeat.
+- [ ] Тесты damage/death до capture, simultaneous death → ничья; disconnect → technical defeat (watchdog из T07d); выход за техническую границу → поражение в раунде.
+- [ ] Счётчик подряд идущих ничьих раунда в MatchState и лог; поведение при серии ничьих — по решению из «Открытые решения».
 - [ ] **Готово:** отдельные процессы проходят матч до экрана результата, повторные сетевые сообщения не завершают раунд второй раз.
 
-### T12 🔴 P0 — Интерполяция и проверенная политика задержки
+### T12a 🔴 P0 — Интерполяция и измеренный baseline
 
-**Files:** Network/FishNet/RemotePlayerInterpolation.cs; Server/CombatHistory.cs; Combat/Systems/HistoricalHitQuery.cs; Tests/Network/LagPolicyTests.cs; docs/decisions/lag-policy.md.
-**Depends:** T11. **Interfaces:** bounded CombatHistory.Record(tick, epoch, hitbox, blockState); Query для выбранного допустимого исторического момента; presentation читает snapshots отдельно от simulation root.
+**Files:** Network/FishNet/RemotePlayerInterpolation.cs; Tests/Network/BaselineTests.cs; docs/decisions/lag-baseline.md.
+**Depends:** T07b (интерполяция); бой для baseline-измерений — после T09.
 
-- [ ] Измерить baseline current-tick melee/projectiles при RTT 0/50/100/150, jitter0/10/30, loss0/1/3%, burst-loss.
-- [ ] Реализовать interpolation buffer/ограниченную экстраполяцию и smoothing только visual root.
+- [ ] Реализовать interpolation buffer 2–3 снимка с ограниченной экстраполяцией и smoothing только visual root; камера и оружие не трогают gameplay root.
+- [ ] После T09 измерить baseline current-tick melee/projectiles по матрице RTT/jitter/loss (профили T07b) и записать таблицу.
+- [ ] **Готово:** в docs есть таблица измерений; интерполяция не меняет simulation state.
+
+### T12 🟠 P1 — Историческая политика задержки
+
+**Files:** Server/CombatHistory.cs; Combat/Systems/HistoricalHitQuery.cs; Tests/Network/LagPolicyTests.cs; docs/decisions/lag-policy.md.
+**Depends:** T11, T12a. Без T12a и этой политики боевая часть остаётся неподтверждённой при задержке. **Interfaces:** bounded CombatHistory.Record(tick, epoch, hitbox, blockState); Query для выбранного допустимого исторического момента; presentation читает snapshots отдельно от simulation root.
+
 - [ ] Зафиксировать attacker/defender policy до исторических запросов. Ограничить историю/входной tick; позиция и блок берутся из согласованного времени. Pro-кода нет.
 - [ ] Добавлять projectile catch-up только при доказанной необходимости и с проверками исторической траектории; исходный baseline остаётся тестируемым.
 - [ ] **Готово:** нет дублирующего урона/reopened rounds, известны измеренные ограничения ping; политика документирована, а не объявлена решённой одной галочкой.
@@ -206,8 +277,9 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 ### T15 🟠 P1 — Комнаты и случайный подбор
 
 **Files:** Application/{CreateRoom,JoinRoom,FindMatch,CancelSearch}UseCase.cs; Infrastructure/Backend/SessionApiClient.cs; Backend/src/Sessions; Backend/tests/MatchmakingTests.
-**Depends:** T07, T13; backend stack подтвердить перед реализацией. **Interfaces:** admission allocationId/matchId/playerId/endpoint/expiresAt/token; idempotent request ID.
+**Depends:** T07, T07d, T13; backend stack: утвердить [ADR](../../decisions/2026-11-07-backend-stack.md) до начала. **Interfaces:** admission allocationId/matchId/playerId/endpoint/expiresAt/token; idempotent request ID.
 
+- [ ] До кода: решение по ADR (стек и минимальный объём); матч без backend остаётся рабочим через direct connect из T07d.
 - [ ] Тесты duplicate request, отмена поиска одновременно с allocation, истёкший token и третий игрок в комнате.
 - [ ] Реализовать комнаты по коду и общую очередь без рейтинга, atomic reservation двух слотов, heartbeat/lease и готовность.
 - [ ] Выдавать token только на назначенный сервер; клиент не может выбрать чужой allocation.
@@ -219,9 +291,19 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Depends:** T11, T15. **Interfaces:** read-only presentation snapshot, UI commands в Application; frames через AppLoop.
 
 - [ ] Показать HP/ammo/dash/time/score/capture, Ready, search/cancel, results/rematch и ошибки подключения.
+- [ ] Экран настроек: rebinding клавиш Input System, FOV, sensitivity; поведение при потере фокуса окна (отпустить held, показать курсор).
 - [ ] DOTween только на UI; stopping/recycling при закрытии; FOV/sensitivity, отключение shake/tilt.
 - [ ] Проверить controller отсутствует в обязательном объёме; камеры без своего LateUpdate; UI после replay не дублирует effects.
 - [ ] **Готово:** можно пройти путь Menu → Search/Room → Match → Results → Rematch/Menu без ручного Editor вмешательства.
+
+### T16a 🟡 P2 — Минимальное аудио
+
+**Files:** Presentation/Audio/{AudioSystem,AudioCueComponent}.cs; Content/Audio; Content/Configurations/AudioCues.asset.
+**Depends:** T09, T16. **Interfaces:** AudioSystem.Play(AudioCueId, in CueContext) вызывается из подтверждённых/дедуплицированных FX-событий, не из replay.
+
+- [ ] Бесплатные/сгенерированные звуки: удар, блок, бросок/попадание сюрикена, подбор, отсчёт, победа/поражение раунда; лицензии источников в provenance.
+- [ ] Серверная сборка не содержит и не загружает аудио; один AudioSource-пул без Update.
+- [ ] **Готово:** каждый ключевой игровой момент имеет звук; replay не дублирует звуки.
 
 ### T17 🟡 P2 — Локальные сохранения настроек
 
@@ -229,7 +311,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Depends:** T03, T16. **Interfaces:** LoadAsync(CancellationToken) → SettingsData; SaveAsync(SettingsData, CancellationToken); schemaVersion и последовательная очередь записи.
 
 - [ ] Тесты отсутствующего/повреждённого файла, миграции старой schema, диапазонов и прерванной записи.
-- [ ] Сохранять sensitivity/FOV/audio/graphics/input overrides, temp+replace и last-valid backup; не только OnApplicationQuit.
+- [ ] Сохранять sensitivity/FOV/audio/graphics/input overrides (rebinding из T16), temp+replace и last-valid backup; не только OnApplicationQuit.
 - [ ] **Готово:** перезапуск возвращает настройки, повреждение восстанавливается безопасно, файл не пишет каждый тик.
 
 ### T18 🟡 P2 — Серверная карьерная статистика
@@ -245,11 +327,11 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 ### T19 🔴 P0 — Сборки, сервер и эксплуатационные проверки
 
 **Files:** Editor/Build/BuildEntry.cs; Deployment/{Dockerfile.server,Dockerfile.api,compose.yaml}; Tests/Network; docs/operations.md.
-**Depends:** T12–T18. **Interfaces:** BuildClient/BuildServer, согласованные protocol/content versions; health/readiness endpoints.
+**Depends:** T07c, T12–T18. **Interfaces:** BuildClient/BuildServer (расширение раннего варианта из T07c), согласованные protocol/content versions; health/readiness endpoints.
 
 - [ ] Собрать клиент и Linux dedicated server; запускать контейнеры с постоянной DB volume и секретами вне git.
 - [ ] Выполнить backup/restore и миграции БД; оборвать клиента/сервер/API и проверить исход/очередь/outbox.
-- [ ] Измерить player/server CPU p95/p99, replay budget, GC, RSS и трафик на фиксированном железе; сопоставить с architecture budgets.
+- [ ] Повторить сценарии замера из задач T04–T11 на release-сборках; измерить player/server CPU p95/p99, replay budget, GC, RSS и трафик на фиксированном железе; сопоставить с architecture budgets.
 - [ ] **Готово:** release builds запускаются вне Editor, нет tick backlog/неограниченного роста памяти, ограничения подтверждены измерениями.
 
 ### T20 🟡 P2 — Демобилд и документация
@@ -272,8 +354,8 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ## Контроль покрытия
 
-GDD: движение T03–T06; melee/block T08; сюрикены T09; ресурсы T10; раунд/точка/reset T11; обе карты T14; HUD/camera T16; rooms/random T15; плохая сеть T07/T12; сохранения T17/T18. Архитектура: entry/tick T02/T07; content T13; performance и release T19. Дополнительные платформы/механики остаются T21, не частью первой поставки.
+GDD: движение T03–T06; melee/block T08; сюрикены T09; ресурсы T10; раунд/точка/reset T11; обе карты T14; HUD/camera T16; rooms/random T15; плохая сеть T07/T12; сохранения T17/T18. Архитектура: entry/tick T02/T07a/T07; handshake/lifecycle T07d; диагностика T07b; CI T07c; content T13; performance T04–T11 + T19; release T19. Аудио T16a. Доп.: открытые решения и риски — отдельные разделы выше. Дополнительные платформы/механики остаются T21, не частью первой поставки.
 
 ## Текущее выполнение
 
-T01/T02 реализуются: отмечены только проверенные шаги. Импорт/PlayMode остаются открытыми; остальные игровые задачи не начаты. Фактический статус зависимостей/блокеров приведён в [dependencies.md](../../dependencies.md), не подменяется checkbox этого плана.
+T01 проверен в Editor; T02 реализован и прошёл EditMode/PlayMode, остаётся отдельный запуск --server (закрывается в T07a). Следующий шаг: T03, затем T07a до начала мотора. Остальные игровые задачи не начаты. Фактический статус зависимостей/блокеров приведён в [dependencies.md](../../dependencies.md), не подменяется checkbox этого плана.

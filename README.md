@@ -8,9 +8,9 @@
 
 Проект находится в клоне `https://github.com/IvanBiarozka/dream-step.git`, локальный каталог — `dream-duel-arena`. Из-за DNS-ограничения создан клон существующего локального checkout (58df1ac), origin сохранён; remote HEAD не сверялся. Предыдущие пути ArenaDuel и workspace docs сохранены совместимыми ссылками.
 
-Выбран установленный **Unity 6000.5.0f1**. Добавлены официальный URP starter (SampleScene/Settings), игровые папки, GDD/архитектура, harness и план. Исходники прямых зависимостей установлены в Packages, DOTween — в Assets/Plugins. **Импорт/компиляция не подтверждены:** batch UPM остановился на запрете локального сокета EPERM. См. [статус установки](docs/dependencies.md).
+Выбран установленный **Unity 6000.5.0f1**. Добавлены официальный URP starter (SampleScene/Settings), игровые папки, GDD/архитектура, harness и план. Зависимости закреплены в manifest/UPM lock и embedded packages, DOTween — в Assets/Plugins. **Импорт и C# compilation подтверждены в обычном редакторе.** См. [статус установки](docs/dependencies.md).
 
-Добавлены Bootstrap/Menu, AppEntryPoint, общий AppLoop, App/Session/Match scopes и обязательные asmdef. Есть 9 проходящих portable tests и добавленные PlayMode tests. Gameplay механики, сетевой прототип и backend ещё не реализованы. Меню пока placeholder; импорт/PlayMode в Unity не подтверждены.
+Добавлены Bootstrap/Menu, AppEntryPoint, общий AppLoop, App/Session/Match scopes и обязательные asmdef. В Unity проходят 9 EditMode и 4 PlayMode теста; portable runner дополнительно проверяет 9 тестов. Gameplay механики, сетевой прототип и backend ещё не реализованы. Меню пока пустой placeholder. Отдельный запуск процесса --server и standalone build ещё не проверены.
 
 ## Технологии
 
@@ -18,11 +18,11 @@
 |---|---|
 | Движок / rendering | Unity 6000.5.0f1 / URP 17.5.0 |
 | DI и lifecycle | VContainer 1.19.0 |
-| Управление | Unity Input System 1.14.2 |
+| Управление | Unity Input System 1.20.1 |
 | Асинхронные операции/HTTP | UniTask 2.5.11 |
-| Загрузка контента | Addressables 2.7.6 |
+| Загрузка контента | Addressables 2.9.1 |
 | UI-анимации | DOTween 1.3.045, бесплатная версия |
-| Multiplayer | Fish-Net Public 4.7.2 |
+| Multiplayer | Fish-Net Public, upstream ref 4.7.3 (package metadata 4.7.2) |
 | Сохранения | Локальный JSON; API + PostgreSQL и Docker Compose предложены для серверной статистики |
 
 Только бесплатные ассеты, фреймворки и плагины. Платные Fish-Net Pro-функции не входят в план. Публичный серверный хостинг — отдельный вопрос расходов.
@@ -48,7 +48,7 @@ ECS-подобная композиция на GameObject/MonoBehaviour: сущ�
 
 ## Работа с проектом
 
-Добавьте этот каталог через Unity Hub, используйте редактор из ProjectSettings/ProjectVersion.txt. Дождитесь импорта, проверьте Console/UPM и выполните DOTween setup по dependencies.md. После завершения импорта запустите Bootstrap и PlayMode tests для закрытия T01/T02; Editor/build entry настроен на Bootstrap. SampleScene остаётся reference шаблона.
+Добавьте этот каталог через Unity Hub, используйте редактор из ProjectSettings/ProjectVersion.txt. Дождитесь импорта, проверьте Console/UPM и выполните DOTween setup по dependencies.md. Editor Play и первая сцена Build Settings настроены на Bootstrap. Тесты: Tools → Dream Duel Arena → Run EditMode Tests / Run PlayMode Tests; XML сохраняется в Logs. SampleScene остаётся reference шаблона.
 
 Проверка документации/структуры из корня:
 
