@@ -31,6 +31,12 @@ try:
         errors.append('Manifest dependencies must be an object')
 except (OSError, ValueError) as exc:
     errors.append(f'Manifest: {exc}')
+# A cached package descriptor is not an installed embedded package.
+for descriptor in (ROOT / 'Packages').glob('*/package.json'):
+    payload = [p for p in descriptor.parent.rglob('*')
+               if p.is_file() and p.name not in ('package.json', 'package.json.meta')]
+    if not payload:
+        errors.append(f'Embedded package contains only its descriptor: {descriptor.parent.name}')
 try:
     if not re.search(r'^m_EditorVersion: 6000\.', (ROOT / 'ProjectSettings/ProjectVersion.txt').read_text(), re.M):
         errors.append('Expected Unity 6 editor version')
@@ -90,7 +96,7 @@ editor_version = (ROOT / 'ProjectSettings/ProjectVersion.txt').read_text().split
 unity_contents = args.unity_contents or Path('/Applications/Unity/Hub/Editor') / editor_version / 'Unity.app/Contents'
 builtin = unity_contents / 'Resources/PackageManager/BuiltInPackages'
 external_names = set()
-for base in (ROOT / 'Packages', ROOT / 'Assets/Plugins', builtin):
+for base in (ROOT / 'Packages', ROOT / 'Library/PackageCache', ROOT / 'Assets/Plugins', builtin):
     for path in base.rglob('*.asmdef'):
         if any(part.endswith('~') for part in path.parts):
             continue
