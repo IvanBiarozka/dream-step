@@ -23,7 +23,7 @@
 | Загрузка контента | Addressables 2.9.1 |
 | UI-анимации | DOTween 1.3.045, бесплатная версия |
 | Multiplayer | Fish-Net Public, upstream ref 4.7.3 (package metadata 4.7.2) |
-| Сохранения | Локальный JSON; API + PostgreSQL и Docker Compose предложены для серверной статистики |
+| Сохранения | Локальный JSON; API (ASP.NET Core) + PostgreSQL + Docker Compose выбраны для серверной статистики (ещё не реализованы) |
 
 Только бесплатные ассеты, фреймворки и плагины. Платные Fish-Net Pro-функции не входят в план. Публичный серверный хостинг — отдельный вопрос расходов.
 

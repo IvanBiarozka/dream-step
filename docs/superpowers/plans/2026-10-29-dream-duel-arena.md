@@ -6,7 +6,7 @@
 
 **Architecture:** GameObject — сущность, MonoBehaviour-компоненты — состояние/ссылки, обычные C# системы — обработка. AppLifetimeScope создаёт один AppEntryPoint; один ITickable управляет кадром, network tick и replay SDK поступают через один bridge. Dedicated server авторитетен.
 
-**Tech Stack:** Unity 6000.5.0f1, URP, Unity Input System, VContainer, UniTask, Addressables, бесплатный DOTween, Fish-Net Public. Для онлайн-статистики предложены ASP.NET Core + PostgreSQL + Docker Compose; backend стек ещё требует утверждения.
+**Tech Stack:** Unity 6000.5.0f1, URP, Unity Input System, VContainer, UniTask, Addressables, бесплатный DOTween, Fish-Net Public. Backend: ASP.NET Core + PostgreSQL + Docker Compose ([решение принято](../../decisions/2026-11-07-backend-stack.md)).
 
 **Spec:** [GDD](../../GDD.md), [architecture](../../architecture.md), [persistence](../../persistence.md), [структура](../../project-structure.md).
 
@@ -25,7 +25,6 @@
 ## Открытые решения (не принимать молча)
 
 - **Бесконечный матч из ничьих.** GDD: ничья раунда без очков, общего лимита матча нет. При серии ничьих матч не завершается. Нужно решение владельца GDD: лимит раундов, sudden-death или оставить как есть. До решения T11 тестирует только текущие правила и логирует число подряд идущих ничьих.
-- **Стек backend** — [ADR (предложено)](../../decisions/2026-11-07-backend-stack.md). Нужно утверждение до начала T15.
 - **Физическое взаимодействие игроков** (толкаются или нет) — архитектура §7 предлагает «нет»; проверить в T07/T08 на ощущениях.
 - **Эталонный ПК** для бюджетов — не выбран; нужен до первых измерений T04.
 
@@ -36,7 +35,7 @@
 | Fish-Net Public prediction не вмещает kinematic motor с ручным snapshot/restore | T07a: reconcile не сходится или требует NetworkTransform/Rigidbody | Свой tick-based replicate/reconcile поверх Tugboat с теми же PlayerSnapshot/PlayerInputFrame; адаптер Network/FishNet заменяется, gameplay-системы нет |
 | Порядок ITickable и TimeManager даёт лишний кадр задержки | T07a: измеренная задержка ввода > 1 tick | Читать ввод только в network tick callback, ITickable — для презентации |
 | Расхождение PhysX клиента и сервера | T07b: корректировки > epsilon на ровной поверхности | Ограничить motor собственными sweep/overlap queries, исключить Rigidbody |
-| Backend раздувает объём | T15 не закрывается за разумное время | Урезать до комнат по коду + direct connect; очередь и PostgreSQL — P3 |
+| Backend раздувает объём | T15 не закрывается за разумное время | Сначала комнаты по коду, затем очередь; при провале вернуться к варианту B из ADR (SQLite) или оставить комнаты + direct connect |
 
 ## Review Focus
 
@@ -277,9 +276,9 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 ### T15 🟠 P1 — Комнаты и случайный подбор
 
 **Files:** Application/{CreateRoom,JoinRoom,FindMatch,CancelSearch}UseCase.cs; Infrastructure/Backend/SessionApiClient.cs; Backend/src/Sessions; Backend/tests/MatchmakingTests.
-**Depends:** T07, T07d, T13; backend stack: утвердить [ADR](../../decisions/2026-11-07-backend-stack.md) до начала. **Interfaces:** admission allocationId/matchId/playerId/endpoint/expiresAt/token; idempotent request ID.
+**Depends:** T07, T07d, T13; стек зафиксирован в [ADR](../../decisions/2026-11-07-backend-stack.md) (ASP.NET Core + PostgreSQL). **Interfaces:** admission allocationId/matchId/playerId/endpoint/expiresAt/token; idempotent request ID.
 
-- [ ] До кода: решение по ADR (стек и минимальный объём); матч без backend остаётся рабочим через direct connect из T07d.
+- [ ] До кода: зафиксировать версии .NET SDK/NuGet/образов в dependencies.md; порядок работы — комнаты по коду, затем очередь; direct connect из T07d остаётся рабочим.
 - [ ] Тесты duplicate request, отмена поиска одновременно с allocation, истёкший token и третий игрок в комнате.
 - [ ] Реализовать комнаты по коду и общую очередь без рейтинга, atomic reservation двух слотов, heartbeat/lease и готовность.
 - [ ] Выдавать token только на назначенный сервер; клиент не может выбрать чужой allocation.
@@ -317,7 +316,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 ### T18 🟡 P2 — Серверная карьерная статистика
 
 **Files:** Server/{MatchResultCollector,ResultOutbox}.cs; Backend/src/Statistics; Backend/migrations; Backend/tests/ResultIdempotencyTests; Presentation/UI/StatisticsSystem.cs.
-**Depends:** T11, T15, T17; согласовать persistence.md/backend выбор. **Interfaces:** MatchResultV1 (matchId/allocationId/playerIds/map/ruleset/rounds/outcome/counters); POST result с server auth и profile GET.
+**Depends:** T11, T15, T17; схема БД — по persistence.md. **Interfaces:** MatchResultV1 (matchId/allocationId/playerIds/map/ruleset/rounds/outcome/counters); POST result с server auth и profile GET.
 
 - [ ] Тесты повторного результата, сбоя HTTP после DB commit, outbox после перезапуска, отклонения client-forged result.
 - [ ] Ввести устойчивую anonymous identity; явно описать потерю доступа при потере credential без account recovery.

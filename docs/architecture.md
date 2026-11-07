@@ -143,7 +143,7 @@ Realtime передаётся бинарным протоколом SDK: replica
 
 HTTPS control plane обслуживает комнаты по коду, случайную очередь, выдачу endpoint/admission token, профиль и статистику. Кода комнаты недостаточно для авторизации. Без регистрации пользователя возможна устойчивая anonymous identity, описанная в persistence.md.
 
-Backend атомарно резервирует два слота, использует idempotency IDs/leases, проверяет отмену поиска и повтор запросов. Игровой сервер проверяет token, protocol/content/config hashes и сообщает авторитетный результат. Начально достаточно одного backend и статического пула server processes; стек пока не утверждён, рекомендация C# ASP.NET Core для общего языка с Unity, PostgreSQL для центральной статистики.
+Backend атомарно резервирует два слота, использует idempotency IDs/leases, проверяет отмену поиска и повтор запросов. Игровой сервер проверяет token, protocol/content/config hashes и сообщает авторитетный результат. Начально достаточно одного backend и статического пула server processes; стек принят: C# ASP.NET Core и PostgreSQL ([ADR](decisions/2026-11-07-backend-stack.md)).
 
 Проверять числа на NaN/Infinity, диапазон Move/pitch, action rate, входной tick и epoch. Лимиты памяти/CPU обязательны. Авторитетный сервер снижает доверие к клиенту, но не является полной античит-системой.
 
@@ -169,7 +169,7 @@ Network matrix: RTT 0/50/100/150 мс, jitter 0/10/30, loss 0/1/3%, burst-loss �
 
 [VContainer lifetimes](https://vcontainer.hadashikick.jp/scoping/lifetime-overview), [DOTween](https://dotween.demigiant.com/documentation.php), [Input System](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/index.html). R3 возможен только для UI/лобби и не утверждён; plain C# events достаточны для первого HUD.
 
-Открыты: окончательный SDK/версии, motor implementation, lag-compensation policy, render pipeline, эталонный ПК, hosting/backend стек и утверждение предложенной модели центральных сохранений. Механики GDD изменяются только по отдельному решению.
+Открыты: окончательный SDK/версии, motor implementation, lag-compensation policy, render pipeline, эталонный ПК, hosting и утверждение метрик центральных сохранений (backend стек принят в ADR). Механики GDD изменяются только по отдельному решению.
 
 ## 14. Реализация T01/T02 (2026-10-30)
 
