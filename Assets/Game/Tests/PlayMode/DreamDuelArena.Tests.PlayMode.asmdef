@@ -5,6 +5,7 @@
     "DreamDuelArena.Application",
     "DreamDuelArena.Loop",
     "DreamDuelArena.Bootstrap",
+    "DreamDuelArena.Infrastructure",
     "UniTask",
     "VContainer"
   ],

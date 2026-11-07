@@ -19,6 +19,7 @@
     <Reference Include="Unity.Burst"><HintPath>$(UnityContents)/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.3d-cross-platform-17.0.14/ScriptAssemblies/Unity.Burst.dll</HintPath></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(UnityContents)/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.3d-cross-platform-17.0.14/ScriptAssemblies/UnityEngine.UI.dll</HintPath></Reference>
     <Reference Include="UnityEngine.TestRunner"><HintPath>$(UnityContents)/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.3d-cross-platform-17.0.14/ScriptAssemblies/UnityEngine.TestRunner.dll</HintPath></Reference>
+    <Reference Include="UnityEditor.TestRunner"><HintPath>$(UnityContents)/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.3d-cross-platform-17.0.14/ScriptAssemblies/UnityEditor.TestRunner.dll</HintPath></Reference>
     <Reference Include="nunit.framework"><HintPath>$(UnityContents)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll</HintPath></Reference>
     <Reference Include="DOTween"><HintPath>../../Assets/Plugins/Demigiant/DOTween/DOTween.dll</HintPath></Reference>
   </ItemGroup>

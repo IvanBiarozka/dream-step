@@ -2,7 +2,8 @@
   "name": "DreamDuelArena.Editor",
   "rootNamespace": "DreamDuelArena.Editor",
   "references": [
-    "DreamDuelArena.Bootstrap"
+    "DreamDuelArena.Bootstrap",
+    "UnityEditor.TestRunner"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,

@@ -1,7 +1,9 @@
 using System.Collections;
+using Cysharp.Threading.Tasks;
 using DreamDuelArena.Application;
 using DreamDuelArena.Bootstrap;
 using DreamDuelArena.Loop;
+using DreamDuelArena.Infrastructure.Content;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,6 +16,30 @@ namespace DreamDuelArena.Tests
     {
         private const string BootstrapPath = "Assets/Game/Content/Scenes/Bootstrap/Bootstrap.unity";
         private const string MenuPath = "Assets/Game/Content/Scenes/Menu/Menu.unity";
+
+        [UnityTest]
+        public IEnumerator ServerStartupUsesTheEntryPointWithoutLoadingMenu()
+        {
+            using var entry = new AppEntryPoint(new UnityAppStartup(), new AppLoop(),
+                new UnityFrameClock(), RuntimeMode.Server);
+            yield return entry.StartAsync().ToCoroutine();
+            Assert.That(entry.Phase, Is.EqualTo(AppPhase.ServerReady));
+            Assert.That(SceneManager.GetSceneByPath(MenuPath).isLoaded, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator DisposingDuringSceneLoadReleasesTheLateMenu()
+        {
+            var entry = new AppEntryPoint(new UnityAppStartup(), new AppLoop(),
+                new UnityFrameClock(), RuntimeMode.Client);
+            var boot = entry.StartAsync();
+            entry.Dispose();
+            yield return boot.ToCoroutine();
+            for (int i = 0; i < 120 && SceneManager.GetSceneByPath(MenuPath).isLoaded; i++)
+                yield return null;
+            Assert.That(entry.Phase, Is.EqualTo(AppPhase.Stopped));
+            Assert.That(SceneManager.GetSceneByPath(MenuPath).isLoaded, Is.False);
+        }
 
         [UnityTest]
         public IEnumerator LoadingBootstrapTwiceKeepsOneRootAndOneEntryPoint()

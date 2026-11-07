@@ -38,7 +38,6 @@ namespace DreamDuelArena.Bootstrap
                 ? RuntimeMode.Server : RuntimeMode.Client;
 #endif
             builder.RegisterInstance(mode);
-            builder.RegisterInstance(this);
             builder.Register<AppLoop>(Lifetime.Singleton);
             builder.Register<UnityFrameClock>(Lifetime.Singleton).As<IFrameClock>();
             builder.Register<UnityAppStartup>(Lifetime.Singleton).As<IAppStartup>();

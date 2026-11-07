@@ -1,5 +1,7 @@
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
 
 namespace DreamDuelArena.Editor
@@ -8,10 +10,58 @@ namespace DreamDuelArena.Editor
     public static class BootstrapPlayMode
     {
         public const string ScenePath = "Assets/Game/Content/Scenes/Bootstrap/Bootstrap.unity";
+        private const string TestRunKey = "DreamDuelArena.TestRunActive";
+        private const string TestModeKey = "DreamDuelArena.TestMode";
         static BootstrapPlayMode()
         {
+            TestRunnerApi.RegisterTestCallback(new TestCallbacks());
             if (UnityEngine.Application.isBatchMode) return;
-            EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+            SetStartScene();
+        }
+
+        private static void SetStartScene()
+        {
+            EditorSceneManager.playModeStartScene = SessionState.GetBool(TestRunKey, false)
+                ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+        }
+
+        [MenuItem("Tools/Dream Duel Arena/Run EditMode Tests")]
+        public static void RunEditModeTests() { RunTests(TestMode.EditMode); }
+
+        [MenuItem("Tools/Dream Duel Arena/Run PlayMode Tests")]
+        public static void RunPlayModeTests() { RunTests(TestMode.PlayMode); }
+
+        private static void RunTests(TestMode mode)
+        {
+            SessionState.SetString(TestModeKey, mode.ToString());
+            // Clear before Execute: the runner must enter its own initialization scene.
+            EditorSceneManager.playModeStartScene = null;
+            ScriptableObject.CreateInstance<TestRunnerApi>().Execute(new ExecutionSettings(new Filter
+            {
+                testMode = mode,
+                assemblyNames = new[] { "DreamDuelArena.Tests." + mode }
+            }));
+        }
+
+        private sealed class TestCallbacks : ICallbacks
+        {
+            public void RunStarted(ITestAdaptor testsToRun)
+            {
+                SessionState.SetBool(TestRunKey, true);
+                EditorSceneManager.playModeStartScene = null;
+            }
+
+            public void RunFinished(ITestResultAdaptor result)
+            {
+                Directory.CreateDirectory("Logs");
+                TestRunnerApi.SaveResultToFile(result,
+                    "Logs/" + SessionState.GetString(TestModeKey, "Unity") + "-results.xml");
+                SessionState.SetBool(TestRunKey, false);
+                if (!UnityEngine.Application.isBatchMode) SetStartScene();
+            }
+
+            public void TestStarted(ITestAdaptor test) { }
+            public void TestFinished(ITestResultAdaptor result) { }
         }
     }
 }
