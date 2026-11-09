@@ -1,0 +1,105 @@
+## server
+role=server tickRate=30 tick=1744 fps~497
+maxTicksInOneFrame=3
+event order (first sampled frames):
+    ---
+  f1579 InputSystem.onAfterUpdate tick=100
+  f1579 ITickable.Tick tick=100
+  f1579 TimeManager.OnUpdate tick=100
+  f1579 TimeManager.OnLateUpdate tick=100
+  f1580 InputSystem.onAfterUpdate tick=100
+  f1580 ITickable.Tick tick=100
+  f1580 TimeManager.OnUpdate tick=100
+  f1580 PreTick tick=100
+  f1580 Tick tick=100
+  f1580 PostTick tick=100
+  f1580 TimeManager.OnLateUpdate tick=101
+    ---
+  f1596 InputSystem.onAfterUpdate tick=101
+  f1596 ITickable.Tick tick=101
+  f1596 TimeManager.OnUpdate tick=101
+  f1596 TimeManager.OnLateUpdate tick=101
+  f1597 InputSystem.onAfterUpdate tick=101
+  f1597 ITickable.Tick tick=101
+  f1597 TimeManager.OnUpdate tick=101
+  f1597 PreTick tick=101
+  f1597 Tick tick=101
+  f1597 PostTick tick=101
+  f1597 TimeManager.OnLateUpdate tick=102
+    ---
+  f1613 InputSystem.onAfterUpdate tick=102
+  f1613 ITickable.Tick tick=102
+  f1613 TimeManager.OnUpdate tick=102
+  f1613 TimeManager.OnLateUpdate tick=102
+  f1614 InputSystem.onAfterUpdate tick=102
+  f1614 ITickable.Tick tick=102
+## client1
+role=client tickRate=30 tick=1575 fps~497
+maxTicksInOneFrame=3
+rtt samples=49 mean=123.0ms max=133ms
+adapter owner=0 isOwner=False server=False replicates=14801 ticked=6012 reconcileCalls=1489 pos=(17.98, 0.00, -5.51)
+adapter owner=1 isOwner=True server=False replicates=14792 ticked=14792 reconcileCalls=1489 pos=(15.25, 0.00, -3.27)
+reconciles=1486 overEpsilon(0.01m)=0 noHistory=3 meanError=0.0000m maxError=0.0000m
+event order (first sampled frames):
+    ---
+  f417 InputSystem.onAfterUpdate tick=30
+  f417 ITickable.Tick tick=30
+  f417 TimeManager.OnUpdate tick=30
+  f417 TimeManager.OnLateUpdate tick=30
+  f418 InputSystem.onAfterUpdate tick=30
+  f418 ITickable.Tick tick=30
+  f418 TimeManager.OnUpdate tick=30
+  f418 PreTick tick=30
+  f418 Tick tick=30
+  f418 PostTick tick=30
+  f418 TimeManager.OnLateUpdate tick=31
+    ---
+  f433 InputSystem.onAfterUpdate tick=31
+  f433 ITickable.Tick tick=31
+  f433 TimeManager.OnUpdate tick=31
+  f433 TimeManager.OnLateUpdate tick=31
+  f434 InputSystem.onAfterUpdate tick=31
+  f434 ITickable.Tick tick=31
+  f434 TimeManager.OnUpdate tick=31
+  f434 PreTick tick=31
+  f434 Tick tick=31
+  f434 PostTick tick=31
+  f434 TimeManager.OnLateUpdate tick=32
+    ---
+  f450 InputSystem.onAfterUpdate tick=32
+  f450 ITickable.Tick tick=32
+## client2
+role=client tickRate=30 tick=1575 fps~497
+maxTicksInOneFrame=3
+rtt samples=47 mean=112.4ms max=133ms
+adapter owner=1 isOwner=False server=False replicates=14801 ticked=6032 reconcileCalls=1489 pos=(17.98, 0.00, -5.51)
+adapter owner=0 isOwner=True server=False replicates=14792 ticked=14792 reconcileCalls=1489 pos=(15.25, 0.00, -3.27)
+reconciles=1486 overEpsilon(0.01m)=0 noHistory=3 meanError=0.0000m maxError=0.0000m
+event order (first sampled frames):
+    ---
+  f415 InputSystem.onAfterUpdate tick=30
+  f415 ITickable.Tick tick=30
+  f415 TimeManager.OnUpdate tick=30
+  f415 TimeManager.OnLateUpdate tick=30
+  f416 InputSystem.onAfterUpdate tick=30
+  f416 ITickable.Tick tick=30
+  f416 TimeManager.OnUpdate tick=30
+  f416 PreTick tick=30
+  f416 Tick tick=30
+  f416 PostTick tick=30
+  f416 TimeManager.OnLateUpdate tick=31
+    ---
+  f432 InputSystem.onAfterUpdate tick=31
+  f432 ITickable.Tick tick=31
+  f432 TimeManager.OnUpdate tick=31
+  f432 TimeManager.OnLateUpdate tick=31
+  f433 InputSystem.onAfterUpdate tick=31
+  f433 ITickable.Tick tick=31
+  f433 TimeManager.OnUpdate tick=31
+  f433 PreTick tick=31
+  f433 Tick tick=31
+  f433 PostTick tick=31
+  f433 TimeManager.OnLateUpdate tick=32
+    ---
+  f448 InputSystem.onAfterUpdate tick=32
+  f448 ITickable.Tick tick=32

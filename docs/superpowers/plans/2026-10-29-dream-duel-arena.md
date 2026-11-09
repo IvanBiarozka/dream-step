@@ -119,14 +119,14 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07a 🔴 P0 — Сетевой спайк: prediction на капсуле до мотора
 
-**Files:** Network/{NetworkTickBridge,SpikePlayerAdapter}.cs (черновые, могут быть заменены в T07); Scenes/Spike.unity; Tests/Network/SpikeNotes.md → docs/decisions/2026-MM-DD-prediction-spike.md.
+**Files:** Network/{NetworkTickBridge,SpikePlayerAdapter}.cs (черновые, могут быть заменены в T07); Scenes/Spike.unity; Tests/Network/SpikeNotes.md → docs/decisions/2026-11-09-prediction-spike.md.
 **Depends:** T02, T03. **Interfaces:** NetworkTickBridge вызывает MatchTickPipeline.Step(in TickContext) по событию TimeManager; PlayerInputFrame уже из T03.
 
-- [ ] Минимальная сцена: сервер + два клиента (отдельные процессы), капсула движется по PlayerInputFrame через Fish-Net replicate/reconcile без NetworkTransform на том же root.
-- [ ] Измерить фактический порядок ITickable.Tick, input callbacks и tick events TimeManager; зафиксировать лишний кадр задержки, если есть.
-- [ ] Проверить восстановление ручного snapshot (позиция/скорость/таймеры) и сходимость в epsilon при RTT 100 мс, loss 1% (встроенный/внешний симулятор задержки).
-- [ ] Собрать Linux dedicated server (Mono или IL2CPP) и запустить его с `--server`; закрыть остаток T02.
-- [ ] **Готово:** написана короткая запись решения: работает ли prediction Fish-Net Public с нашей моделью, или включается запасной вариант из раздела рисков. Только после этого начинать T04.
+- [x] Минимальная сцена: сервер + два клиента (отдельные процессы), капсула движется по PlayerInputFrame через Fish-Net replicate/reconcile без NetworkTransform на том же root. Сделано 2026-11-09 на macOS (`Tools/run_spike.sh`); клиенты — боты, живой ввод по сети не проверен.
+- [x] Измерить фактический порядок ITickable.Tick, input callbacks и tick events TimeManager; зафиксировать лишний кадр задержки, если есть. Лишнего кадра на вводе нет, подробности в записи решения.
+- [x] Проверить восстановление ручного snapshot (позиция/скорость/таймеры) и сходимость в epsilon при RTT 100 мс, loss 1% (встроенный/внешний симулятор задержки). RTT 112–123 мс, loss 1%: 0 отклонений выше 0.01 м на 1486 reconcile.
+- [ ] Собрать Linux dedicated server (Mono или IL2CPP) и запустить его с `--server`; закрыть остаток T02. Не выполнено: в Unity не установлены модули Linux/Dedicated Server (ставятся через Unity Hub). Меню `Spike/Build Linux Dedicated Server` готово; роль сервера проверена как headless macOS player.
+- [x] **Готово:** написана короткая запись решения: работает ли prediction Fish-Net Public с нашей моделью, или включается запасной вариант из раздела рисков. Только после этого начинать T04.
 
 ### T04 🔴 P0 — Capsule motor и snapshot
 

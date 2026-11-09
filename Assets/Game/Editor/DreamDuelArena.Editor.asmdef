@@ -3,7 +3,11 @@
   "rootNamespace": "DreamDuelArena.Editor",
   "references": [
     "DreamDuelArena.Bootstrap",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "DreamDuelArena.Gameplay",
+    "DreamDuelArena.Network.FishNet",
+    "FishNet.Runtime",
+    "Unity.InputSystem"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,
