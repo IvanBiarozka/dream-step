@@ -1,7 +1,10 @@
 {
   "name": "DreamDuelArena.Gameplay",
   "rootNamespace": "DreamDuelArena.Gameplay",
-  "references": [],
+  "references": [
+    "DreamDuelArena.Loop",
+    "Unity.InputSystem"
+  ],
   "autoReferenced": false,
   "noEngineReferences": false
 }

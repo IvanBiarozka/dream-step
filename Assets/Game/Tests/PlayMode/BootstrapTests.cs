@@ -2,12 +2,15 @@ using System.Collections;
 using Cysharp.Threading.Tasks;
 using DreamDuelArena.Application;
 using DreamDuelArena.Bootstrap;
+using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Loop;
 using DreamDuelArena.Infrastructure.Content;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using EntityId = DreamDuelArena.Gameplay.Player.EntityId;
 using VContainer;
 
 namespace DreamDuelArena.Tests
@@ -82,6 +85,39 @@ namespace DreamDuelArena.Tests
             Assert.That(matchToken.IsCancellationRequested, Is.True);
             var next = host.BeginSession();
             Assert.That(next.Container.Resolve<ScopeLifetime>().Token.IsCancellationRequested, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator MatchScopeRunsInputCollectionFromTheSingleApplicationFrame()
+        {
+            yield return SceneManager.LoadSceneAsync(BootstrapPath, LoadSceneMode.Additive);
+            var root = Object.FindAnyObjectByType<AppLifetimeScope>();
+            var entry = root.Container.Resolve<AppEntryPoint>();
+            for (int i = 0; i < 120 && entry.Phase == AppPhase.Booting; i++) yield return null;
+            Assert.That(entry.Phase, Is.EqualTo(AppPhase.Menu));
+            var host = root.Container.Resolve<SessionScopeHost>();
+            var match = host.BeginSession().CreateMatch();
+            var factory = match.Container.Resolve<PlayerEntityFactory>();
+            var template = new GameObject("PlayerTemplate");
+            template.AddComponent<PlayerInputComponent>();
+#if UNITY_EDITOR
+            var controls = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Game/Gameplay/Player/PlayerControls.inputactions");
+#else
+            InputActionAsset controls = null;
+#endif
+            Assert.That(controls, Is.Not.Null);
+            var player = factory.Spawn(template, new EntityId(1), true, controls);
+            var system = match.Container.Resolve<InputCollectSystem>();
+            var input = player.GameObject.GetComponent<PlayerInputComponent>();
+            system.SetContext(InputContext.Disabled);
+            Assert.That(input.Buffer.Context, Is.EqualTo(InputContext.Gameplay)); // applied only by the frame pass
+            entry.Tick();
+            Assert.That(input.Buffer.Context, Is.EqualTo(InputContext.Disabled));
+            var spawned = player.GameObject;
+            host.EndSession();
+            Object.Destroy(template);
+            yield return null;
+            Assert.That(spawned == null, Is.True, "ending the match scope despawns its players");
         }
 
         [UnityTearDown]

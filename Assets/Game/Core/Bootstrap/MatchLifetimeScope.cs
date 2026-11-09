@@ -1,4 +1,5 @@
 using DreamDuelArena.Application;
+using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Loop;
 using VContainer;
 using VContainer.Unity;
@@ -11,10 +12,15 @@ namespace DreamDuelArena.Bootstrap
         {
             builder.Register<ScopeLifetime>(Lifetime.Scoped);
             builder.Register<FrameSystemGroup>(Lifetime.Scoped);
+            builder.Register<PlayerRegistry>(Lifetime.Scoped);
+            builder.Register<PlayerEntityFactory>(Lifetime.Scoped);
+            builder.Register<InputCollectSystem>(Lifetime.Scoped);
             builder.RegisterBuildCallback(container =>
             {
                 container.Resolve<ScopeLifetime>();
-                container.Resolve<FrameSystemGroup>();
+                var frame = container.Resolve<FrameSystemGroup>();
+                container.Resolve<PlayerEntityFactory>();
+                frame.Add(container.Resolve<InputCollectSystem>());
             });
         }
     }

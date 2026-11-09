@@ -2,7 +2,7 @@
 
 Корень проекта — dream-duel-arena. Unity Hub открывает именно эту папку. Документы перенесены в docs внутри корня; прежняя ../docs в общем workspace — совместимая ссылка на этот каталог, не вторая копия документации.
 
-Статус на 2026-11-09: добавлены Bootstrap/Menu, AppEntryPoint/AppLoop, scopes, asmdef и EditMode/PlayMode тесты; структура упрощена: нет папки Runtime, Core + папка на фичу. Gameplay механики ещё не реализованы. Зависимости импортированы, EditMode/PlayMode прошли в Unity; standalone и server build не проверялись. Существующие .meta сохраняются; новые уникальные .meta создаются один раз при создании assets и затем проверяются в Unity. Ниже карта назначения папок; она не утверждает наличие каждого будущего класса.
+Статус на 2026-11-09: добавлены Bootstrap/Menu, AppEntryPoint/AppLoop, scopes, ввод игрока (T03), asmdef и EditMode/PlayMode тесты; структура упрощена: нет папки Runtime, Core + папка на фичу. Gameplay механики ещё не реализованы. Зависимости импортированы, EditMode/PlayMode прошли в Unity; standalone и server build не проверялись. Существующие .meta сохраняются; новые уникальные .meta создаются один раз при создании assets и затем проверяются в Unity. Ниже карта назначения папок; она не утверждает наличие каждого будущего класса.
 
 ```text
 dream-duel-arena/
@@ -14,7 +14,7 @@ dream-duel-arena/
 │   │   ├── Loop/                    # AppLoop, FrameSystemGroup, контракты фаз
 │   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile)
 │   ├── Gameplay/                    # Одна сборка, по папке на фичу; внутри фичи файлы лежат плоско
-│   │   ├── Player/                  # EntityId, TickContext; далее ввод, entity, Move/Action
+│   │   ├── Player/                  # Input*, PlayerEntity/Registry/Factory, будущие Move/Action, PlayerControls.inputactions
 │   │   ├── Combat/                  # (создаётся в T08) меч, блок, сюрикены, урон
 │   │   ├── Match/                   # (T12) раунды, счёт, точка захвата
 │   │   └── Pickups/                 # (T10) аптечки и сюрикены на карте

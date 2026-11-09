@@ -107,13 +107,15 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T03 🔴 P0 — Ввод и компонентная регистрация
 
+**Статус 2026-11-07:** код написан, проходят 10 portable-тестов InputBuffer и type-check против Unity DLL. Тесты в Unity (EditMode PlayerRegistryTests, PlayMode PlayerInputComponentTests + wiring в BootstrapTests) ещё не запускались; чекбоксы отмечены только там, где есть проверка. Раскладка по умолчанию — стартовая: WASD, мышь, Space (прыжок), LCtrl (подкат), LShift (рывок), ЛКМ (меч), Q (сюрикен), ПКМ (блок); меняется rebinding в T16.
+
 **Files:** Gameplay/Player/PlayerInputComponent.cs; Gameplay/Player/InputCollectSystem.cs; Gameplay/Player/PlayerInputFrame.cs; Gameplay/Player/PlayerControls.inputactions; Tests/EditMode/InputBufferTests.cs.
 **Depends:** T02. **Interfaces:** PlayerInputFrame (tick, epoch, sequence, move, look, held, edges); InputCollectSystem.Consume(uint tick, uint epoch) → PlayerInputFrame. Фабрика PlayerEntityFactory регистрирует/снимает набор компонентов в типизированном PlayerRegistry.
 
-- [ ] Тест: короткий Jump между ticks попадает ровно в одну команду; Block release сохраняется; mouse delta не повторяется; очередь кликов ограничена.
-- [ ] Создать Move/Look/Jump/Slide/Dash/Attack/Throw/Block, UI context и отключение ввода при отсчёте/смерти.
-- [ ] Подключить сбор к AppLoop и callbacks Input System, без Update у PlayerInputComponent; cache references при регистрации.
-- [ ] Проверить 30/60/144 FPS и многократный spawn/despawn. **Готово:** нет потерянных edges и дублирующихся registrations.
+- [x] Тест: короткий Jump между ticks попадает ровно в одну команду; Block release сохраняется; mouse delta не повторяется; очередь кликов ограничена. (InputBufferTests, portable runner: 10 passed; в Unity ещё не запускался.)
+- [x] Создать Move/Look/Jump/Slide/Dash/Attack/Throw/Block, UI context и отключение ввода при отсчёте/смерти. (PlayerControls.inputactions: карты Player и UI; InputContext.Disabled гасит ввод; вызов из отсчёта/смерти подключит T11.)
+- [x] Подключить сбор к AppLoop и callbacks Input System, без Update у PlayerInputComponent; cache references при регистрации. (InputCollectSystem в FrameSystemGroup MatchScope; Consume(tick, epoch) вызовет MatchTickPipeline в T07; Unity PlayMode-проверка не запускалась.)
+- [ ] Проверить 30/60/144 FPS и многократный spawn/despawn. Симуляция 30/60/144 FPS и спавн ×100 написаны (InputBufferTests прошёл; PlayerRegistryTests ждёт запуска в Unity). **Готово:** нет потерянных edges и дублирующихся registrations; отметить после зелёных Unity-тестов и ручной проверки в Play.
 
 ### T07a 🔴 P0 — Сетевой спайк: prediction на капсуле до мотора
 

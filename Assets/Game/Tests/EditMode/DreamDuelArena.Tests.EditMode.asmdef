@@ -4,6 +4,8 @@
   "references": [
     "DreamDuelArena.Application",
     "DreamDuelArena.Loop",
+    "DreamDuelArena.Gameplay",
+    "Unity.InputSystem",
     "DreamDuelArena.Bootstrap",
     "UniTask",
     "VContainer"

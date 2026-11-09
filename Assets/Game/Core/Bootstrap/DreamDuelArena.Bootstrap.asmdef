@@ -3,6 +3,7 @@
   "rootNamespace": "DreamDuelArena.Bootstrap",
   "references": [
     "DreamDuelArena.Application",
+    "DreamDuelArena.Gameplay",
     "DreamDuelArena.Loop",
     "DreamDuelArena.Infrastructure",
     "VContainer",

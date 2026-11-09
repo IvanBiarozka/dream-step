@@ -178,3 +178,12 @@ Network matrix: RTT 0/50/100/150 мс, jitter 0/10/30, loss 0/1/3%, burst-loss �
 Сейчас IAppStartup реализован через обычную additive-загрузку placeholder Menu; сервер переходит в локальный ServerReady, без запуска транспорта/readiness endpoint. Настройки/identity и реальный network readiness остаются T07/T15/T17. Addressables scene lifecycle — T13. Это временная реализация оговорённого startup seam, не завершённые меню/сервер.
 
 Логика lifecycle проверяется EditMode-тестами, которые также запускаются portable runner с реальным UniTask без Unity PlayerLoop. PlayMode BootstrapTests выполнены в Unity (см. verification.md). Остаётся отдельный запуск процесса --server и standalone build.
+
+## 15. Реализация T03 (2026-11-07)
+
+InputBuffer (Gameplay/Player) — чистый C# без Unity: callbacks Input System защёлкивают состояние в любой момент, Consume(tick, epoch) один раз за tick выдаёт PlayerInputFrame. Press даёт ограниченную очередь (MaxQueuedPresses = 2, по одному edge на tick), release — защёлку, look delta обнуляется после чтения, non-finite ввод игнорируется, move ограничен единичной длиной. InputContext.Disabled отбрасывает edges и выдаёт нейтральные команды; смена контекста применяется в одной точке кадра (InputCollectSystem.TickFrame или Consume). При возврате в Gameplay удерживаемые клавиши остаются Held без ложного edge: action map включается раньше буфера.
+
+PlayerInputComponent хранит буфер и привязки клона InputActionAsset; Update нет. Удалённые игроки не трогают Input System. PlayerRegistry — ограниченный (2) типизированный список с одним локальным игроком; PlayerEntityFactory спавнит, кеширует ссылки и снимает регистрацию при Dispose. Всё это регистрируется в MatchLifetimeScope, InputCollectSystem добавляется в FrameSystemGroup. Вызов Consume из network tick появится в T07, повторный replay использует сохранённые frames и не вызывает Consume.
+
+В Unity 6.5 есть UnityEngine.EntityId: в файлах, подключающих UnityEngine, наш EntityId задаётся using-алиасом.
+
