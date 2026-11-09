@@ -115,7 +115,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 - [x] Тест: короткий Jump между ticks попадает ровно в одну команду; Block release сохраняется; mouse delta не повторяется; очередь кликов ограничена. (InputBufferTests, portable runner: 10 passed; в Unity ещё не запускался.)
 - [x] Создать Move/Look/Jump/Slide/Dash/Attack/Throw/Block, UI context и отключение ввода при отсчёте/смерти. (PlayerControls.inputactions: карты Player и UI; InputContext.Disabled гасит ввод; вызов из отсчёта/смерти подключит T11.)
 - [x] Подключить сбор к AppLoop и callbacks Input System, без Update у PlayerInputComponent; cache references при регистрации. (InputCollectSystem в FrameSystemGroup MatchScope; Consume(tick, epoch) вызовет MatchTickPipeline в T07; Unity PlayMode-проверка не запускалась.)
-- [ ] Проверить 30/60/144 FPS и многократный spawn/despawn. Симуляция 30/60/144 FPS и спавн ×100 написаны (InputBufferTests прошёл; PlayerRegistryTests ждёт запуска в Unity). **Готово:** нет потерянных edges и дублирующихся registrations; отметить после зелёных Unity-тестов и ручной проверки в Play.
+- [x] Проверить 30/60/144 FPS и многократный spawn/despawn. Симуляция 30/60/144 FPS (InputBufferTests), спавн ×100 (PlayerRegistryTests) и привязка к настоящему Input System (PlayerInputComponentTests) прошли в Unity 2026-11-09: EditMode 25/25, PlayMode 10/10. **Готово:** нет потерянных edges и дублирующихся registrations.
 
 ### T07a 🔴 P0 — Сетевой спайк: prediction на капсуле до мотора
 

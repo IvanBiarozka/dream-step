@@ -40,15 +40,12 @@ namespace DreamDuelArena.Gameplay.Player
 
         public void RequestContext(InputContext context) { buffer.RequestContext(context); }
 
-        /// <summary>Applies a requested input context and syncs the action map; the frame pass calls this.</summary>
-        public void ApplyContext()
-        {
-            // Enable the map before the buffer: a key held across a pause then updates held state
-            // without creating a spurious press edge. Disable it after the buffer stops accepting edges.
-            if (bound && buffer.RequestedContext == InputContext.Gameplay && !map.enabled) map.Enable();
-            buffer.ApplyContext();
-            if (bound && buffer.Context != InputContext.Gameplay && map.enabled) map.Disable();
-        }
+        /// <summary>
+        /// Applies a requested input context; the frame pass calls this. The action map stays enabled in every context:
+        /// the buffer keeps tracking held keys while Disabled (it only drops edges and look), so a key held across a pause
+        /// is reported as held, not as a new press, and nothing depends on the Input System's initial state check.
+        /// </summary>
+        public void ApplyContext() { buffer.ApplyContext(); }
 
         private void OnEnable() { if (initialized && IsLocal) Bind(); }
         private void OnDisable() { Unbind(); }
@@ -70,7 +67,7 @@ namespace DreamDuelArena.Gameplay.Player
             for (int i = 0; i < buttons.Length; i++)
                 buttons[i] = new ButtonBinding(map.FindAction(ActionName(i), true), InputButtonsInfo.FromIndex(i), buffer);
             bound = true;
-            if (buffer.RequestedContext == InputContext.Gameplay) map.Enable();
+            map.Enable();
         }
 
         private void Unbind()

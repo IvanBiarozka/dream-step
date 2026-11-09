@@ -50,7 +50,7 @@ namespace DreamDuelArena.Gameplay.Player
 
         public void AddLook(float dx, float dy)
         {
-            if (!IsFinite(dx) || !IsFinite(dy)) return;
+            if (!IsEnabled || !IsFinite(dx) || !IsFinite(dy)) return;
             lookX = Clamp(lookX + dx);
             lookY = Clamp(lookY + dy);
         }
