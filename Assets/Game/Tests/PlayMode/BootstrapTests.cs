@@ -14,8 +14,8 @@ namespace DreamDuelArena.Tests
 {
     public sealed class BootstrapTests
     {
-        private const string BootstrapPath = "Assets/Game/Content/Scenes/Bootstrap/Bootstrap.unity";
-        private const string MenuPath = "Assets/Game/Content/Scenes/Menu/Menu.unity";
+        private const string BootstrapPath = "Assets/Game/Scenes/Bootstrap.unity";
+        private const string MenuPath = "Assets/Game/Scenes/Menu.unity";
 
         [UnityTest]
         public IEnumerator ServerStartupUsesTheEntryPointWithoutLoadingMenu()

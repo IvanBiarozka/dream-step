@@ -9,7 +9,7 @@ namespace DreamDuelArena.Editor
     [InitializeOnLoad]
     public static class BootstrapPlayMode
     {
-        public const string ScenePath = "Assets/Game/Content/Scenes/Bootstrap/Bootstrap.unity";
+        public const string ScenePath = "Assets/Game/Scenes/Bootstrap.unity";
         private const string TestRunKey = "DreamDuelArena.TestRunActive";
         private const string TestModeKey = "DreamDuelArena.TestMode";
         static BootstrapPlayMode()

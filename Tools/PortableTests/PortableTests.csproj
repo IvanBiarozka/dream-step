@@ -12,11 +12,12 @@
     <Compile Include="../../Packages/com.cysharp.unitask/Runtime/**/*.cs" Exclude="../../Packages/com.cysharp.unitask/Runtime/External/**/*.cs;../../Packages/com.cysharp.unitask/Runtime/Linq/**/*.cs;../../Packages/com.cysharp.unitask/Runtime/Triggers/*.cs;../../Packages/com.cysharp.unitask/Runtime/Internal/UnityEqualityComparer.cs;../../Packages/com.cysharp.unitask/Runtime/Internal/DiagnosticsExtensions.cs;../../Packages/com.cysharp.unitask/Runtime/Internal/PlayerLoopRunner.cs;../../Packages/com.cysharp.unitask/Runtime/Internal/ContinuationQueue.cs;../../Packages/com.cysharp.unitask/Runtime/Internal/UnityWebRequestExtensions.cs;../../Packages/com.cysharp.unitask/Runtime/UniTaskSynchronizationContext.cs;../../Packages/com.cysharp.unitask/Runtime/CancellationTokenSourceExtensions.cs;../../Packages/com.cysharp.unitask/Runtime/EnumeratorAsyncExtensions.cs;../../Packages/com.cysharp.unitask/Runtime/TimeoutController.cs;../../Packages/com.cysharp.unitask/Runtime/PlayerLoopHelper.cs;../../Packages/com.cysharp.unitask/Runtime/PlayerLoopTimer.cs;../../Packages/com.cysharp.unitask/Runtime/UniTask.Delay.cs;../../Packages/com.cysharp.unitask/Runtime/UniTask.Run.cs;../../Packages/com.cysharp.unitask/Runtime/UniTask.Bridge.cs;../../Packages/com.cysharp.unitask/Runtime/UniTask.WaitUntil.cs;../../Packages/com.cysharp.unitask/Runtime/UnityAsyncExtensions.*;../../Packages/com.cysharp.unitask/Runtime/UnityBindingExtensions.cs;../../Packages/com.cysharp.unitask/Runtime/_InternalVisibleTo.cs" />
     <Compile Include="../../Packages/jp.hadashikick.vcontainer/Runtime/Annotations/IAsyncStartable.cs" />
     <Compile Include="../../Packages/jp.hadashikick.vcontainer/Runtime/Annotations/ITickable.cs" />
-    <Compile Include="../../Assets/Game/Runtime/Loop/*.cs" />
-    <Compile Include="../../Assets/Game/Runtime/Application/*.cs" />
-    <Compile Include="../../Assets/Game/Runtime/Bootstrap/AppEntryPoint.cs" Condition="Exists('../../Assets/Game/Runtime/Bootstrap/AppEntryPoint.cs')" />
+    <Compile Include="../../Assets/Game/Core/Loop/*.cs" />
+    <Compile Include="../../Assets/Game/Core/Application/*.cs" />
+    <Compile Include="../../Assets/Game/Core/Bootstrap/AppEntryPoint.cs" Condition="Exists('../../Assets/Game/Core/Bootstrap/AppEntryPoint.cs')" />
     <Compile Include="../../Assets/Game/Tests/EditMode/*Tests.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="UnityTestShim.cs" />
     <Reference Include="nunit.framework">
       <HintPath>$(UnityContents)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll</HintPath>
     </Reference>

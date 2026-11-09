@@ -16,9 +16,7 @@ required = [
     'AGENTS.md', 'README.md', 'docs/GDD.md', 'docs/architecture.md',
     'docs/project-structure.md', 'docs/persistence.md',
     'docs/agents/workflow.md', 'docs/agents/verification.md',
-    'Assets/Game/Runtime/Bootstrap', 'Assets/Game/Runtime/Loop',
-    'Assets/Game/Runtime/Gameplay/Player/Components',
-    'Assets/Game/Runtime/Gameplay/Player/Systems',
+    'Assets/Game/Core/Bootstrap', 'Assets/Game/Core/Loop', 'Assets/Game/Gameplay/Player',
     'Backend/src', 'Backend/tests', 'Backend/migrations', 'Deployment',
     'ProjectSettings/ProjectVersion.txt', 'Packages/manifest.json',
 ]
@@ -58,7 +56,8 @@ for path in documents:
         if destination and not (path.parent / destination).exists():
             errors.append(f'Broken link in {path.relative_to(ROOT)}: {target}')
 
-sources = list((ROOT / 'Assets/Game/Runtime').rglob('*.cs'))
+NON_RUNTIME = ('Editor', 'Tests')
+sources = [path for path in (ROOT / 'Assets/Game').rglob('*.cs') if path.relative_to(ROOT / 'Assets/Game').parts[0] not in NON_RUNTIME]
 tick_sources = []
 for path in sources:
     text = path.read_text()
@@ -105,7 +104,7 @@ for name, (path, definition) in assemblies.items():
     for reference in definition.get('references', []):
         if reference not in assemblies and reference not in external_names:
             errors.append(f'{name}: unknown assembly reference {reference}')
-        if '/Runtime/' in path.as_posix() and ('.Tests.' in reference or reference.endswith('.Editor')):
+        if path.relative_to(ROOT / 'Assets/Game').parts[0] not in NON_RUNTIME and ('.Tests.' in reference or reference.endswith('.Editor')):
             errors.append(f'{name}: runtime references test/editor assembly {reference}')
 visiting, visited = set(), set()
 def visit(name):
@@ -127,4 +126,4 @@ if errors:
     print('\n'.join(errors), file=sys.stderr)
     sys.exit(1)
 print(f'PASS: scaffold, {len(documents)} Markdown files, local links, manifest, editor version.')
-print(f'Runtime sources: {len(sources)}; own asmdefs: {len(assemblies)}; graph/ownership checked. Unity execution is separate.')
+print(f'Game sources: {len(sources)}; own asmdefs: {len(assemblies)}; graph/ownership checked. Unity execution is separate.')

@@ -1,18 +1,19 @@
 using System;
+using System.Collections;
 using System.Threading;
-using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using DreamDuelArena.Application;
 using DreamDuelArena.Bootstrap;
 using DreamDuelArena.Loop;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 
 namespace DreamDuelArena.Tests
 {
     public sealed class AppEntryPointTests
     {
-        [Test]
-        public async Task FramesWaitForStartupAndRepeatedStartDoesNotInitializeTwice()
+        [UnityTest]
+        public IEnumerator FramesWaitForStartupAndRepeatedStartDoesNotInitializeTwice() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             var loop = new AppLoop();
@@ -29,10 +30,10 @@ namespace DreamDuelArena.Tests
             entry.Tick();
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Menu));
             Assert.That(frames.Count, Is.EqualTo(1));
-        }
+        });
 
-        [Test]
-        public async Task DisposeDuringStartupReleasesLateResourcesAndNeverStartsFrames()
+        [UnityTest]
+        public IEnumerator DisposeDuringStartupReleasesLateResourcesAndNeverStartsFrames() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             var loop = new AppLoop();
@@ -49,10 +50,10 @@ namespace DreamDuelArena.Tests
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Stopped));
             Assert.That(lease.Disposals, Is.EqualTo(1));
             Assert.That(frames.Count, Is.Zero);
-        }
+        });
 
-        [Test]
-        public void StartupFailureRemainsObservableAndStopsFrames()
+        [UnityTest]
+        public IEnumerator StartupFailureRemainsObservableAndStopsFrames() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             var loop = new AppLoop();
@@ -62,15 +63,16 @@ namespace DreamDuelArena.Tests
             var pending = entry.StartAsync();
             var error = new InvalidOperationException("load failed");
             startup.Completion.TrySetException(error);
-            Assert.ThrowsAsync<InvalidOperationException>(() => pending.AsTask());
+            try { await pending; Assert.Fail("Startup failure was swallowed"); }
+            catch (InvalidOperationException) { }
             entry.Tick();
             Assert.That(entry.Failure, Is.SameAs(error));
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Failed));
             Assert.That(frames.Count, Is.Zero);
-        }
+        });
 
-        [Test]
-        public async Task ServerBecomesReadyAndDisposeReleasesItsStartupLeaseOnce()
+        [UnityTest]
+        public IEnumerator ServerBecomesReadyAndDisposeReleasesItsStartupLeaseOnce() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             var lease = new Lease();
@@ -83,10 +85,10 @@ namespace DreamDuelArena.Tests
             entry.Dispose();
             entry.Dispose();
             Assert.That(lease.Disposals, Is.EqualTo(1));
-        }
+        });
 
-        [Test]
-        public async Task CancellationBeforeStartDoesNotLoadResources()
+        [UnityTest]
+        public IEnumerator CancellationBeforeStartDoesNotLoadResources() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             using var cancellation = new CancellationTokenSource();
@@ -95,10 +97,10 @@ namespace DreamDuelArena.Tests
             await entry.StartAsync(cancellation.Token);
             Assert.That(startup.Calls, Is.Zero);
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Stopped));
-        }
+        });
 
-        [Test]
-        public async Task LateFailureAfterDisposalDoesNotRestartOrFailStoppedApplication()
+        [UnityTest]
+        public IEnumerator LateFailureAfterDisposalDoesNotRestartOrFailStoppedApplication() => UniTask.ToCoroutine(async () =>
         {
             var startup = new ControlledStartup();
             var entry = new AppEntryPoint(startup, new AppLoop(), new Clock(), RuntimeMode.Client);
@@ -107,7 +109,7 @@ namespace DreamDuelArena.Tests
             startup.Completion.TrySetException(new InvalidOperationException("late load failure"));
             await pending;
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Stopped));
-        }
+        });
 
         private sealed class ControlledStartup : IAppStartup
         {

@@ -97,7 +97,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 **Статус 2026-10-31:** реализация проверена в Unity: 9 EditMode + 4 PlayMode passed. Исправлены duplicate registration root и конфликт Bootstrap start scene с Test Runner. Остаётся отдельный smoke запуска процесса --server; серверная ветка AppEntryPoint уже проверена PlayMode-тестом.
 
-**Files:** Runtime/Bootstrap/{AppLifetimeScope,AppEntryPoint}.cs; Runtime/Loop/{AppLoop,IFrameSystem}.cs; Content/Scenes/Bootstrap/Bootstrap.unity; Tests/PlayMode/BootstrapTests.cs.
+**Files:** Core/Bootstrap/{AppLifetimeScope,AppEntryPoint}.cs; Core/Loop/{AppLoop,IFrameSystem}.cs; Scenes/Bootstrap.unity; Tests/PlayMode/BootstrapTests.cs.
 **Depends:** T01. **Interfaces:** AppEntryPoint : IAsyncStartable, ITickable; AppLoop.Tick(float deltaTime); IFrameSystem.TickFrame(float deltaTime); EntityId и TickContext в Gameplay/Player/State (значения tick/delta/epoch).
 
 - [x] Тест BootstrapTests: повторная загрузка bootstrap не создаёт второй entry point; Tick в Booting безопасен; cancel не запускает Menu позднее.
@@ -107,7 +107,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T03 🔴 P0 — Ввод и компонентная регистрация
 
-**Files:** Gameplay/Player/Components/PlayerInputComponent.cs; Gameplay/Player/Systems/InputCollectSystem.cs; Gameplay/Player/State/PlayerInputFrame.cs; Content/Input/PlayerControls.inputactions; Tests/EditMode/InputBufferTests.cs.
+**Files:** Gameplay/Player/PlayerInputComponent.cs; Gameplay/Player/InputCollectSystem.cs; Gameplay/Player/PlayerInputFrame.cs; Gameplay/Player/PlayerControls.inputactions; Tests/EditMode/InputBufferTests.cs.
 **Depends:** T02. **Interfaces:** PlayerInputFrame (tick, epoch, sequence, move, look, held, edges); InputCollectSystem.Consume(uint tick, uint epoch) → PlayerInputFrame. Фабрика PlayerEntityFactory регистрирует/снимает набор компонентов в типизированном PlayerRegistry.
 
 - [ ] Тест: короткий Jump между ticks попадает ровно в одну команду; Block release сохраняется; mouse delta не повторяется; очередь кликов ограничена.
@@ -117,7 +117,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07a 🔴 P0 — Сетевой спайк: prediction на капсуле до мотора
 
-**Files:** Network/FishNet/{NetworkTickBridge,SpikePlayerAdapter}.cs (черновые, могут быть заменены в T07); Content/Scenes/Spike/Spike.unity; Tests/Network/SpikeNotes.md → docs/decisions/2026-MM-DD-prediction-spike.md.
+**Files:** Network/{NetworkTickBridge,SpikePlayerAdapter}.cs (черновые, могут быть заменены в T07); Scenes/Spike.unity; Tests/Network/SpikeNotes.md → docs/decisions/2026-MM-DD-prediction-spike.md.
 **Depends:** T02, T03. **Interfaces:** NetworkTickBridge вызывает MatchTickPipeline.Step(in TickContext) по событию TimeManager; PlayerInputFrame уже из T03.
 
 - [ ] Минимальная сцена: сервер + два клиента (отдельные процессы), капсула движется по PlayerInputFrame через Fish-Net replicate/reconcile без NetworkTransform на том же root.
@@ -128,7 +128,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T04 🔴 P0 — Capsule motor и snapshot
 
-**Files:** Player/Components/PlayerMoveComponent.cs; Player/Systems/{PlayerMoveSystem,KinematicMotor}.cs; Player/State/{PlayerMoveState,PlayerSnapshot}.cs; Tests/PlayMode/MotorTests.cs.
+**Files:** Gameplay/Player/PlayerMoveComponent.cs; Gameplay/Player/{PlayerMoveSystem,KinematicMotor}.cs; Gameplay/Player/{PlayerMoveState,PlayerSnapshot}.cs; Tests/PlayMode/MotorTests.cs.
 **Depends:** T03. **Interfaces:** PlayerMoveSystem.Step(ref PlayerMoveState state, in PlayerInputFrame input, in TickContext tick); PlayerSnapshot Capture(); Restore(in PlayerSnapshot state) на наборе компонентов.
 
 - [ ] Тесты: ground/wall sweep, скольжение вдоль стены, движение за секунду не зависит от render FPS; Restore/Capture возвращает все поля.
@@ -138,7 +138,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T05 🔴 P0 — Wall run, отскок, подкат и dash
 
-**Files:** Player/Systems/{WallRunSystem,SlideSystem,DashSystem}.cs; Player/State/PlayerMoveState.cs; Content/Configurations/MovementConfig.asset; Tests/PlayMode/ParkourTests.cs.
+**Files:** Gameplay/Player/{WallRunSystem,SlideSystem,DashSystem}.cs; Gameplay/Player/PlayerMoveState.cs; Gameplay/Player/MovementConfig.asset; Tests/PlayMode/ParkourTests.cs.
 **Depends:** T04. **Interfaces:** системы изменяют PlayerMoveState внутри PlayerMoveSystem.Step; новые cooldown/contact/shape поля входят в PlayerSnapshot.
 
 - [ ] Тесты wall run до конца стены/добровольного отскока, повторный вход после разделения; нет лимита в 2 секунды.
@@ -148,7 +148,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T06 🔴 P0 — Матрица допустимости действий
 
-**Files:** Player/Components/PlayerActionComponent.cs; Player/Systems/PlayerActionSystem.cs; Player/State/PlayerActionState.cs; Tests/EditMode/ActionRulesTests.cs.
+**Files:** Gameplay/Player/PlayerActionComponent.cs; Gameplay/Player/PlayerActionSystem.cs; Gameplay/Player/PlayerActionState.cs; Tests/EditMode/ActionRulesTests.cs.
 **Depends:** T05. **Interfaces:** CanStart(ActionKind action, in PlayerMoveState move, in PlayerActionState actionState) → bool; фазы/actions в PlayerSnapshot.
 
 - [ ] Табличные тесты: Block на стене/dash запрещён, Block прерывает slide/замедляет ground move; Attack/Throw разрешены в воздухе/slide/wall, запрещены в dash.
@@ -157,7 +157,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07 🔴 P0 — Dedicated server и prediction/reconciliation
 
-**Files:** Network/FishNet/{NetworkTickBridge,PlayerNetworkAdapter,PlayerReplicateData,PlayerReconcileData}.cs; Loop/MatchTickPipeline.cs; Server/ServerSession.cs; Tests/Network/PredictionTests.cs.
+**Files:** Network/{NetworkTickBridge,PlayerNetworkAdapter,PlayerReplicateData,PlayerReconcileData}.cs; Core/Loop/MatchTickPipeline.cs; Server/ServerSession.cs; Tests/Network/PredictionTests.cs.
 **Depends:** T06. **Interfaces:** adapter переводит PlayerInputFrame/PlayerSnapshot в Fish-Net replicate/reconcile; MatchTickPipeline.Step(in TickContext tick) вызывает правила только через SDK lifecycle.
 
 - [ ] Тест-сценарий: два клиента и сервер, ввод с RTT 100 мс; после доставки команд и остановки ошибка укладывается в выбранный epsilon.
@@ -167,7 +167,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07b 🔴 P0 — Сетевой оверлей и симуляция плохой сети
 
-**Files:** Diagnostics/{NetworkOverlay,NetworkMetrics}.cs; Network/FishNet/LatencySimulatorSettings.cs; Tests/Network/MetricsTests.cs.
+**Files:** Diagnostics/{NetworkOverlay,NetworkMetrics}.cs; Network/LatencySimulatorSettings.cs; Tests/Network/MetricsTests.cs.
 **Depends:** T07. **Interfaces:** NetworkMetrics (RTT, jitter, loss, correction distance, reconcile count/s, input queue depth, tick backlog) только read-only для UI; профиль задержки задаётся конфигом, не кодом gameplay.
 
 - [ ] Метрики собираются без аллокаций в тике; оверлей включается клавишей/настройкой и отсутствует на сервере.
@@ -187,7 +187,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07d 🔴 P0 — Handshake, lifecycle сервера и дисконнект
 
-**Files:** Network/FishNet/ProtocolHandshake.cs; Server/{ServerLifecycle,ClientWatchdog,InputValidator}.cs; Tests/Network/{HandshakeTests,InputValidatorTests}.cs.
+**Files:** Network/ProtocolHandshake.cs; Server/{ServerLifecycle,ClientWatchdog,InputValidator}.cs; Tests/Network/{HandshakeTests,InputValidatorTests}.cs.
 **Depends:** T07. **Interfaces:** ProtocolVersion/ContentHash/ConfigHash сравниваются до допуска в матч; InputValidator.TryAccept(in PlayerInputFrame, in ConnectionState) → bool.
 
 - [ ] Тесты: несовместимые protocol/content/config hash отклоняются; третий клиент отклоняется; повтор handshake безопасен.
@@ -198,7 +198,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T08 🟠 P1 — Меч, блок и серверный урон
 
-**Files:** Combat/Components/PlayerCombatComponent.cs; Combat/Systems/{MeleeSystem,BlockSystem,DamageSystem}.cs; Combat/State/DamageEvent.cs; Tests/EditMode/CombatRulesTests.cs.
+**Files:** Gameplay/Combat/PlayerCombatComponent.cs; Gameplay/Combat/{MeleeSystem,BlockSystem,DamageSystem}.cs; Gameplay/Combat/DamageEvent.cs; Tests/EditMode/CombatRulesTests.cs.
 **Depends:** T07. **Interfaces:** MeleeSystem собирает DamageEvent; DamageSystem.ResolveTick(...) применяет набор одновременно; BlockSystem.IsBlocked(...) проверяет горизонтальный угол.
 
 - [ ] Тесты: пять ударов по 20 убивают 100 HP; одна цель получает урон один раз/attack ID; ±60° блок, сверху блокирует, сзади нет.
@@ -207,7 +207,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T09 🟠 P1 — Сюрикены и визуальное предсказание
 
-**Files:** Combat/Systems/ProjectileSystem.cs; Combat/State/ProjectileState.cs; Presentation/Effects/ProjectileViewPool.cs; Content/Prefabs/Combat/Shuriken.prefab; Tests/PlayMode/ProjectileTests.cs.
+**Files:** Gameplay/Combat/ProjectileSystem.cs; Gameplay/Combat/ProjectileState.cs; Presentation/ProjectileViewPool.cs; Gameplay/Combat/Shuriken.prefab; Tests/PlayMode/ProjectileTests.cs.
 **Depends:** T08. **Interfaces:** TryThrow(EntityId owner, uint actionSequence, in TickContext tick) создаёт серверный ProjectileState; visual object связывается по owner/sequence с confirmed ID.
 
 - [ ] Тесты: старт 3/max 3, урон 10, blocked projectile исчезает, nearest World препятствует попаданию сквозь стену.
@@ -217,7 +217,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T10 🟠 P1 — Конечные pickups
 
-**Files:** Gameplay/Pickups/{PickupComponent,PickupSystem,PickupState}.cs; Content/Prefabs/Combat/{HealthPickup,AmmoPickup}.prefab; Tests/EditMode/PickupTests.cs.
+**Files:** Gameplay/Pickups/{PickupComponent,PickupSystem,PickupState}.cs; Gameplay/Pickups/{HealthPickup,AmmoPickup}.prefab; Tests/EditMode/PickupTests.cs.
 **Depends:** T09. **Interfaces:** PickupSystem.ResolveTick(...) применяет server-only подбора к CombatState/PickupState; ResetRound(uint epoch) восстанавливает карту.
 
 - [ ] Тесты: +40 с cap100, full HP не забирает аптечку; ammo partial pickup оставляет второй при одном свободном слоте; full ammo не забирает.
@@ -238,7 +238,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T12a 🔴 P0 — Интерполяция и измеренный baseline
 
-**Files:** Network/FishNet/RemotePlayerInterpolation.cs; Tests/Network/BaselineTests.cs; docs/decisions/lag-baseline.md.
+**Files:** Network/RemotePlayerInterpolation.cs; Tests/Network/BaselineTests.cs; docs/decisions/lag-baseline.md.
 **Depends:** T07b (интерполяция); бой для baseline-измерений — после T09.
 
 - [ ] Реализовать interpolation buffer 2–3 снимка с ограниченной экстраполяцией и smoothing только visual root; камера и оружие не трогают gameplay root.
@@ -247,7 +247,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T12 🟠 P1 — Историческая политика задержки
 
-**Files:** Server/CombatHistory.cs; Combat/Systems/HistoricalHitQuery.cs; Tests/Network/LagPolicyTests.cs; docs/decisions/lag-policy.md.
+**Files:** Server/CombatHistory.cs; Gameplay/Combat/HistoricalHitQuery.cs; Tests/Network/LagPolicyTests.cs; docs/decisions/lag-policy.md.
 **Depends:** T11, T12a. Без T12a и этой политики боевая часть остаётся неподтверждённой при задержке. **Interfaces:** bounded CombatHistory.Record(tick, epoch, hitbox, blockState); Query для выбранного допустимого исторического момента; presentation читает snapshots отдельно от simulation root.
 
 - [ ] Зафиксировать attacker/defender policy до исторических запросов. Ограничить историю/входной tick; позиция и блок берутся из согласованного времени. Pro-кода нет.
@@ -256,7 +256,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T13 🟠 P1 — Addressables, readiness и сетевые сцены
 
-**Files:** Infrastructure/Content/{ContentLoader,MapLoadCoordinator}.cs; Application/MatchLoadUseCase.cs; Content/Addressables; Tests/PlayMode/ContentLifecycleTests.cs.
+**Files:** Infrastructure/{ContentLoader,MapLoadCoordinator}.cs; Core/Application/MatchLoadUseCase.cs; Addressables; Tests/PlayMode/ContentLifecycleTests.cs.
 **Depends:** T07, T11. **Interfaces:** LoadMapAsync(MapId id, CancellationToken token) → MapLease : IDisposable; coordinator проверяет content/config hash до Ready.
 
 - [ ] Тест cancel/error/retry: поздний handle освобождён, пулы не теряют зависимости, scope не запускается после отмены.
@@ -265,7 +265,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T14 🟠 P1 — Две карты и тренировочная площадка
 
-**Files:** Content/Scenes/Maps/{Arena01,Arena02}.unity; Content/Scenes/Training/Training.unity; Content/Configurations/MapDefinitions.asset.
+**Files:** Scenes/{Arena01,Arena02}.unity; Scenes/Training.unity; Scenes/MapDefinitions.asset.
 **Depends:** T05, T11, T13. **Interfaces:** устойчивые MapId, spawn/pickup/point definitions; одинаковые collision данные сервера/клиента.
 
 - [ ] Создать две компактные симметричные арены с двумя уровнями, центральной точкой и разными визуальными темами.
@@ -275,7 +275,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T15 🟠 P1 — Комнаты и случайный подбор
 
-**Files:** Application/{CreateRoom,JoinRoom,FindMatch,CancelSearch}UseCase.cs; Infrastructure/Backend/SessionApiClient.cs; Backend/src/Sessions; Backend/tests/MatchmakingTests.
+**Files:** Core/Application/{CreateRoom,JoinRoom,FindMatch,CancelSearch}UseCase.cs; Infrastructure/SessionApiClient.cs; Backend/src/Sessions; Backend/tests/MatchmakingTests.
 **Depends:** T07, T07d, T13; стек зафиксирован в [ADR](../../decisions/2026-11-07-backend-stack.md) (ASP.NET Core + PostgreSQL). **Interfaces:** admission allocationId/matchId/playerId/endpoint/expiresAt/token; idempotent request ID.
 
 - [ ] До кода: зафиксировать версии .NET SDK/NuGet/образов в dependencies.md; порядок работы — комнаты по коду, затем очередь; direct connect из T07d остаётся рабочим.
@@ -286,7 +286,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T16 🟡 P2 — HUD, меню, результаты и реванш
 
-**Files:** Presentation/UI/{HudComponent,HudSystem,MenuSystem,ResultsSystem}.cs; Content/Prefabs/UI; Presentation/Camera/CameraSystem.cs.
+**Files:** Presentation/{HudComponent,HudSystem,MenuSystem,ResultsSystem,CameraSystem}.cs; Presentation/*.prefab.
 **Depends:** T11, T15. **Interfaces:** read-only presentation snapshot, UI commands в Application; frames через AppLoop.
 
 - [ ] Показать HP/ammo/dash/time/score/capture, Ready, search/cancel, results/rematch и ошибки подключения.
@@ -297,7 +297,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T16a 🟡 P2 — Минимальное аудио
 
-**Files:** Presentation/Audio/{AudioSystem,AudioCueComponent}.cs; Content/Audio; Content/Configurations/AudioCues.asset.
+**Files:** Presentation/{AudioSystem,AudioCueComponent}.cs; Audio/AudioCues.asset.
 **Depends:** T09, T16. **Interfaces:** AudioSystem.Play(AudioCueId, in CueContext) вызывается из подтверждённых/дедуплицированных FX-событий, не из replay.
 
 - [ ] Бесплатные/сгенерированные звуки: удар, блок, бросок/попадание сюрикена, подбор, отсчёт, победа/поражение раунда; лицензии источников в provenance.
@@ -306,7 +306,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T17 🟡 P2 — Локальные сохранения настроек
 
-**Files:** Application/SettingsService.cs; Infrastructure/Persistence/{LocalSettingsStore,SettingsMigration}.cs; Tests/EditMode/SettingsTests.cs.
+**Files:** Core/Application/SettingsService.cs; Infrastructure/{LocalSettingsStore,SettingsMigration}.cs; Tests/EditMode/SettingsTests.cs.
 **Depends:** T03, T16. **Interfaces:** LoadAsync(CancellationToken) → SettingsData; SaveAsync(SettingsData, CancellationToken); schemaVersion и последовательная очередь записи.
 
 - [ ] Тесты отсутствующего/повреждённого файла, миграции старой schema, диапазонов и прерванной записи.
@@ -315,7 +315,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T18 🟡 P2 — Серверная карьерная статистика
 
-**Files:** Server/{MatchResultCollector,ResultOutbox}.cs; Backend/src/Statistics; Backend/migrations; Backend/tests/ResultIdempotencyTests; Presentation/UI/StatisticsSystem.cs.
+**Files:** Server/{MatchResultCollector,ResultOutbox}.cs; Backend/src/Statistics; Backend/migrations; Backend/tests/ResultIdempotencyTests; Presentation/StatisticsSystem.cs.
 **Depends:** T11, T15, T17; схема БД — по persistence.md. **Interfaces:** MatchResultV1 (matchId/allocationId/playerIds/map/ruleset/rounds/outcome/counters); POST result с server auth и profile GET.
 
 - [ ] Тесты повторного результата, сбоя HTTP после DB commit, outbox после перезапуска, отклонения client-forged result.

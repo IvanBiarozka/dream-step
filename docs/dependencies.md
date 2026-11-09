@@ -7,7 +7,7 @@
 - Установлены 2022.3.62f1 и 6000.5.0f1; используем второй.
 - URP settings и SampleScene взяты из официального шаблона `com.unity.template.3d-cross-platform-17.0.14.tgz` установленного редактора.
 - `productName: Dream Duel Arena`, `companyName: IvanBiarozka`, `activeInputHandler: 1` (New Input System).
-- Собственные Bootstrap и Menu находятся в `Assets/Game/Content/Scenes`; Bootstrap первый в Build Settings. Menu пока пустая сцена, игрового прототипа нет.
+- Собственные Bootstrap и Menu находятся в `Assets/Game/Scenes`; Bootstrap первый в Build Settings. Menu пока пустая сцена, игрового прототипа нет.
 
 ## Закреплённые зависимости
 
