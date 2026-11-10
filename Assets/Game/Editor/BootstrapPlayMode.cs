@@ -10,6 +10,7 @@ namespace DreamDuelArena.Editor
     public static class BootstrapPlayMode
     {
         public const string ScenePath = "Assets/Game/Scenes/Bootstrap.unity";
+        private const string SpikeScenePath = "Assets/Game/Scenes/Spike.unity";
         private const string TestRunKey = "DreamDuelArena.TestRunActive";
         private const string TestModeKey = "DreamDuelArena.TestMode";
         static BootstrapPlayMode()
@@ -17,12 +18,28 @@ namespace DreamDuelArena.Editor
             TestRunnerApi.RegisterTestCallback(new TestCallbacks());
             if (UnityEngine.Application.isBatchMode) return;
             SetStartScene();
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
 
         private static void SetStartScene()
         {
             EditorSceneManager.playModeStartScene = SessionState.GetBool(TestRunKey, false)
                 ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+        }
+
+        [MenuItem("Tools/Dream Duel Arena/Play Spike Scene (host)")]
+        public static void PlaySpike()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(SpikeScenePath);
+            EditorSceneManager.playModeStartScene = null;
+            EditorApplication.isPlaying = true;
+        }
+
+        // The start scene is restored when the Editor leaves Play Mode after a spike run.
+        private static void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredEditMode && !SessionState.GetBool(TestRunKey, false)) SetStartScene();
         }
 
         [MenuItem("Tools/Dream Duel Arena/Run EditMode Tests")]

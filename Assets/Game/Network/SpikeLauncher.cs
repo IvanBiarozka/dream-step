@@ -6,14 +6,14 @@ namespace DreamDuelArena.Network
 {
     /// <summary>
     /// Starts the spike from command-line arguments so server and clients run as separate processes:
-    /// -spike-role server|client  -spike-address 127.0.0.1  -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60.
+    /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1  -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60.
     /// In the Editor without arguments it connects as a human client to localhost.
     /// </summary>
     public sealed class SpikeLauncher : MonoBehaviour
     {
         public static bool BotRequested { get; private set; }
 
-        private string role = "client";
+        private string role = UnityEngine.Application.isEditor ? "host" : "client";
         private string address = "127.0.0.1";
         private long latencyMs;
         private double loss;
@@ -36,8 +36,8 @@ namespace DreamDuelArena.Network
                     Debug.LogWarning("Latency simulator only works in the Editor and development builds.");
             }
 
-            if (role == "server") manager.ServerManager.StartConnection();
-            else manager.ClientManager.StartConnection(address);
+            if (role == "server" || role == "host") manager.ServerManager.StartConnection();
+            if (role != "server") manager.ClientManager.StartConnection(role == "host" ? "127.0.0.1" : address);
             Debug.Log($"[Spike] role={role} address={address} latency={latencyMs}ms loss={loss} bot={BotRequested}");
             if (seconds > 0f) Invoke(nameof(Quit), seconds);
         }
