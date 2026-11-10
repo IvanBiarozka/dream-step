@@ -1,0 +1,43 @@
+using UnityEngine;
+
+namespace DreamDuelArena.Gameplay.Player
+{
+    /// <summary>Holds the motor state and settings of one player. The loop calls Step; the transform only mirrors the state.</summary>
+    [DisallowMultipleComponent]
+    public sealed class PlayerMoveComponent : MonoBehaviour
+    {
+        [SerializeField] private MotorSettings settings = new MotorSettings();
+
+        private PlayerMoveSystem system;
+        private PlayerMoveState state;
+
+        public MotorSettings Settings => settings;
+        public ref readonly PlayerMoveState State => ref state;
+
+        public void Initialize(Vector3 position, float yaw)
+        {
+            state = new PlayerMoveState { Position = position, Yaw = yaw };
+            system = new PlayerMoveSystem(settings, gameObject.scene.GetPhysicsScene());
+            ApplyTransform();
+        }
+
+        public void Step(in PlayerInputFrame input, in TickContext tick)
+        {
+            system.Step(ref state, input, tick);
+            ApplyTransform();
+        }
+
+        public PlayerSnapshot Capture() => new PlayerSnapshot(state);
+
+        public void Restore(in PlayerSnapshot snapshot)
+        {
+            state = snapshot.Move;
+            ApplyTransform();
+        }
+
+        private void ApplyTransform()
+        {
+            transform.SetPositionAndRotation(state.Position, Quaternion.Euler(0f, state.Yaw, 0f));
+        }
+    }
+}

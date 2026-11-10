@@ -38,6 +38,7 @@ namespace DreamDuelArena.Editor
                 case "refresh": AssetDatabase.Refresh(); break;
                 case "run-editmode": BootstrapPlayMode.RunEditModeTests(); break;
                 case "run-playmode": BootstrapPlayMode.RunPlayModeTests(); break;
+                case "create-playground": PlaygroundTools.Create(); break;
                 case "spike-create-scene": SpikeTools.CreateSpikeScene(); break;
                 case "spike-build-linux-server": SpikeTools.BuildLinuxServer(); break;
                 case "spike-build-mac": SpikeTools.BuildMacPlayer(); break;

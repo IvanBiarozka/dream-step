@@ -133,10 +133,12 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Files:** Gameplay/Player/PlayerMoveComponent.cs; Gameplay/Player/{PlayerMoveSystem,KinematicMotor}.cs; Gameplay/Player/{PlayerMoveState,PlayerSnapshot}.cs; Tests/PlayMode/MotorTests.cs.
 **Depends:** T03. **Interfaces:** PlayerMoveSystem.Step(ref PlayerMoveState state, in PlayerInputFrame input, in TickContext tick); PlayerSnapshot Capture(); Restore(in PlayerSnapshot state) на наборе компонентов.
 
-- [ ] Тесты: ground/wall sweep, скольжение вдоль стены, движение за секунду не зависит от render FPS; Restore/Capture возвращает все поля.
-- [ ] Реализовать ускорение/скорость/гравитацию, обычный прыжок и безопасный collision adapter для PhysicsScene.
-- [ ] Создать Player.prefab и площадку с тонкой стеной, ступенькой и наклонной плоскостью.
-- [ ] **Готово:** предсказуемый motor без динамических AddForce и без скрытого состояния; измерен GC после прогрева.
+- [x] Тесты: ground/wall sweep, скольжение вдоль стены, движение за секунду не зависит от render FPS; Restore/Capture возвращает все поля.
+- [x] Реализовать ускорение/скорость/гравитацию, обычный прыжок и безопасный collision adapter для PhysicsScene.
+- [x] Создать Player.prefab и площадку с тонкой стеной, ступенькой и наклонной плоскостью.
+- [x] **Готово:** предсказуемый motor без динамических AddForce и без скрытого состояния; измерен GC после прогрева.
+
+Реализовано 2026-11-10: PlayMode 23/23 (13 тестов мотора, в т.ч. 0 B аллокаций за 300 шагов после прогрева). Площадка `Scenes/Playground.unity` (создаётся `Tools > Dream Duel Arena > Create Player Prefab and Playground`) содержит геометрию, но не управляется: игровой tick-driver подключается в T07, до этого мотор проверяется только тестами. Ступенька, подъём/спуск по рампе, step-up через ray-нормаль (капсула на ребре даёт наклонную нормаль), coyote/jump buffer — в `PlayerMoveState`.
 
 ### T05 🔴 P0 — Wall run, отскок, подкат и dash
 
