@@ -98,7 +98,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Статус 2026-10-31:** реализация проверена в Unity: 9 EditMode + 4 PlayMode passed. Исправлены duplicate registration root и конфликт Bootstrap start scene с Test Runner. Остаётся отдельный smoke запуска процесса --server; серверная ветка AppEntryPoint уже проверена PlayMode-тестом.
 
 **Files:** Core/Bootstrap/{AppLifetimeScope,AppEntryPoint}.cs; Core/Loop/{AppLoop,IFrameSystem}.cs; Scenes/Bootstrap.unity; Tests/PlayMode/BootstrapTests.cs.
-**Depends:** T01. **Interfaces:** AppEntryPoint : IAsyncStartable, ITickable; AppLoop.Tick(float deltaTime); IFrameSystem.TickFrame(float deltaTime); EntityId и TickContext в Gameplay/Player/State (значения tick/delta/epoch).
+**Depends:** T01. **Interfaces:** AppEntryPoint : IAsyncStartable, ITickable; AppLoop.Tick(float deltaTime); IFrameSystem.TickFrame(float deltaTime); EntityId и TickContext в Gameplay/Player (значения tick/delta/epoch).
 
 - [x] Тест BootstrapTests: повторная загрузка bootstrap не создаёт второй entry point; Tick в Booting безопасен; cancel не запускает Menu позднее.
 - [x] Реализовать AppScope → SessionScope → MatchScope; один dispatcher без регистрации дополнительных ITickable.
@@ -109,7 +109,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 **Статус 2026-11-07:** код написан, проходят 10 portable-тестов InputBuffer и type-check против Unity DLL. Тесты в Unity (EditMode PlayerRegistryTests, PlayMode PlayerInputComponentTests + wiring в BootstrapTests) ещё не запускались; чекбоксы отмечены только там, где есть проверка. Раскладка по умолчанию — стартовая: WASD, мышь, Space (прыжок), LCtrl (подкат), LShift (рывок), ЛКМ (меч), Q (сюрикен), ПКМ (блок); меняется rebinding в T16.
 
-**Files:** Gameplay/Player/PlayerInputComponent.cs; Gameplay/Player/InputCollectSystem.cs; Gameplay/Player/PlayerInputFrame.cs; Gameplay/Player/PlayerControls.inputactions; Tests/EditMode/InputBufferTests.cs.
+**Files:** Gameplay/Player/Input/PlayerInputComponent.cs; Gameplay/Player/Input/InputCollectSystem.cs; Gameplay/Player/Input/PlayerInputFrame.cs; Gameplay/Player/Input/PlayerControls.inputactions; Tests/EditMode/InputBufferTests.cs.
 **Depends:** T02. **Interfaces:** PlayerInputFrame (tick, epoch, sequence, move, look, held, edges); InputCollectSystem.Consume(uint tick, uint epoch) → PlayerInputFrame. Фабрика PlayerEntityFactory регистрирует/снимает набор компонентов в типизированном PlayerRegistry.
 
 - [x] Тест: короткий Jump между ticks попадает ровно в одну команду; Block release сохраняется; mouse delta не повторяется; очередь кликов ограничена. (InputBufferTests, portable runner: 10 passed; в Unity ещё не запускался.)
@@ -130,7 +130,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T04 🔴 P0 — Capsule motor и snapshot
 
-**Files:** Gameplay/Player/PlayerMoveComponent.cs; Gameplay/Player/{PlayerMoveSystem,KinematicMotor}.cs; Gameplay/Player/{PlayerMoveState,PlayerSnapshot}.cs; Tests/PlayMode/MotorTests.cs.
+**Files:** Gameplay/Player/Movement/PlayerMoveComponent.cs; Gameplay/Player/Movement/{PlayerMoveSystem,KinematicMotor}.cs; Gameplay/Player/Movement/{PlayerMoveState,PlayerSnapshot}.cs; Tests/PlayMode/MotorTests.cs.
 **Depends:** T03. **Interfaces:** PlayerMoveSystem.Step(ref PlayerMoveState state, in PlayerInputFrame input, in TickContext tick); PlayerSnapshot Capture(); Restore(in PlayerSnapshot state) на наборе компонентов.
 
 - [x] Тесты: ground/wall sweep, скольжение вдоль стены, движение за секунду не зависит от render FPS; Restore/Capture возвращает все поля.
@@ -142,7 +142,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T05 🔴 P0 — Wall run, отскок, подкат и dash
 
-**Files:** Gameplay/Player/{WallRunSystem,SlideSystem,DashSystem}.cs; Gameplay/Player/PlayerMoveState.cs; Gameplay/Player/MovementConfig.asset; Tests/PlayMode/ParkourTests.cs.
+**Files:** Gameplay/Player/Movement/{WallRunSystem,SlideSystem,DashSystem}.cs; Gameplay/Player/Movement/PlayerMoveState.cs; Gameplay/Player/Movement/MovementConfig.asset; Tests/PlayMode/ParkourTests.cs.
 **Depends:** T04. **Interfaces:** системы изменяют PlayerMoveState внутри PlayerMoveSystem.Step; новые cooldown/contact/shape поля входят в PlayerSnapshot.
 
 - [ ] Тесты wall run до конца стены/добровольного отскока, повторный вход после разделения; нет лимита в 2 секунды.

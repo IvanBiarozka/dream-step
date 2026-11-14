@@ -12,7 +12,7 @@ namespace DreamDuelArena.Editor
     {
         private const string PrefabPath = "Assets/Game/Gameplay/Player/Player.prefab";
         public const string ScenePath = "Assets/Game/Scenes/Playground.unity";
-        private const string ControlsPath = "Assets/Game/Gameplay/Player/PlayerControls.inputactions";
+        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
 
         [MenuItem("Tools/Dream Duel Arena/Create Player Prefab and Playground")]
         public static void Create()

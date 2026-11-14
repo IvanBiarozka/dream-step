@@ -9,7 +9,7 @@ namespace DreamDuelArena.Tests
     // Drives the real PlayerControls asset through simulated devices; no Unity PlayerLoop callbacks are involved.
     public sealed class PlayerInputComponentTests : InputTestFixture
     {
-        private const string ControlsPath = "Assets/Game/Gameplay/Player/PlayerControls.inputactions";
+        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
         private Keyboard keyboard;
         private Mouse mouse;
         private GameObject player;

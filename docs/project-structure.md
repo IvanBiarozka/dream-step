@@ -13,8 +13,10 @@ dream-duel-arena/
 │   │   ├── Bootstrap/               # AppLifetimeScope, AppEntryPoint, scopes, выбор client/server
 │   │   ├── Loop/                    # AppLoop, FrameSystemGroup, контракты фаз
 │   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile)
-│   ├── Gameplay/                    # Одна сборка, по папке на фичу; внутри фичи файлы лежат плоско
-│   │   ├── Player/                  # Input*, PlayerEntity/Registry/Factory, PlayerMove*/KinematicMotor/MotorSettings, LocalSimulationSystem, PlayerCameraSystem, Player.prefab, PlayerControls.inputactions
+│   ├── Gameplay/                    # Одна сборка, по папке на фичу; плоско, пока в фиче до ~15 файлов (Player уже разделён на Input и Movement)
+│   │   ├── Player/                  # EntityId, TickContext, PlayerEntity/Registry/Factory, Player.prefab
+│   │   │   ├── Input/               # InputBuffer/Buttons/Context/Frame, PlayerInputComponent, InputCollectSystem, PlayerControls.inputactions
+│   │   │   └── Movement/            # PlayerMove*/Snapshot, KinematicMotor, MotorSettings, LocalSimulationSystem, PlayerCameraSystem
 │   │   ├── Combat/                  # (создаётся в T08) меч, блок, сюрикены, урон
 │   │   ├── Match/                   # (T12) раунды, счёт, точка захвата
 │   │   └── Pickups/                 # (T10) аптечки и сюрикены на карте
@@ -45,9 +47,9 @@ dream-duel-arena/
 
 - Правило одно: файл лежит в папке своей фичи, роль видна из суффикса имени (`...Component`, `...System`, `...State`, `...Factory`). Подпапок `Components/Systems/State` нет. Подпапку внутри фичи добавляем, только когда в ней больше ~15 файлов и они делятся по смыслу (например `Player/Input`, `Player/Movement`).
 - Assets фичи (prefab, конфиг, `.inputactions`) лежат рядом с её кодом. Общие вещи — в папке по виду: `Scenes`, `Audio`, `Art`, `Addressables`. Папку создаём, когда появляется первый файл; пустых заготовок с `.gitkeep` нет.
-- PlayerSnapshot — Gameplay/Player; Fish-Net ReconcileData — Network, где он преобразует snapshot в SDK-контракт.
+- PlayerSnapshot — Gameplay/Player/Movement; Fish-Net ReconcileData — Network, где он преобразует snapshot в SDK-контракт.
 - Правила урона/блока — Gameplay/Combat; сетевой RPC не должен содержать вторую реализацию этих правил.
-- Настройки чувствительности и их хранение — Infrastructure, UI настроек — Presentation, runtime input — Gameplay/Player.
+- Настройки чувствительности и их хранение — Infrastructure, UI настроек — Presentation, runtime input — Gameplay/Player/Input.
 - Новая карта — Scenes; загрузчик карты — Infrastructure.
 - Авторитетные счётчики результата — Server; таблицы/миграции центральной БД — Backend/migrations.
 - Generated и third-party код держать отдельно от своего. UPM dependencies — Packages; при asset-import зависимости не смешивать с Assets/Game.

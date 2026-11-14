@@ -8,7 +8,7 @@ namespace DreamDuelArena.Tests
 {
     public sealed class LocalSimulationTests : InputTestFixture
     {
-        private const string ControlsPath = "Assets/Game/Gameplay/Player/PlayerControls.inputactions";
+        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
         private Keyboard keyboard;
         private GameObject floor, player;
         private LocalSimulationSystem simulation;

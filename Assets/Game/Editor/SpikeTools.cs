@@ -19,7 +19,7 @@ namespace DreamDuelArena.Editor
     {
         private const string PrefabPath = "Assets/Game/Network/SpikePlayer.prefab";
         private const string ScenePath = "Assets/Game/Scenes/Spike.unity";
-        private const string ControlsPath = "Assets/Game/Gameplay/Player/PlayerControls.inputactions";
+        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
         private const string BuildRoot = "Builds/Spike";
 
         [MenuItem("Tools/Dream Duel Arena/Spike/Create Spike Scene")]

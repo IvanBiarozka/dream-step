@@ -16,10 +16,10 @@
     <Compile Include="../../Assets/Game/Core/Application/*.cs" />
     <Compile Include="../../Assets/Game/Core/Bootstrap/AppEntryPoint.cs" Condition="Exists('../../Assets/Game/Core/Bootstrap/AppEntryPoint.cs')" />
     <Compile Include="../../Assets/Game/Gameplay/Player/EntityId.cs" />
-    <Compile Include="../../Assets/Game/Gameplay/Player/InputBuffer.cs" />
-    <Compile Include="../../Assets/Game/Gameplay/Player/InputButtons.cs" />
-    <Compile Include="../../Assets/Game/Gameplay/Player/InputContext.cs" />
-    <Compile Include="../../Assets/Game/Gameplay/Player/PlayerInputFrame.cs" />
+    <Compile Include="../../Assets/Game/Gameplay/Player/Input/InputBuffer.cs" />
+    <Compile Include="../../Assets/Game/Gameplay/Player/Input/InputButtons.cs" />
+    <Compile Include="../../Assets/Game/Gameplay/Player/Input/InputContext.cs" />
+    <Compile Include="../../Assets/Game/Gameplay/Player/Input/PlayerInputFrame.cs" />
     <Compile Include="../../Assets/Game/Tests/EditMode/AppEntryPointTests.cs" />
     <Compile Include="../../Assets/Game/Tests/EditMode/AppLoopTests.cs" />
     <Compile Include="../../Assets/Game/Tests/EditMode/InputBufferTests.cs" />

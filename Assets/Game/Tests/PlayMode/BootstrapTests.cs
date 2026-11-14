@@ -101,7 +101,7 @@ namespace DreamDuelArena.Tests
             var template = new GameObject("PlayerTemplate");
             template.AddComponent<PlayerInputComponent>();
 #if UNITY_EDITOR
-            var controls = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Game/Gameplay/Player/PlayerControls.inputactions");
+            var controls = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions");
 #else
             InputActionAsset controls = null;
 #endif
