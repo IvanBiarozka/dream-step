@@ -14,7 +14,7 @@ dream-duel-arena/
 │   │   ├── Loop/                    # AppLoop, FrameSystemGroup, контракты фаз
 │   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile)
 │   ├── Gameplay/                    # Одна сборка, по папке на фичу; внутри фичи файлы лежат плоско
-│   │   ├── Player/                  # Input*, PlayerEntity/Registry/Factory, будущие Move/Action, PlayerControls.inputactions
+│   │   ├── Player/                  # Input*, PlayerEntity/Registry/Factory, PlayerMove*/KinematicMotor/MotorSettings, LocalSimulationSystem, PlayerCameraSystem, Player.prefab, PlayerControls.inputactions
 │   │   ├── Combat/                  # (создаётся в T08) меч, блок, сюрикены, урон
 │   │   ├── Match/                   # (T12) раунды, счёт, точка захвата
 │   │   └── Pickups/                 # (T10) аптечки и сюрикены на карте

@@ -189,12 +189,13 @@ namespace DreamDuelArena.Tests
             var move = go.AddComponent<PlayerMoveComponent>();
             move.Initialize(new Vector3(1f, 2f, 3f), 30f);
             var snapshot = move.Capture();
-            var frame = new PlayerInputFrame(1, 1, 1, 0f, 1f, 5f, 0f, InputButtons.None, InputButtons.Jump, InputButtons.None);
+            var frame = new PlayerInputFrame(1, 1, 1, 0f, 1f, 5f, 7f, InputButtons.None, InputButtons.Jump, InputButtons.None);
             move.Step(frame, new TickContext(1, 1, Dt));
             move.Restore(snapshot);
             Assert.AreEqual(snapshot.Move.Position, move.State.Position);
             Assert.AreEqual(snapshot.Move.Velocity, move.State.Velocity);
             Assert.AreEqual(snapshot.Move.Yaw, move.State.Yaw);
+            Assert.AreEqual(snapshot.Move.Pitch, move.State.Pitch);
             Assert.AreEqual(snapshot.Move.JumpBufferTicks, move.State.JumpBufferTicks);
             Assert.AreEqual(snapshot.Move.CoyoteTicks, move.State.CoyoteTicks);
             Assert.AreEqual(snapshot.Move.Position, go.transform.position);

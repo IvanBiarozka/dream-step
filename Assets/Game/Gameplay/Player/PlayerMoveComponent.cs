@@ -10,6 +10,7 @@ namespace DreamDuelArena.Gameplay.Player
 
         private PlayerMoveSystem system;
         private PlayerMoveState state;
+        private Vector3 renderFrom;
 
         public MotorSettings Settings => settings;
         public ref readonly PlayerMoveState State => ref state;
@@ -17,21 +18,27 @@ namespace DreamDuelArena.Gameplay.Player
         public void Initialize(Vector3 position, float yaw)
         {
             state = new PlayerMoveState { Position = position, Yaw = yaw };
+            renderFrom = position;
             system = new PlayerMoveSystem(settings, gameObject.scene.GetPhysicsScene());
             ApplyTransform();
         }
 
         public void Step(in PlayerInputFrame input, in TickContext tick)
         {
+            renderFrom = state.Position;
             system.Step(ref state, input, tick);
             ApplyTransform();
         }
+
+        /// <summary>Position between the previous and the current tick for rendering; never feeds the simulation.</summary>
+        public Vector3 RenderPosition(float alpha) => Vector3.Lerp(renderFrom, state.Position, Mathf.Clamp01(alpha));
 
         public PlayerSnapshot Capture() => new PlayerSnapshot(state);
 
         public void Restore(in PlayerSnapshot snapshot)
         {
             state = snapshot.Move;
+            renderFrom = state.Position;
             ApplyTransform();
         }
 

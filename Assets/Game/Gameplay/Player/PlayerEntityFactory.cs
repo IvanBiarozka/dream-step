@@ -26,7 +26,7 @@ namespace DreamDuelArena.Gameplay.Player
                 var input = instance.GetComponent<PlayerInputComponent>();
                 if (input == null) throw new InvalidOperationException("Player prefab needs PlayerInputComponent.");
                 // Register first: a rejected duplicate must not leave bindings behind.
-                var registration = registry.Register(new PlayerEntity(id, isLocal, input));
+                var registration = registry.Register(new PlayerEntity(id, isLocal, input, instance.GetComponent<PlayerMoveComponent>()));
                 var player = new SpawnedPlayer(this, instance, id, registration);
                 try { input.Initialize(id, isLocal, controls); }
                 catch { registration.Dispose(); throw; }

@@ -1,3 +1,4 @@
+using DreamDuelArena.Bootstrap;
 using DreamDuelArena.Gameplay.Player;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -10,7 +11,7 @@ namespace DreamDuelArena.Editor
     public static class PlaygroundTools
     {
         private const string PrefabPath = "Assets/Game/Gameplay/Player/Player.prefab";
-        private const string ScenePath = "Assets/Game/Scenes/Playground.unity";
+        public const string ScenePath = "Assets/Game/Scenes/Playground.unity";
         private const string ControlsPath = "Assets/Game/Gameplay/Player/PlayerControls.inputactions";
 
         [MenuItem("Tools/Dream Duel Arena/Create Player Prefab and Playground")]
@@ -32,7 +33,7 @@ namespace DreamDuelArena.Editor
             visual.transform.SetParent(root.transform, false);
             visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
             visual.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
-            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -44,6 +45,15 @@ namespace DreamDuelArena.Editor
             Block("Step", new Vector3(-8f, 0.15f, 4f), new Vector3(4f, 0.3f, 2f), 0f);
             Block("HighStep", new Vector3(-8f, 0.6f, 10f), new Vector3(4f, 1.2f, 2f), 0f);
             Block("Ramp", new Vector3(8f, 1.5f, 6f), new Vector3(4f, 0.2f, 8f), -20f);
+            var spawn = new GameObject("Spawn").transform;
+            spawn.position = new Vector3(0f, 0.03f, -4f);
+            var launcher = new GameObject("Playground", typeof(PlaygroundLauncher)).GetComponent<PlaygroundLauncher>();
+            var launcherFields = new SerializedObject(launcher);
+            launcherFields.FindProperty("playerPrefab").objectReferenceValue = prefab;
+            launcherFields.FindProperty("controls").objectReferenceValue = controls;
+            launcherFields.FindProperty("spawnPoint").objectReferenceValue = spawn;
+            launcherFields.FindProperty("viewCamera").objectReferenceValue = camera.GetComponent<Camera>();
+            launcherFields.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.Refresh();
             Debug.Log("Player prefab and Playground scene created.");

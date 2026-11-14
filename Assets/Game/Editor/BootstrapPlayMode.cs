@@ -11,6 +11,7 @@ namespace DreamDuelArena.Editor
     {
         public const string ScenePath = "Assets/Game/Scenes/Bootstrap.unity";
         private const string SpikeScenePath = "Assets/Game/Scenes/Spike.unity";
+        private const string PlaygroundKey = "DreamDuelArena.PlayPlayground";
         private const string TestRunKey = "DreamDuelArena.TestRunActive";
         private const string TestModeKey = "DreamDuelArena.TestMode";
         static BootstrapPlayMode()
@@ -27,6 +28,16 @@ namespace DreamDuelArena.Editor
                 ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
         }
 
+        // The Playground is loaded over Bootstrap so the application loop and containers exist (see PlaygroundLauncher).
+        [MenuItem("Tools/Dream Duel Arena/Play Playground")]
+        public static void PlayPlayground()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SessionState.SetBool(PlaygroundKey, true);
+            SetStartScene();
+            EditorApplication.isPlaying = true;
+        }
+
         [MenuItem("Tools/Dream Duel Arena/Play Spike Scene (host)")]
         public static void PlaySpike()
         {
@@ -39,6 +50,11 @@ namespace DreamDuelArena.Editor
         // The start scene is restored when the Editor leaves Play Mode after a spike run.
         private static void OnPlayModeChanged(PlayModeStateChange change)
         {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(PlaygroundKey, false))
+            {
+                SessionState.SetBool(PlaygroundKey, false);
+                EditorSceneManager.LoadSceneInPlayMode(PlaygroundTools.ScenePath, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+            }
             if (change == PlayModeStateChange.EnteredEditMode && !SessionState.GetBool(TestRunKey, false)) SetStartScene();
         }
 

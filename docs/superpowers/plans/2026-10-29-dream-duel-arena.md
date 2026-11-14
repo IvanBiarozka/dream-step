@@ -138,7 +138,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 - [x] Создать Player.prefab и площадку с тонкой стеной, ступенькой и наклонной плоскостью.
 - [x] **Готово:** предсказуемый motor без динамических AddForce и без скрытого состояния; измерен GC после прогрева.
 
-Реализовано 2026-11-10: PlayMode 23/23 (13 тестов мотора, в т.ч. 0 B аллокаций за 300 шагов после прогрева). Площадка `Scenes/Playground.unity` (создаётся `Tools > Dream Duel Arena > Create Player Prefab and Playground`) содержит геометрию, но не управляется: игровой tick-driver подключается в T07, до этого мотор проверяется только тестами. Ступенька, подъём/спуск по рампе, step-up через ray-нормаль (капсула на ребре даёт наклонную нормаль), coyote/jump buffer — в `PlayerMoveState`.
+Реализовано 2026-11-10: PlayMode 23/23 (13 тестов мотора, в т.ч. 0 B аллокаций за 300 шагов после прогрева). Площадка `Scenes/Playground.unity` создаётся `Tools > Dream Duel Arena > Create Player Prefab and Playground`, запускается `Tools > Dream Duel Arena > Play Playground` (Bootstrap + Playground поверх). Офлайн-драйвер: `LocalSimulationSystem` (60 Гц accumulator, кадры приложения → тики) и `PlayerCameraSystem` (вид от первого лица, интерполяция позиции); `PlaygroundLauncher` поднимает сессию. Сетевой матч использует tick bridge T07, а не эти системы. Ступенька, подъём/спуск по рампе, step-up через ray-нормаль (капсула на ребре даёт наклонную нормаль), coyote/jump buffer — в `PlayerMoveState`.
 
 ### T05 🔴 P0 — Wall run, отскок, подкат и dash
 

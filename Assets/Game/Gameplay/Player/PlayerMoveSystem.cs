@@ -6,6 +6,7 @@ namespace DreamDuelArena.Gameplay.Player
     public sealed class PlayerMoveSystem
     {
         private const float GroundProbe = 0.05f;
+        private const float MaxPitch = 89f;
 
         private readonly MotorSettings settings;
         private readonly KinematicMotor motor;
@@ -20,6 +21,7 @@ namespace DreamDuelArena.Gameplay.Player
         {
             float dt = tick.DeltaTime;
             state.Yaw += input.LookDeltaX;
+            state.Pitch = Mathf.Clamp(state.Pitch + input.LookDeltaY, -MaxPitch, MaxPitch);
 
             bool onGround = motor.ProbeGround(state.Position, GroundProbe, out var ground);
             var groundNormal = onGround ? ground.normal : Vector3.up;
