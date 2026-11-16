@@ -10,19 +10,24 @@ namespace DreamDuelArena.Gameplay.Player
     public sealed class PlayerMoveComponent : MonoBehaviour
     {
         [SerializeField] private MovementConfig config;
+        [SerializeField] private Transform body;
 
         private PlayerMoveSystem system;
         private PlayerMoveState state;
         private Vector3 renderFrom;
 
         public ref readonly PlayerMoveState State => ref state;
+        public MotorSettings Settings { get; private set; }
+
+        /// <summary>Presentation only: roll of the visible body in degrees; the camera is not its child.</summary>
+        public float BodyRoll { get; private set; }
 
         public void Initialize(Vector3 position, float yaw)
         {
             state = new PlayerMoveState { Position = position, Yaw = yaw };
             renderFrom = position;
-            MotorSettings settings = config != null ? config.Settings : new MotorSettings();
-            system = new PlayerMoveSystem(settings, gameObject.scene.GetPhysicsScene());
+            Settings = config != null ? config.Settings : new MotorSettings();
+            system = new PlayerMoveSystem(Settings, gameObject.scene.GetPhysicsScene());
             ApplyTransform();
         }
 
@@ -43,6 +48,14 @@ namespace DreamDuelArena.Gameplay.Player
             state = snapshot.Move;
             renderFrom = state.Position;
             ApplyTransform();
+        }
+
+        public void SetBodyRoll(float degrees)
+        {
+            BodyRoll = degrees;
+
+            if (body != null)
+                body.localRotation = Quaternion.Euler(0f, 0f, degrees);
         }
 
         private void ApplyTransform()

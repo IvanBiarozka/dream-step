@@ -42,7 +42,8 @@ namespace DreamDuelArena.Gameplay.Player
 
             Vector3 wish = ComputeWish(state.Yaw, input);
 
-            if (dash.TryStart(ref state, input, wish))
+            // A dash cannot start on a wall: the wall run has to end first.
+            if (!state.IsWallRunning && dash.TryStart(ref state, input, wish))
             {
                 slide.Cancel(ref state);
                 wallRun.Cancel(ref state);

@@ -70,6 +70,22 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void DashCannotStartDuringAWallRun()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(20, 0f, 1f);
+            Assert.That(state.IsWallRunning, Is.True);
+
+            Run(1, 0f, 1f, InputButtons.Dash);
+
+            Assert.That(state.DashTicksLeft, Is.EqualTo(0));
+            Assert.That(state.DashCooldownTicks, Is.EqualTo(0), "the charge is not spent");
+            Assert.That(state.IsWallRunning, Is.True);
+        }
+
+        [Test]
         public void DashGrantsNoInvulnerability()
         {
             string[] names = typeof(PlayerMoveState).GetFields(BindingFlags.Public | BindingFlags.Instance)

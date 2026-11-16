@@ -49,6 +49,7 @@ namespace DreamDuelArena.Bootstrap
             FrameSystemGroup frame = container.Resolve<FrameSystemGroup>();
             frame.Add(simulation);
             frame.Add(new PlayerCameraSystem(registry, simulation, viewCamera.transform));
+            frame.Add(new PlayerBodyTiltSystem(registry));
 
             Cursor.lockState = CursorLockMode.Locked;
         }

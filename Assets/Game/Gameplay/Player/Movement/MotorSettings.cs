@@ -53,5 +53,9 @@ namespace DreamDuelArena.Gameplay.Player
         public float WallJumpUpSpeed = 8f;
         public float WallJumpSpeedBonus = 1.5f;
         public float WallJumpSpeedCap = 13f;
+
+        [Header("Presentation")]
+        public float WallRunTiltDegrees = 30f;
+        public float TiltDegreesPerSecond = 240f;
     }
 }

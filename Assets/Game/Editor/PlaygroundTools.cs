@@ -60,7 +60,6 @@ namespace DreamDuelArena.Editor
             PlayerMoveComponent move = root.AddComponent<PlayerMoveComponent>();
             SerializedObject moveFields = new SerializedObject(move);
             moveFields.FindProperty("config").objectReferenceValue = LoadOrCreateConfig();
-            moveFields.ApplyModifiedPropertiesWithoutUndo();
 
 
             PlayerInputComponent input = root.AddComponent<PlayerInputComponent>();
@@ -75,6 +74,9 @@ namespace DreamDuelArena.Editor
             visual.transform.SetParent(root.transform, false);
             visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
             visual.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
+
+            moveFields.FindProperty("body").objectReferenceValue = visual.transform;
+            moveFields.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

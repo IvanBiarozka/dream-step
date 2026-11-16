@@ -54,7 +54,7 @@ def check_file(path, root):
             problems.append(f'{where}: do not write a block with statements on one line')
         elif not code.startswith('for ') and SEVERAL_STATEMENTS.search(code):
             problems.append(f'{where}: one statement per line')
-        if SEVERAL_DECLARATORS.match(code):
+        if '{' not in code and SEVERAL_DECLARATORS.match(code):
             problems.append(f'{where}: one declaration per line')
     return problems
 

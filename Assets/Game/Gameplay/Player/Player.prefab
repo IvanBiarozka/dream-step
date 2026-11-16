@@ -137,6 +137,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DreamDuelArena.Gameplay::DreamDuelArena.Gameplay.Player.PlayerMoveComponent
   config: {fileID: 11400000, guid: 8056f9036fbdf409bac35b953666d660, type: 2}
+  body: {fileID: 5032450745678184676}
 --- !u!114 &4287629958875083021
 MonoBehaviour:
   m_ObjectHideFlags: 0
