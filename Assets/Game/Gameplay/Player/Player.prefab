@@ -136,23 +136,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68d7e4ae29e5840058164dd3a0a0360c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DreamDuelArena.Gameplay::DreamDuelArena.Gameplay.Player.PlayerMoveComponent
-  settings:
-    Radius: 0.4
-    Height: 1.8
-    SkinWidth: 0.03
-    CollisionMask:
-      serializedVersion: 2
-      m_Bits: 1
-    GroundSpeed: 8
-    GroundAcceleration: 60
-    AirAcceleration: 20
-    Gravity: -25
-    MaxFallSpeed: -40
-    JumpSpeed: 9
-    StepHeight: 0.4
-    MaxSlopeAngle: 50
-    CoyoteTicks: 6
-    JumpBufferTicks: 6
+  config: {fileID: 11400000, guid: 8056f9036fbdf409bac35b953666d660, type: 2}
 --- !u!114 &4287629958875083021
 MonoBehaviour:
   m_ObjectHideFlags: 0

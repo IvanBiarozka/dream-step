@@ -1,11 +1,11 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using DreamDuelArena.Bootstrap;
 using DreamDuelArena.Gameplay.Player;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 
 namespace DreamDuelArena.Editor
 {
@@ -17,6 +17,7 @@ namespace DreamDuelArena.Editor
         private const string PrefabPath = "Assets/Game/Gameplay/Player/Player.prefab";
         private const string MaterialFolder = "Assets/Game/Scenes/Playground";
         private const string SkyMaterialPath = MaterialFolder + "/PlaygroundSky.mat";
+        private const string ConfigPath = "Assets/Game/Gameplay/Player/Movement/MovementConfig.asset";
         private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
 
         private const float SkySunSize = 0.06f;
@@ -56,7 +57,11 @@ namespace DreamDuelArena.Editor
         private static GameObject CreatePlayerPrefab(InputActionAsset controls)
         {
             GameObject root = new GameObject("Player");
-            root.AddComponent<PlayerMoveComponent>();
+            PlayerMoveComponent move = root.AddComponent<PlayerMoveComponent>();
+            SerializedObject moveFields = new SerializedObject(move);
+            moveFields.FindProperty("config").objectReferenceValue = LoadOrCreateConfig();
+            moveFields.ApplyModifiedPropertiesWithoutUndo();
+
 
             PlayerInputComponent input = root.AddComponent<PlayerInputComponent>();
             SerializedObject serialized = new SerializedObject(input);
@@ -74,6 +79,18 @@ namespace DreamDuelArena.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        private static MovementConfig LoadOrCreateConfig()
+        {
+            MovementConfig config = AssetDatabase.LoadAssetAtPath<MovementConfig>(ConfigPath);
+
+            if (config != null)
+                return config;
+
+            config = ScriptableObject.CreateInstance<MovementConfig>();
+            AssetDatabase.CreateAsset(config, ConfigPath);
+            return config;
         }
 
         private static void CreatePlaygroundScene(GameObject prefab, InputActionAsset controls)
@@ -111,6 +128,30 @@ namespace DreamDuelArena.Editor
             Block("Step", new Vector3(-8f, 0.15f, 4f), new Vector3(4f, 0.3f, 2f), 0f, new Color(0.95f, 0.65f, 0.15f));
             Block("HighStep", new Vector3(-8f, 0.6f, 10f), new Vector3(4f, 1.2f, 2f), 0f, new Color(0.9f, 0.3f, 0.25f));
             Block("Ramp", new Vector3(8f, 1.5f, 6f), new Vector3(4f, 0.2f, 8f), -20f, new Color(0.65f, 0.4f, 0.85f));
+            Block(
+                "WallRunWall",
+                new Vector3(16f, 3f, 6f),
+                new Vector3(0.4f, 6f, 30f),
+                0f,
+                new Color(0.2f, 0.75f, 0.7f));
+            Block(
+                "BounceWall",
+                new Vector3(22f, 3f, 6f),
+                new Vector3(0.4f, 6f, 30f),
+                0f,
+                new Color(0.85f, 0.8f, 0.25f));
+            Block(
+                "LowCeiling",
+                new Vector3(-16f, 1.4f, -4f),
+                new Vector3(4f, 0.4f, 8f),
+                0f,
+                new Color(0.8f, 0.45f, 0.55f));
+            Block(
+                "DashBarrier",
+                new Vector3(6f, 1.5f, -2f),
+                new Vector3(0.05f, 3f, 6f),
+                0f,
+                new Color(0.95f, 0.95f, 0.95f));
         }
 
         private static void ApplyLighting()

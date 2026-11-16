@@ -10,6 +10,7 @@ namespace DreamDuelArena.Gameplay.Player
         [Header("Capsule")]
         public float Radius = 0.4f;
         public float Height = 1.8f;
+        public float SlideHeight = 1.0f;
         public float SkinWidth = 0.03f;
         public LayerMask CollisionMask = 1;
 
@@ -26,5 +27,31 @@ namespace DreamDuelArena.Gameplay.Player
         public float MaxSlopeAngle = 50f;
         public ushort CoyoteTicks = 6;
         public ushort JumpBufferTicks = 6;
+
+        [Header("Slide")]
+        public float SlideMinSpeed = 6f;
+        public float SlideDeceleration = 5f;
+        public float CrouchSpeedFactor = 0.5f;
+        public ushort SlideTicks = 48;
+        public ushort SlideCooldownTicks = 30;
+
+        [Header("Dash")]
+        public float DashSpeed = 22f;
+        public float DashBlockedFraction = 0.5f;
+        public ushort DashTicks = 10;
+        public ushort DashRechargeTicks = 180;
+
+        [Header("Wall run")]
+        public float WallProbeDistance = 0.15f;
+        public float WallMaxNormalY = 0.3f;
+        public float WallRunMinSpeed = 5f;
+        public float WallRunExitSpeed = 3f;
+        public float WallRunMaxSpeed = 10f;
+        public float WallRunGravityScale = 0.1f;
+        public float WallRunMaxFallSpeed = -2f;
+        public float WallStickSpeed = 1f;
+        public float WallAlongDotMax = 0.5f;
+        public float WallJumpAwaySpeed = 6f;
+        public float WallJumpUpSpeed = 8f;
     }
 }

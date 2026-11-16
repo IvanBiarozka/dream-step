@@ -9,19 +9,19 @@ namespace DreamDuelArena.Gameplay.Player
     [DisallowMultipleComponent]
     public sealed class PlayerMoveComponent : MonoBehaviour
     {
-        [SerializeField] private MotorSettings settings = new MotorSettings();
+        [SerializeField] private MovementConfig config;
 
         private PlayerMoveSystem system;
         private PlayerMoveState state;
         private Vector3 renderFrom;
 
-        public MotorSettings Settings => settings;
         public ref readonly PlayerMoveState State => ref state;
 
         public void Initialize(Vector3 position, float yaw)
         {
             state = new PlayerMoveState { Position = position, Yaw = yaw };
             renderFrom = position;
+            MotorSettings settings = config != null ? config.Settings : new MotorSettings();
             system = new PlayerMoveSystem(settings, gameObject.scene.GetPhysicsScene());
             ApplyTransform();
         }

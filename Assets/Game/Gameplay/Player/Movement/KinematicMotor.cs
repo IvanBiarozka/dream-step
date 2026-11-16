@@ -22,8 +22,12 @@ namespace DreamDuelArena.Gameplay.Player
         {
             this.settings = settings;
             this.scene = scene;
+            CapsuleHeight = settings.Height;
             minGroundNormalY = Mathf.Cos(settings.MaxSlopeAngle * Mathf.Deg2Rad);
         }
+
+        /// <summary>Height of the capsule in every query; set from the stance each tick.</summary>
+        public float CapsuleHeight { get; set; }
 
         public bool IsWalkable(Vector3 normal) => normal.y >= minGroundNormalY;
 
@@ -31,7 +35,7 @@ namespace DreamDuelArena.Gameplay.Player
         public bool Cast(Vector3 feet, Vector3 direction, float distance, out RaycastHit hit)
         {
             Vector3 bottom = feet + Vector3.up * settings.Radius;
-            Vector3 top = feet + Vector3.up * (settings.Height - settings.Radius);
+            Vector3 top = feet + Vector3.up * (CapsuleHeight - settings.Radius);
 
             return scene.CapsuleCast(
                 bottom,
@@ -42,6 +46,14 @@ namespace DreamDuelArena.Gameplay.Player
                 distance,
                 settings.CollisionMask,
                 QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>True when the standing capsule fits at feet: nothing within the extra height above.</summary>
+        public bool CanStandUp(Vector3 feet)
+        {
+            float extraHeight = settings.Height - CapsuleHeight;
+
+            return extraHeight <= 0f || !Cast(feet, Vector3.up, extraHeight + settings.SkinWidth, out RaycastHit _);
         }
 
         /// <summary>Walkable ground within probeDistance below feet.</summary>

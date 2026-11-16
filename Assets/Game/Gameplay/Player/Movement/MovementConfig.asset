@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65b3be3d0a955453aae9a49ec1f46a6f, type: 3}
+  m_Name: MovementConfig
+  m_EditorClassIdentifier: DreamDuelArena.Gameplay::DreamDuelArena.Gameplay.Player.MovementConfig
+  settings:
+    Radius: 0.4
+    Height: 1.8
+    SlideHeight: 1
+    SkinWidth: 0.03
+    CollisionMask:
+      serializedVersion: 2
+      m_Bits: 1
+    GroundSpeed: 8
+    GroundAcceleration: 60
+    AirAcceleration: 20
+    Gravity: -25
+    MaxFallSpeed: -40
+    JumpSpeed: 9
+    StepHeight: 0.4
+    MaxSlopeAngle: 50
+    CoyoteTicks: 6
+    JumpBufferTicks: 6
+    SlideMinSpeed: 6
+    SlideDeceleration: 5
+    CrouchSpeedFactor: 0.5
+    SlideTicks: 48
+    SlideCooldownTicks: 30
+    DashSpeed: 22
+    DashBlockedFraction: 0.5
+    DashTicks: 10
+    DashRechargeTicks: 180
+    WallProbeDistance: 0.15
+    WallMaxNormalY: 0.3
+    WallRunMinSpeed: 5
+    WallRunExitSpeed: 3
+    WallRunMaxSpeed: 10
+    WallRunGravityScale: 0.1
+    WallRunMaxFallSpeed: -2
+    WallStickSpeed: 1
+    WallAlongDotMax: 0.5
+    WallJumpAwaySpeed: 6
+    WallJumpUpSpeed: 8
