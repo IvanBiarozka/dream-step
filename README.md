@@ -10,7 +10,7 @@
 
 Выбран установленный **Unity 6000.5.0f1**. Добавлены официальный URP starter (SampleScene/Settings), игровые папки, GDD/архитектура, harness и план. Зависимости закреплены в manifest/UPM lock и embedded packages, DOTween — в Assets/Plugins. **Импорт и C# compilation подтверждены в обычном редакторе.** См. [статус установки](docs/dependencies.md).
 
-Добавлены Bootstrap/Menu, AppEntryPoint, общий AppLoop, App/Session/Match scopes и обязательные asmdef. В Unity проходят 25 EditMode и 55 PlayMode тестов (2026-11-16); portable runner проверяет 19 из них без редактора. Капсульный мотор с прыжком, подкатом, рывком и бегом по стенам (T04–T05) и сетевой prototype prediction (T07a) есть; остальные механики и backend ещё не реализованы. Меню пока пустой placeholder. Отдельный запуск процесса --server и standalone build ещё не проверены.
+Добавлены Bootstrap/Menu, AppEntryPoint, общий AppLoop, App/Session/Match scopes и обязательные asmdef. В Unity проходят 25 EditMode и 63 PlayMode теста (2026-11-16); portable runner проверяет 19 из них без редактора. Капсульный мотор с прыжком, подкатом, рывком и бегом по стенам (T04–T05) и сетевой prototype prediction (T07a) есть; остальные механики и backend ещё не реализованы. Меню пока пустой placeholder. Отдельный запуск процесса --server и standalone build ещё не проверены.
 
 ## Технологии
 

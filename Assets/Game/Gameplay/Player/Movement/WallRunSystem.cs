@@ -21,12 +21,16 @@ namespace DreamDuelArena.Gameplay.Player
             this.motor = motor;
         }
 
-        /// <summary>Looks beside and in front of the player for a near-vertical wall; lateral walls win.</summary>
-        public WallContact Probe(Vector3 position, float yaw)
+        /// <summary>
+        /// Looks beside and in front of the direction of travel (the run direction on a wall, the facing
+        /// direction for a standing player) for a near-vertical wall; lateral walls win.
+        /// The camera direction does not matter.
+        /// </summary>
+        public WallContact Probe(in PlayerMoveState state)
         {
-            float radians = yaw * Mathf.Deg2Rad;
-            Vector3 right = new Vector3(Mathf.Cos(radians), 0f, -Mathf.Sin(radians));
-            Vector3 forward = new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians));
+            Vector3 position = state.Position;
+            Vector3 forward = state.IsWallRunning ? RunDirection(state) : Heading(state.Velocity, state.Yaw);
+            Vector3 right = new Vector3(forward.z, 0f, -forward.x);
 
             if (TryProbe(position, right, out Vector3 normal) || TryProbe(position, -right, out normal))
                 return new WallContact(true, normal, true);
@@ -53,9 +57,11 @@ namespace DreamDuelArena.Gameplay.Player
 
             if (state.IsWallRunning)
             {
-                state.WallNormal = contact.Normal;
+                // A different wall face (the end of the wall, a corner) is not the wall being run along.
+                bool isSameWall = Vector3.Dot(contact.Normal, state.WallNormal) >= settings.WallSameFaceDotMin;
 
-                if (!contact.IsLateral || !CanSustain(input, velocity))
+                // The entry normal stays: an edge contact must not bend the run around the end of the wall.
+                if (!contact.IsLateral || !isSameWall || !CanSustain(input, velocity))
                     state.IsWallRunning = false;
 
                 return;
@@ -75,23 +81,66 @@ namespace DreamDuelArena.Gameplay.Player
         }
 
         /// <summary>
-        /// Runs along the wall at the speed it was caught with (at least WallRunMinSpeed) and at the entry height.
-        /// Direction follows the velocity, or the facing direction when the player had almost no speed.
+        /// Horizontal direction of the run along the wall: the velocity direction, or the facing direction
+        /// when the player had almost no speed.
         /// </summary>
-        public Vector3 RunVelocity(in PlayerMoveState state, Vector3 velocity)
+        public static Vector3 RunDirection(in PlayerMoveState state)
         {
-            Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 tangent = Vector3.Cross(Vector3.up, state.WallNormal).normalized;
-            float along = Vector3.Dot(horizontal, tangent);
+            float along = Vector3.Dot(new Vector3(state.Velocity.x, 0f, state.Velocity.z), tangent);
 
             if (Mathf.Abs(along) < MinDirectionSpeed)
                 along = Vector3.Dot(Forward(state.Yaw), tangent);
 
-            if (along < 0f)
-                tangent = -tangent;
+            return along < 0f ? -tangent : tangent;
+        }
 
+        /// <summary>+1 when the wall is on the right of the run direction, -1 when it is on the left.</summary>
+        public static float WallSide(in PlayerMoveState state)
+        {
+            Vector3 direction = RunDirection(state);
+            Vector3 right = new Vector3(direction.z, 0f, -direction.x);
+
+            return Vector3.Dot(right, state.WallNormal) < 0f ? 1f : -1f;
+        }
+
+        /// <summary>
+        /// Runs along the wall at the speed it was caught with (at least WallRunMinSpeed) and at the entry height.
+        /// </summary>
+        public Vector3 RunVelocity(in PlayerMoveState state)
+        {
             // No vertical velocity: the player keeps the height at which it caught the wall.
-            return tangent * state.WallRunSpeed - state.WallNormal * settings.WallStickSpeed;
+            return RunDirection(state) * state.WallRunSpeed - state.WallNormal * settings.WallStickSpeed;
+        }
+
+        /// <summary>
+        /// Yaw change allowed this tick. The view may turn WallRunLookTowardWallDegrees toward the wall and
+        /// WallRunLookAwayDegrees away from it, measured from the line of the run. A view that starts outside
+        /// that range is brought back gradually.
+        /// </summary>
+        public float ConstrainYawDelta(in PlayerMoveState state, float lookDelta, float dt)
+        {
+            Vector3 direction = RunDirection(state);
+            float runYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            float side = WallSide(state);
+
+            // Measured toward the wall: positive looks at the wall, negative away from it.
+            float offset = side * Mathf.DeltaAngle(runYaw, state.Yaw);
+            float min = -settings.WallRunLookAwayDegrees;
+            float max = settings.WallRunLookTowardWallDegrees;
+            float next;
+
+            if (offset >= min && offset <= max)
+            {
+                next = Mathf.Clamp(offset + side * lookDelta, min, max);
+            }
+            else
+            {
+                float correction = settings.WallRunLookCorrectionDegreesPerSecond * dt;
+                next = Mathf.MoveTowards(offset, Mathf.Clamp(offset, min, max), correction);
+            }
+
+            return side * (next - offset);
         }
 
         /// <summary>
@@ -149,6 +198,13 @@ namespace DreamDuelArena.Gameplay.Player
         private bool CanSustain(in PlayerInputFrame input, Vector3 velocity)
         {
             return input.MoveY >= MinForwardInput && HorizontalSpeed(velocity) >= settings.WallRunExitSpeed;
+        }
+
+        private static Vector3 Heading(Vector3 velocity, float yaw)
+        {
+            Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+
+            return horizontal.magnitude >= MinDirectionSpeed ? horizontal.normalized : Forward(yaw);
         }
 
         private static float HorizontalSpeed(Vector3 velocity) => new Vector2(velocity.x, velocity.z).magnitude;

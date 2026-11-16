@@ -257,6 +257,74 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void ViewTurnsOnlyTwentyDegreesTowardTheWall()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(2, 0f, 1f);
+
+            Run(10, 0f, 1f, lookX: 15f);
+
+            Assert.That(state.IsWallRunning, Is.True);
+            Assert.That(state.Yaw, Is.EqualTo(settings.WallRunLookTowardWallDegrees).Within(0.01f));
+        }
+
+        [Test]
+        public void ViewTurnsOnlySeventyDegreesAwayFromTheWall()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(2, 0f, 1f);
+
+            Run(10, 0f, 1f, lookX: -20f);
+
+            Assert.That(state.IsWallRunning, Is.True);
+            Assert.That(state.Yaw, Is.EqualTo(-settings.WallRunLookAwayDegrees).Within(0.01f));
+        }
+
+        [Test]
+        public void ViewLimitsAreMirroredForAWallOnTheLeft()
+        {
+            Box(new Vector3(-WallX, 15f, 30f), new Vector3(WallHalfThickness * 2f, 30f, 64f));
+            Place(new Vector3(-BesideWall.x, BesideWall.y, 0f));
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(2, 0f, 1f);
+
+            Run(10, 0f, 1f, lookX: 20f);
+            Assert.That(state.Yaw, Is.EqualTo(settings.WallRunLookAwayDegrees).Within(0.01f));
+
+            Run(20, 0f, 1f, lookX: -20f);
+            Assert.That(state.Yaw, Is.EqualTo(-settings.WallRunLookTowardWallDegrees).Within(0.01f));
+            Assert.That(state.IsWallRunning, Is.True);
+        }
+
+        [Test]
+        public void ViewIsBroughtBackGraduallyWhenItStartsOutsideTheRange()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Yaw = 90f;
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(1, 0f, 1f);
+
+            Run(3, 0f, 1f);
+            Assert.That(state.Yaw, Is.GreaterThan(settings.WallRunLookTowardWallDegrees + 1f));
+
+            Run(30, 0f, 1f);
+            Assert.That(state.Yaw, Is.EqualTo(settings.WallRunLookTowardWallDegrees).Within(0.01f));
+        }
+
+        [Test]
+        public void ViewIsFreeOutsideAWallRun()
+        {
+            Run(5, 0f, 0f, lookX: 100f);
+
+            Assert.That(state.Yaw, Is.EqualTo(500f).Within(0.01f));
+        }
+
+        [Test]
         public void WallRunEndsWhereTheWallEnds()
         {
             Wall(-2f, 10f);

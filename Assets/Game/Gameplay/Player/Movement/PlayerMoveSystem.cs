@@ -33,7 +33,9 @@ namespace DreamDuelArena.Gameplay.Player
         {
             float dt = tick.DeltaTime;
 
-            state.Yaw += input.LookDeltaX;
+            state.Yaw += state.IsWallRunning
+                ? wallRun.ConstrainYawDelta(state, input.LookDeltaX, dt)
+                : input.LookDeltaX;
             state.Pitch = Mathf.Clamp(state.Pitch + input.LookDeltaY, -MaxPitch, MaxPitch);
 
             dash.TickCooldown(ref state);
@@ -80,7 +82,7 @@ namespace DreamDuelArena.Gameplay.Player
             slide.Evaluate(ref state, input, onGround, velocity);
             motor.CapsuleHeight = CurrentHeight(state);
 
-            WallContact contact = onGround ? WallContact.None : wallRun.Probe(state.Position, state.Yaw);
+            WallContact contact = onGround ? WallContact.None : wallRun.Probe(state);
             wallRun.Evaluate(ref state, contact, input, onGround, velocity);
 
             bool jumped = HandleJump(ref state, input, onGround, contact, ref velocity);
@@ -203,7 +205,7 @@ namespace DreamDuelArena.Gameplay.Player
             float dt)
         {
             if (state.IsWallRunning)
-                return wallRun.RunVelocity(state, velocity);
+                return wallRun.RunVelocity(state);
 
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 target = wish * settings.GroundSpeed;

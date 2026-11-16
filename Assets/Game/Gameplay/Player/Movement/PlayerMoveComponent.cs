@@ -19,8 +19,10 @@ namespace DreamDuelArena.Gameplay.Player
         public ref readonly PlayerMoveState State => ref state;
         public MotorSettings Settings { get; private set; }
 
-        /// <summary>Presentation only: roll of the visible body in degrees; the camera is not its child.</summary>
+        /// <summary>Presentation only: lean of the visible body in degrees around LeanAxis.</summary>
         public float BodyRoll { get; private set; }
+
+        public Vector3 LeanAxis { get; private set; } = Vector3.forward;
 
         public void Initialize(Vector3 position, float yaw)
         {
@@ -50,12 +52,14 @@ namespace DreamDuelArena.Gameplay.Player
             ApplyTransform();
         }
 
-        public void SetBodyRoll(float degrees)
+        /// <summary>Leans the body around a world axis (the line of the run) without touching the camera.</summary>
+        public void SetBodyLean(float degrees, Vector3 axis)
         {
             BodyRoll = degrees;
+            LeanAxis = axis;
 
             if (body != null)
-                body.localRotation = Quaternion.Euler(0f, 0f, degrees);
+                body.rotation = Quaternion.AngleAxis(degrees, axis) * transform.rotation;
         }
 
         private void ApplyTransform()

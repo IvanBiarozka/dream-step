@@ -29,9 +29,26 @@ namespace DreamDuelArena.Gameplay.Player
 
             PlayerMoveState state = local.Move.State;
             Vector3 position = local.Move.RenderPosition(simulation.Alpha) + Vector3.up * EyeHeight;
-            Quaternion rotation = Quaternion.Euler(-state.Pitch, state.Yaw, 0f);
+            Quaternion look = Quaternion.Euler(-state.Pitch, state.Yaw, 0f);
 
-            camera.SetPositionAndRotation(position, rotation);
+            camera.SetPositionAndRotation(position, ApplyLean(local.Move, look));
+        }
+
+        /// <summary>
+        /// While the body leans, the look direction turns in the plane tilted by the same angle, but the view
+        /// itself rolls only CameraTiltFactor of it, so the picture stays calmer than the body.
+        /// </summary>
+        private static Quaternion ApplyLean(PlayerMoveComponent move, Quaternion look)
+        {
+            float roll = move.BodyRoll;
+
+            if (Mathf.Approximately(roll, 0f))
+                return look;
+
+            Quaternion tilted = Quaternion.AngleAxis(roll, move.LeanAxis) * look;
+            float calming = -roll * (1f - move.Settings.CameraTiltFactor);
+
+            return tilted * Quaternion.Euler(0f, 0f, calming);
         }
     }
 }

@@ -49,13 +49,18 @@ namespace DreamDuelArena.Gameplay.Player
         public float WallRunExitSpeed = 3f;
         public float WallStickSpeed = 1f;
         public float WallAlongDotMax = 0.5f;
+        public float WallSameFaceDotMin = 0.7f;
         public float WallJumpAwaySpeed = 6f;
         public float WallJumpUpSpeed = 8f;
         public float WallJumpSpeedBonus = 1.5f;
         public float WallJumpSpeedCap = 13f;
+        public float WallRunLookTowardWallDegrees = 20f;
+        public float WallRunLookAwayDegrees = 70f;
+        public float WallRunLookCorrectionDegreesPerSecond = 720f;
 
         [Header("Presentation")]
         public float WallRunTiltDegrees = 30f;
         public float TiltDegreesPerSecond = 240f;
+        public float CameraTiltFactor = 0.4f; // the camera rolls 2.5 times less than the body
     }
 }

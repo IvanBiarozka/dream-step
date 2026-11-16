@@ -43,9 +43,8 @@ namespace DreamDuelArena.Tests
 
             system.TickFrame(1f);
 
-            Assert.That(move.BodyRoll, Is.EqualTo(-move.Settings.WallRunTiltDegrees).Within(0.01f));
-            float expectedEuler = 360f - move.Settings.WallRunTiltDegrees;
-            Assert.That(body.transform.localEulerAngles.z, Is.EqualTo(expectedEuler).Within(0.01f));
+            Assert.That(move.BodyRoll, Is.EqualTo(move.Settings.WallRunTiltDegrees).Within(0.01f));
+            Assert.That(body.transform.up.x, Is.LessThan(-0.4f), "the top of the body leans left, away from the wall");
         }
 
         [Test]
@@ -55,7 +54,8 @@ namespace DreamDuelArena.Tests
 
             system.TickFrame(1f);
 
-            Assert.That(move.BodyRoll, Is.EqualTo(move.Settings.WallRunTiltDegrees).Within(0.01f));
+            Assert.That(move.BodyRoll, Is.EqualTo(-move.Settings.WallRunTiltDegrees).Within(0.01f));
+            Assert.That(body.transform.up.x, Is.GreaterThan(0.4f), "the top leans right, away from the wall");
         }
 
         [Test]
@@ -68,7 +68,7 @@ namespace DreamDuelArena.Tests
             system.TickFrame(0.05f);
 
             float step = move.Settings.TiltDegreesPerSecond * 0.05f;
-            Assert.That(move.BodyRoll, Is.EqualTo(-move.Settings.WallRunTiltDegrees + step).Within(0.01f));
+            Assert.That(move.BodyRoll, Is.EqualTo(move.Settings.WallRunTiltDegrees - step).Within(0.01f));
 
             system.TickFrame(1f);
 

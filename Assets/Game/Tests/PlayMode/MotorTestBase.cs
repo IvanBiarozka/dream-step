@@ -64,7 +64,8 @@ namespace DreamDuelArena.Tests
             float moveX,
             float moveY,
             InputButtons pressedFirst = InputButtons.None,
-            float dt = Dt)
+            float dt = Dt,
+            float lookX = 0f)
         {
             for (int i = 0; i < ticks; i++)
             {
@@ -75,7 +76,7 @@ namespace DreamDuelArena.Tests
                     tick,
                     moveX,
                     moveY,
-                    0f,
+                    lookX,
                     0f,
                     InputButtons.None,
                     pressed,
