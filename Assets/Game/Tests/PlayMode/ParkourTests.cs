@@ -288,7 +288,7 @@ namespace DreamDuelArena.Tests
         public void ViewLimitsAreMirroredForAWallOnTheLeft()
         {
             GameObject wall = Box(new Vector3(-WallX, 15f, 30f), new Vector3(WallHalfThickness * 2f, 30f, 64f));
-            wall.AddComponent<WallRunSurface>();
+            wall.AddComponent<WallRunSurfaceComponent>();
             Place(new Vector3(-BesideWall.x, BesideWall.y, 0f));
             state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
             Run(2, 0f, 1f);
@@ -495,7 +495,7 @@ namespace DreamDuelArena.Tests
             GameObject wall = Box(
                 new Vector3(WallX, 15f, (start + end) * 0.5f),
                 new Vector3(WallHalfThickness * 2f, 30f, end - start));
-            wall.AddComponent<WallRunSurface>();
+            wall.AddComponent<WallRunSurfaceComponent>();
         }
     }
 }

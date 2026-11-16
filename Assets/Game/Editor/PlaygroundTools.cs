@@ -225,7 +225,7 @@ namespace DreamDuelArena.Editor
             go.GetComponent<Renderer>().sharedMaterial = ColorMaterial(name, color);
 
             if (isWallRun)
-                go.AddComponent<WallRunSurface>();
+                go.AddComponent<WallRunSurfaceComponent>();
         }
     }
 }

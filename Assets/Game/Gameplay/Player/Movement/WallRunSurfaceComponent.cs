@@ -7,7 +7,7 @@ namespace DreamDuelArena.Gameplay.Player
     /// It holds no state and has no Update: WallRunSystem only checks that it is present.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class WallRunSurface : MonoBehaviour
+    public sealed class WallRunSurfaceComponent : MonoBehaviour
     {
     }
 }

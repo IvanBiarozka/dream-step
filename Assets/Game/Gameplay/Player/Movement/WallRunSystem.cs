@@ -4,7 +4,7 @@ namespace DreamDuelArena.Gameplay.Player
 {
     /// <summary>
     /// Wall run and wall bounce. Entry is automatic for an airborne player moving forward along a wall marked
-    /// with WallRunSurface. The run
+    /// with WallRunSurfaceComponent. The run
     /// keeps the entry height and speed with no time limit, and ends at the end of the wall, on landing, without
     /// forward input or by a bounce. After a bounce the wall stays locked until the player has left it.
     /// </summary>
@@ -176,7 +176,7 @@ namespace DreamDuelArena.Gameplay.Player
                 return false;
 
             // Only marked walls can be run along or bounced off.
-            if (!hit.collider.TryGetComponent(out WallRunSurface _))
+            if (!hit.collider.TryGetComponent(out WallRunSurfaceComponent _))
                 return false;
 
             normal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;

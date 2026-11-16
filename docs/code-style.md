@@ -32,6 +32,7 @@ else
 - Классы по умолчанию `sealed`, структуры значений `readonly`, члены `private`. Публичным делаем только то, что нужно снаружи.
 - Магические числа — только именованные константы, единицы в имени или комментарии (`GroundProbeDistance`, `LookDegreesPerCount`).
 - `UnityEngine.Application` пишем через алиас `using Application = UnityEngine.Application;` в блоке `using` (в сборках, где виден `DreamDuelArena.Application`, алиас ставится сразу после `{` блока `namespace`, иначе его перекрывает наше пространство имён).
+- **Классы-маркеры и данные носят в имени `Component`**, как в ECS: если MonoBehaviour лишь помечает объект или хранит данные, а поведение живёт в системах, имя оканчивается на `Component` (`PlayerInputComponent`, `WallRunSurfaceComponent`). Поведение — в классах `...System`.
 - Булевы аргументы по имени (`isReplay: true`) не обязательны.
 
 ## Порядок в файле
