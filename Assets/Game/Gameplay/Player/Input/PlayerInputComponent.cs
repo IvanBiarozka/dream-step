@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Gameplay.Player
 {
@@ -12,102 +13,177 @@ namespace DreamDuelArena.Gameplay.Player
     public sealed class PlayerInputComponent : MonoBehaviour
     {
         private const string PlayerMapName = "Player";
+        private const string MoveActionName = "Move";
+        private const string LookActionName = "Look";
 
         [SerializeField] private InputActionAsset controls;
 
+        private readonly ButtonBinding[] buttons = new ButtonBinding[InputButtonsInfo.Count];
         private readonly InputBuffer buffer = new InputBuffer();
         private InputActionAsset runtimeControls;
         private InputActionMap map;
-        private InputAction move, look;
-        private readonly ButtonBinding[] buttons = new ButtonBinding[InputButtonsInfo.Count];
-        private Action<InputAction.CallbackContext> onMove, onLook;
-        private bool initialized, bound;
+        private InputAction move;
+        private InputAction look;
+        private bool isInitialized;
+        private bool isBound;
 
         public EntityId Id { get; private set; }
         public bool IsLocal { get; private set; }
         public InputBuffer Buffer => buffer;
 
+        private void OnEnable()
+        {
+            if (isInitialized && IsLocal)
+                Bind();
+        }
+
+        private void OnDisable() => Unbind();
+
+        private void OnDestroy() => Unbind();
+
         /// <summary>Called once by the entity factory. Remote entities never touch the Input System.</summary>
         public void Initialize(EntityId id, bool isLocal, InputActionAsset controlsOverride = null)
         {
-            if (initialized) throw new InvalidOperationException("PlayerInputComponent is already initialized.");
-            initialized = true;
+            if (isInitialized)
+                throw new InvalidOperationException("PlayerInputComponent is already initialized.");
+
+            isInitialized = true;
             Id = id;
             IsLocal = isLocal;
-            if (controlsOverride != null) controls = controlsOverride;
-            if (isLocal && isActiveAndEnabled) Bind();
+
+            if (controlsOverride != null)
+                controls = controlsOverride;
+
+            if (isLocal && isActiveAndEnabled)
+                Bind();
         }
 
-        public void RequestContext(InputContext context) { buffer.RequestContext(context); }
+        public void RequestContext(InputContext context) => buffer.RequestContext(context);
 
         /// <summary>
-        /// Applies a requested input context; the frame pass calls this. The action map stays enabled in every context:
-        /// the buffer keeps tracking held keys while Disabled (it only drops edges and look), so a key held across a pause
-        /// is reported as held, not as a new press, and nothing depends on the Input System's initial state check.
+        /// Applies the requested input context at the frame pass. The action map stays enabled in every context:
+        /// the buffer tracks held keys while Disabled and drops only edges and look.
         /// </summary>
-        public void ApplyContext() { buffer.ApplyContext(); }
+        public void ApplyContext() => buffer.ApplyContext();
 
-        private void OnEnable() { if (initialized && IsLocal) Bind(); }
-        private void OnDisable() { Unbind(); }
-        private void OnDestroy() { Unbind(); }
-
+        /// <summary>Works on a clone of the controls, so enabled state and bindings stay private.</summary>
         private void Bind()
         {
-            if (bound) return;
-            if (controls == null) throw new InvalidOperationException("Local PlayerInputComponent needs an InputActionAsset.");
-            // A clone keeps enabled state and bindings private to this entity.
+            if (isBound)
+                return;
+
+            if (controls == null)
+                throw new InvalidOperationException("Local PlayerInputComponent needs an InputActionAsset.");
+
             runtimeControls = Instantiate(controls);
             map = runtimeControls.FindActionMap(PlayerMapName, true);
-            move = map.FindAction("Move", true);
-            look = map.FindAction("Look", true);
-            onMove = ctx => { var v = ctx.ReadValue<Vector2>(); buffer.SetMove(v.x, v.y); };
-            onLook = ctx => { var v = ctx.ReadValue<Vector2>(); buffer.AddLook(v.x, v.y); };
-            move.performed += onMove; move.canceled += onMove;
-            look.performed += onLook;
-            for (int i = 0; i < buttons.Length; i++)
-                buttons[i] = new ButtonBinding(map.FindAction(ActionName(i), true), InputButtonsInfo.FromIndex(i), buffer);
-            bound = true;
+            move = map.FindAction(MoveActionName, true);
+            look = map.FindAction(LookActionName, true);
+
+            SubscribeToAxes();
+            CreateButtonBindings();
+
+            isBound = true;
             map.Enable();
         }
 
         private void Unbind()
         {
-            if (!bound) return;
-            bound = false;
+            if (!isBound)
+                return;
+
+            isBound = false;
             map.Disable();
-            move.performed -= onMove; move.canceled -= onMove;
-            look.performed -= onLook;
-            for (int i = 0; i < buttons.Length; i++) buttons[i]?.Dispose();
+
+            UnsubscribeFromAxes();
+            DisposeButtonBindings();
             buffer.Clear();
-            if (runtimeControls != null)
-            {
-                if (UnityEngine.Application.isPlaying) Destroy(runtimeControls);
-                else DestroyImmediate(runtimeControls);
-            }
-            runtimeControls = null; map = null; move = null; look = null;
+            DestroyRuntimeControls();
+
+            runtimeControls = null;
+            map = null;
+            move = null;
+            look = null;
         }
 
-        private static string ActionName(int index) => ((InputButtons)(1 << index)).ToString();
+        private void SubscribeToAxes()
+        {
+            move.performed += OnMove;
+            move.canceled += OnMove;
+            look.performed += OnLook;
+        }
+
+        private void UnsubscribeFromAxes()
+        {
+            move.performed -= OnMove;
+            move.canceled -= OnMove;
+            look.performed -= OnLook;
+        }
+
+        private void CreateButtonBindings()
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                InputButtons button = InputButtonsInfo.FromIndex(i);
+                InputAction action = map.FindAction(button.ToString(), true);
+                buttons[i] = new ButtonBinding(action, button, buffer);
+            }
+        }
+
+        private void DisposeButtonBindings()
+        {
+            for (int i = 0; i < buttons.Length; i++)
+                buttons[i]?.Dispose();
+        }
+
+        private void DestroyRuntimeControls()
+        {
+            if (runtimeControls == null)
+                return;
+
+            if (Application.isPlaying)
+                Destroy(runtimeControls);
+            else
+                DestroyImmediate(runtimeControls);
+        }
+
+        private void OnMove(InputAction.CallbackContext context)
+        {
+            Vector2 value = context.ReadValue<Vector2>();
+            buffer.SetMove(value.x, value.y);
+        }
+
+        private void OnLook(InputAction.CallbackContext context)
+        {
+            Vector2 value = context.ReadValue<Vector2>();
+            buffer.AddLook(value.x, value.y);
+        }
 
         private sealed class ButtonBinding : IDisposable
         {
             private readonly InputAction action;
-            private readonly Action<InputAction.CallbackContext> onPerformed, onCanceled;
+            private readonly InputButtons button;
+            private readonly InputBuffer buffer;
 
             public ButtonBinding(InputAction action, InputButtons button, InputBuffer buffer)
             {
                 this.action = action;
-                onPerformed = _ => buffer.Press(button);
-                onCanceled = _ => buffer.Release(button);
-                action.performed += onPerformed;
-                action.canceled += onCanceled;
+                this.button = button;
+                this.buffer = buffer;
+
+                action.performed += OnPerformed;
+                action.canceled += OnCanceled;
             }
 
             public void Dispose()
             {
-                action.performed -= onPerformed;
-                action.canceled -= onCanceled;
+                action.performed -= OnPerformed;
+                action.canceled -= OnCanceled;
             }
+
+            private void OnPerformed(InputAction.CallbackContext context) => buffer.Press(button);
+
+            private void OnCanceled(InputAction.CallbackContext context) => buffer.Release(button);
         }
     }
 }
