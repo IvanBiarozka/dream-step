@@ -21,6 +21,7 @@ namespace DreamDuelArena.Gameplay.Player
         public float Gravity = -25f;
         public float MaxFallSpeed = -40f;
         public float JumpSpeed = 9f;
+        public float AirExcessSpeedDrag = 3f;
 
         [Header("Ground")]
         public float StepHeight = 0.4f;
@@ -44,11 +45,13 @@ namespace DreamDuelArena.Gameplay.Player
         [Header("Wall run")]
         public float WallProbeDistance = 0.15f;
         public float WallMaxNormalY = 0.3f;
-        public float WallRunMinSpeed = 5f;
+        public float WallRunMinSpeed = 7f;
         public float WallRunExitSpeed = 3f;
         public float WallStickSpeed = 1f;
         public float WallAlongDotMax = 0.5f;
         public float WallJumpAwaySpeed = 6f;
         public float WallJumpUpSpeed = 8f;
+        public float WallJumpSpeedBonus = 1.5f;
+        public float WallJumpSpeedCap = 13f;
     }
 }

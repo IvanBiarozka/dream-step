@@ -41,7 +41,7 @@ MonoBehaviour:
     DashRechargeTicks: 180
     WallProbeDistance: 0.15
     WallMaxNormalY: 0.3
-    WallRunMinSpeed: 5
+    WallRunMinSpeed: 7
     WallRunExitSpeed: 3
     WallStickSpeed: 1
     WallAlongDotMax: 0.5

@@ -34,5 +34,8 @@ namespace DreamDuelArena.Gameplay.Player
         public bool IsWallRunning;
         public bool IsWallLockout;
         public Vector3 WallNormal;
+
+        // Fixed at entry: the speed the player had when it touched the wall, at least WallRunMinSpeed.
+        public float WallRunSpeed;
     }
 }

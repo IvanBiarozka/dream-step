@@ -174,6 +174,73 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void WallRunKeepsTheSpeedTheWallWasTouchedWith()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, 11f);
+
+            Run(120, 0f, 1f);
+
+            Assert.That(state.IsWallRunning, Is.True);
+            Assert.That(HorizontalSpeed(), Is.EqualTo(11f).Within(0.05f), "boosted entry speed is kept");
+        }
+
+        [Test]
+        public void StandingJumpOntoTheWallRunsAtTheMinimumSpeedBelowNormalSpeed()
+        {
+            Wall(-2f, 62f);
+            Place(new Vector3(WallX - WallHalfThickness - settings.Radius - settings.SkinWidth, 0.03f, 0f));
+
+            Run(1, 0f, 1f, InputButtons.Jump);
+            Run(10, 0f, 1f);
+
+            Assert.That(state.IsWallRunning, Is.True);
+            Assert.That(HorizontalSpeed(), Is.EqualTo(settings.WallRunMinSpeed).Within(0.1f));
+            Assert.That(settings.WallRunMinSpeed, Is.LessThan(settings.GroundSpeed));
+            Assert.That(state.Velocity.z, Is.GreaterThan(0f), "runs forward, where the player faces");
+        }
+
+        [Test]
+        public void WallBounceAddsSpeedAlongTheWall()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(20, 0f, 1f);
+
+            Run(1, 0f, 1f, InputButtons.Jump);
+
+            Assert.That(state.Velocity.z, Is.GreaterThan(settings.GroundSpeed + settings.WallJumpSpeedBonus - 0.5f));
+        }
+
+        [Test]
+        public void WallBounceSpeedBonusIsCapped()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.WallJumpSpeedCap);
+            Run(20, 0f, 1f);
+
+            Run(1, 0f, 1f, InputButtons.Jump);
+
+            Assert.That(state.Velocity.z, Is.LessThanOrEqualTo(settings.WallJumpSpeedCap + 0.05f));
+            Assert.That(state.Velocity.z, Is.GreaterThan(settings.WallJumpSpeedCap - 0.5f), "no loss either");
+        }
+
+        [Test]
+        public void SpeedAboveNormalFadesSlowlyInTheAir()
+        {
+            Place(new Vector3(0f, 8f, 0f));
+            state.Velocity = new Vector3(0f, 0f, 12f);
+
+            Run(30, 0f, 1f);
+
+            Assert.That(HorizontalSpeed(), Is.GreaterThan(12f - settings.AirExcessSpeedDrag * 0.5f - 0.2f));
+            Assert.That(HorizontalSpeed(), Is.LessThan(12f));
+        }
+
+        [Test]
         public void WallRunEndsWhereTheWallEnds()
         {
             Wall(-2f, 10f);

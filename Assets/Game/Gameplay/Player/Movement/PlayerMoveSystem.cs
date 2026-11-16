@@ -12,6 +12,7 @@ namespace DreamDuelArena.Gameplay.Player
         private const float MaxPitch = 89f;
         private const float MaxWishSqrMagnitude = 1f; // diagonal input must not be faster than straight input
         private const float MinSlopeSqrMagnitude = 1e-8f;
+        private const float MinScalableSpeed = 1e-4f;
 
         private readonly MotorSettings settings;
         private readonly KinematicMotor motor;
@@ -174,6 +175,23 @@ namespace DreamDuelArena.Gameplay.Player
             return true;
         }
 
+        /// <summary>
+        /// In the air a speed above GroundSpeed (from a wall bounce, for example) only fades slowly,
+        /// so it survives until the next wall; steering still changes the direction freely.
+        /// </summary>
+        private Vector3 KeepExcessSpeed(Vector3 before, Vector3 after, float dt)
+        {
+            float beforeSpeed = before.magnitude;
+            float afterSpeed = after.magnitude;
+
+            if (beforeSpeed <= settings.GroundSpeed || afterSpeed < MinScalableSpeed)
+                return after;
+
+            float floor = Mathf.Max(settings.GroundSpeed, beforeSpeed - settings.AirExcessSpeedDrag * dt);
+
+            return afterSpeed < floor ? after * (floor / afterSpeed) : after;
+        }
+
         private Vector3 ComputeVelocity(
             in PlayerMoveState state,
             Vector3 velocity,
@@ -200,7 +218,8 @@ namespace DreamDuelArena.Gameplay.Player
                 target *= settings.CrouchSpeedFactor;
             }
 
-            horizontal = Vector3.MoveTowards(horizontal, target, acceleration * dt);
+            Vector3 steered = Vector3.MoveTowards(horizontal, target, acceleration * dt);
+            horizontal = onGround ? steered : KeepExcessSpeed(horizontal, steered, dt);
 
             if (onGround && !jumped)
             {

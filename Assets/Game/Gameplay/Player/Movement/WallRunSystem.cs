@@ -10,6 +10,7 @@ namespace DreamDuelArena.Gameplay.Player
     public sealed class WallRunSystem
     {
         private const float MinForwardInput = 0.1f;
+        private const float MinDirectionSpeed = 1f; // below this a player has no meaningful direction of travel
 
         private readonly MotorSettings settings;
         private readonly KinematicMotor motor;
@@ -65,6 +66,7 @@ namespace DreamDuelArena.Gameplay.Player
 
             state.IsWallRunning = true;
             state.WallNormal = contact.Normal;
+            state.WallRunSpeed = Mathf.Max(HorizontalSpeed(velocity), settings.WallRunMinSpeed);
         }
 
         public void Cancel(ref PlayerMoveState state)
@@ -72,26 +74,40 @@ namespace DreamDuelArena.Gameplay.Player
             state.IsWallRunning = false;
         }
 
-        /// <summary>Runs along the wall at the entry height and a steady speed, with a light push into it.</summary>
+        /// <summary>
+        /// Runs along the wall at the speed it was caught with (at least WallRunMinSpeed) and at the entry height.
+        /// Direction follows the velocity, or the facing direction when the player had almost no speed.
+        /// </summary>
         public Vector3 RunVelocity(in PlayerMoveState state, Vector3 velocity)
         {
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 tangent = Vector3.Cross(Vector3.up, state.WallNormal).normalized;
+            float along = Vector3.Dot(horizontal, tangent);
 
-            if (Vector3.Dot(tangent, horizontal) < 0f)
+            if (Mathf.Abs(along) < MinDirectionSpeed)
+                along = Vector3.Dot(Forward(state.Yaw), tangent);
+
+            if (along < 0f)
                 tangent = -tangent;
 
-            float speed = Mathf.Max(Vector3.Dot(horizontal, tangent), settings.WallRunMinSpeed);
-
             // No vertical velocity: the player keeps the height at which it caught the wall.
-            return tangent * speed - state.WallNormal * settings.WallStickSpeed;
+            return tangent * state.WallRunSpeed - state.WallNormal * settings.WallStickSpeed;
         }
 
-        /// <summary>Pushes off the wall, keeps the speed along it and locks re-entry until separation.</summary>
+        /// <summary>
+        /// Pushes off the wall, adds a little speed along it (up to a cap) and locks re-entry until separation.
+        /// </summary>
         public void Bounce(ref PlayerMoveState state, in WallContact contact, ref Vector3 velocity)
         {
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 along = Vector3.ProjectOnPlane(horizontal, contact.Normal);
+            float speed = along.magnitude;
+
+            if (speed > MinDirectionSpeed)
+            {
+                float raised = Mathf.Min(speed + settings.WallJumpSpeedBonus, settings.WallJumpSpeedCap);
+                along *= Mathf.Max(speed, raised) / speed;
+            }
 
             velocity = along + contact.Normal * settings.WallJumpAwaySpeed + Vector3.up * settings.WallJumpUpSpeed;
             state.IsWallRunning = false;
@@ -116,21 +132,32 @@ namespace DreamDuelArena.Gameplay.Player
 
         private bool CanEnter(in WallContact contact, in PlayerInputFrame input, Vector3 velocity)
         {
-            Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
-            float speed = horizontal.magnitude;
-
-            if (speed < settings.WallRunMinSpeed || input.MoveY < MinForwardInput)
+            if (input.MoveY < MinForwardInput)
                 return false;
 
-            // Moving along the wall, not into it.
-            return Mathf.Abs(Vector3.Dot(horizontal / speed, contact.Normal)) <= settings.WallAlongDotMax;
+            float speed = HorizontalSpeed(velocity);
+
+            // A standing jump has no direction yet; otherwise the player must move along the wall, not into it.
+            if (speed < MinDirectionSpeed)
+                return true;
+
+            Vector3 direction = new Vector3(velocity.x, 0f, velocity.z) / speed;
+
+            return Mathf.Abs(Vector3.Dot(direction, contact.Normal)) <= settings.WallAlongDotMax;
         }
 
         private bool CanSustain(in PlayerInputFrame input, Vector3 velocity)
         {
-            float speed = new Vector2(velocity.x, velocity.z).magnitude;
+            return input.MoveY >= MinForwardInput && HorizontalSpeed(velocity) >= settings.WallRunExitSpeed;
+        }
 
-            return input.MoveY >= MinForwardInput && speed >= settings.WallRunExitSpeed;
+        private static float HorizontalSpeed(Vector3 velocity) => new Vector2(velocity.x, velocity.z).magnitude;
+
+        private static Vector3 Forward(float yaw)
+        {
+            float radians = yaw * Mathf.Deg2Rad;
+
+            return new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians));
         }
     }
 }
