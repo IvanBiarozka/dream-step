@@ -135,13 +135,21 @@ namespace DreamDuelArena.Editor
                 new Vector3(16f, 3f, 6f),
                 new Vector3(0.4f, 6f, 30f),
                 0f,
-                new Color(0.2f, 0.75f, 0.7f));
+                new Color(0.2f, 0.75f, 0.7f),
+                isWallRun: true);
             Block(
                 "BounceWall",
                 new Vector3(22f, 3f, 6f),
                 new Vector3(0.4f, 6f, 30f),
                 0f,
-                new Color(0.85f, 0.8f, 0.25f));
+                new Color(0.85f, 0.8f, 0.25f),
+                isWallRun: true);
+            Block(
+                "PlainWall",
+                new Vector3(28f, 3f, 6f),
+                new Vector3(0.4f, 6f, 30f),
+                0f,
+                new Color(0.6f, 0.6f, 0.62f));
             Block(
                 "LowCeiling",
                 new Vector3(-16f, 1.4f, -4f),
@@ -202,13 +210,22 @@ namespace DreamDuelArena.Editor
             return material;
         }
 
-        private static void Block(string name, Vector3 center, Vector3 size, float pitch, Color color)
+        private static void Block(
+            string name,
+            Vector3 center,
+            Vector3 size,
+            float pitch,
+            Color color,
+            bool isWallRun = false)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.SetPositionAndRotation(center, Quaternion.Euler(pitch, 0f, 0f));
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = ColorMaterial(name, color);
+
+            if (isWallRun)
+                go.AddComponent<WallRunSurface>();
         }
     }
 }

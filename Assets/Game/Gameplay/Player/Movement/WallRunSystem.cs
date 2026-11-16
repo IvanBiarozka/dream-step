@@ -3,7 +3,8 @@ using UnityEngine;
 namespace DreamDuelArena.Gameplay.Player
 {
     /// <summary>
-    /// Wall run and wall bounce. Entry is automatic for an airborne player moving forward along a wall. The run
+    /// Wall run and wall bounce. Entry is automatic for an airborne player moving forward along a wall marked
+    /// with WallRunSurface. The run
     /// keeps the entry height and speed with no time limit, and ends at the end of the wall, on landing, without
     /// forward input or by a bounce. After a bounce the wall stays locked until the player has left it.
     /// </summary>
@@ -23,7 +24,7 @@ namespace DreamDuelArena.Gameplay.Player
 
         /// <summary>
         /// Looks beside and in front of the direction of travel (the run direction on a wall, the facing
-        /// direction for a standing player) for a near-vertical wall; lateral walls win.
+        /// direction for a standing player) for a near-vertical marked wall; lateral walls win.
         /// The camera direction does not matter.
         /// </summary>
         public WallContact Probe(in PlayerMoveState state)
@@ -172,6 +173,10 @@ namespace DreamDuelArena.Gameplay.Player
                 return false;
 
             if (Mathf.Abs(hit.normal.y) > settings.WallMaxNormalY)
+                return false;
+
+            // Only marked walls can be run along or bounced off.
+            if (!hit.collider.TryGetComponent(out WallRunSurface _))
                 return false;
 
             normal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;

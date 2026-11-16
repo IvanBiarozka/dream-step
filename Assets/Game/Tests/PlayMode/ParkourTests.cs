@@ -287,7 +287,8 @@ namespace DreamDuelArena.Tests
         [Test]
         public void ViewLimitsAreMirroredForAWallOnTheLeft()
         {
-            Box(new Vector3(-WallX, 15f, 30f), new Vector3(WallHalfThickness * 2f, 30f, 64f));
+            GameObject wall = Box(new Vector3(-WallX, 15f, 30f), new Vector3(WallHalfThickness * 2f, 30f, 64f));
+            wall.AddComponent<WallRunSurface>();
             Place(new Vector3(-BesideWall.x, BesideWall.y, 0f));
             state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
             Run(2, 0f, 1f);
@@ -322,6 +323,20 @@ namespace DreamDuelArena.Tests
             Run(5, 0f, 0f, lookX: 100f);
 
             Assert.That(state.Yaw, Is.EqualTo(500f).Within(0.01f));
+        }
+
+        [Test]
+        public void UnmarkedWallCannotBeRunAlongOrBouncedOff()
+        {
+            Box(new Vector3(WallX, 15f, 30f), new Vector3(WallHalfThickness * 2f, 30f, 64f));
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+
+            Run(10, 0f, 1f);
+            Assert.That(state.IsWallRunning, Is.False);
+
+            Run(1, 0f, 1f, InputButtons.Jump);
+            Assert.That(state.Velocity.x, Is.GreaterThan(-settings.WallJumpAwaySpeed + 1f), "no bounce");
         }
 
         [Test]
@@ -477,9 +492,10 @@ namespace DreamDuelArena.Tests
         /// <summary>A tall wall along Z whose left face is at WallX, from z = start to z = end.</summary>
         private void Wall(float start, float end)
         {
-            Box(
+            GameObject wall = Box(
                 new Vector3(WallX, 15f, (start + end) * 0.5f),
                 new Vector3(WallHalfThickness * 2f, 30f, end - start));
+            wall.AddComponent<WallRunSurface>();
         }
     }
 }
