@@ -4,6 +4,10 @@ namespace DreamDuelArena.Gameplay.Player
     public readonly struct PlayerSnapshot
     {
         public readonly PlayerMoveState Move;
-        public PlayerSnapshot(in PlayerMoveState move) { Move = move; }
+
+        public PlayerSnapshot(in PlayerMoveState move)
+        {
+            Move = move;
+        }
     }
 }

@@ -1,61 +1,107 @@
 using System;
-using FishNet;
+using System.Globalization;
 using UnityEngine;
+using FishNet;
+using FishNet.Managing;
+using FishNet.Managing.Transporting;
+using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Network
 {
     /// <summary>
     /// Starts the spike from command-line arguments so server and clients run as separate processes:
-    /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1  -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60.
+    /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1
+    /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60.
     /// In the Editor without arguments it connects as a human client to localhost.
     /// </summary>
     public sealed class SpikeLauncher : MonoBehaviour
     {
-        public static bool BotRequested { get; private set; }
+        private const string ServerRole = "server";
+        private const string ClientRole = "client";
+        private const string HostRole = "host";
+        private const string HostAddress = "127.0.0.1";
 
-        private string role = UnityEngine.Application.isEditor ? "host" : "client";
-        private string address = "127.0.0.1";
+        private string role = Application.isEditor ? HostRole : ClientRole;
+        private string address = HostAddress;
         private long latencyMs;
         private double loss;
         private float seconds;
 
+        public static bool BotRequested { get; private set; }
+
         private void Start()
         {
             ParseArguments();
-            var manager = InstanceFinder.NetworkManager;
-            if (manager == null) { Debug.LogError("SpikeLauncher: no NetworkManager in the scene."); return; }
-            GetComponent<SpikeProbe>()?.Configure(role);
 
-            var simulator = manager.TransportManager.LatencySimulator;
-            if (latencyMs > 0 || loss > 0d)
+            NetworkManager manager = InstanceFinder.NetworkManager;
+
+            if (manager == null)
             {
-                simulator.SetEnabled(true);
-                simulator.SetLatency(latencyMs);
-                simulator.SetPacketLoss(loss);
-                if (!UnityEngine.Debug.isDebugBuild && !UnityEngine.Application.isEditor)
-                    Debug.LogWarning("Latency simulator only works in the Editor and development builds.");
+                Debug.LogError("SpikeLauncher: no NetworkManager in the scene.");
+                return;
             }
 
-            if (role == "server" || role == "host") manager.ServerManager.StartConnection();
-            if (role != "server") manager.ClientManager.StartConnection(role == "host" ? "127.0.0.1" : address);
+            GetComponent<SpikeProbe>()?.Configure(role);
+            ConfigureLatencySimulator(manager);
+            StartConnections(manager);
+
             Debug.Log($"[Spike] role={role} address={address} latency={latencyMs}ms loss={loss} bot={BotRequested}");
-            if (seconds > 0f) Invoke(nameof(Quit), seconds);
+
+            if (seconds > 0f)
+                Invoke(nameof(Quit), seconds);
+        }
+
+        private void ConfigureLatencySimulator(NetworkManager manager)
+        {
+            if (latencyMs <= 0 && loss <= 0d)
+                return;
+
+            LatencySimulator simulator = manager.TransportManager.LatencySimulator;
+            simulator.SetEnabled(true);
+            simulator.SetLatency(latencyMs);
+            simulator.SetPacketLoss(loss);
+
+            if (!Debug.isDebugBuild && !Application.isEditor)
+                Debug.LogWarning("Latency simulator only works in the Editor and development builds.");
+        }
+
+        private void StartConnections(NetworkManager manager)
+        {
+            if (role == ServerRole || role == HostRole)
+                manager.ServerManager.StartConnection();
+
+            if (role != ServerRole)
+                manager.ClientManager.StartConnection(role == HostRole ? HostAddress : address);
         }
 
         private void ParseArguments()
         {
-            var args = Environment.GetCommandLineArgs();
+            string[] args = Environment.GetCommandLineArgs();
+
             for (int i = 0; i < args.Length; i++)
             {
                 string next = i + 1 < args.Length ? args[i + 1] : string.Empty;
+
                 switch (args[i])
                 {
-                    case "-spike-role": role = next; break;
-                    case "-spike-address": address = next; break;
-                    case "-spike-latency": long.TryParse(next, out latencyMs); break;
-                    case "-spike-loss": double.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out loss); break;
-                    case "-spike-seconds": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out seconds); break;
-                    case "-spike-bot": BotRequested = true; break;
+                    case "-spike-role":
+                        role = next;
+                        break;
+                    case "-spike-address":
+                        address = next;
+                        break;
+                    case "-spike-latency":
+                        long.TryParse(next, out latencyMs);
+                        break;
+                    case "-spike-loss":
+                        double.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out loss);
+                        break;
+                    case "-spike-seconds":
+                        float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
+                        break;
+                    case "-spike-bot":
+                        BotRequested = true;
+                        break;
                 }
             }
         }
@@ -65,7 +111,7 @@ namespace DreamDuelArena.Network
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
-            UnityEngine.Application.Quit();
+            Application.Quit();
 #endif
         }
     }

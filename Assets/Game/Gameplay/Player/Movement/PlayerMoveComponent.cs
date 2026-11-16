@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace DreamDuelArena.Gameplay.Player
 {
-    /// <summary>Holds the motor state and settings of one player. The loop calls Step; the transform only mirrors the state.</summary>
+    /// <summary>
+    /// Holds the motor state and settings of one player. The loop calls Step;
+    /// the transform only mirrors the state.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerMoveComponent : MonoBehaviour
     {
@@ -30,7 +33,7 @@ namespace DreamDuelArena.Gameplay.Player
             ApplyTransform();
         }
 
-        /// <summary>Position between the previous and the current tick for rendering; never feeds the simulation.</summary>
+        /// <summary>Position between the previous and current tick for rendering; never feeds the simulation.</summary>
         public Vector3 RenderPosition(float alpha) => Vector3.Lerp(renderFrom, state.Position, Mathf.Clamp01(alpha));
 
         public PlayerSnapshot Capture() => new PlayerSnapshot(state);

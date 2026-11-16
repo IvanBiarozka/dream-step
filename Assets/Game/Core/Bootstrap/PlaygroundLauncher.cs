@@ -1,19 +1,24 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
 using DreamDuelArena.Application;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Loop;
-using UnityEngine;
-using UnityEngine.InputSystem;
 using VContainer;
 using EntityId = DreamDuelArena.Gameplay.Player.EntityId;
 
 namespace DreamDuelArena.Bootstrap
 {
     /// <summary>
-    /// Starts the offline training session when the Playground scene is loaded over Bootstrap. It only builds the session
-    /// once; all per-frame work runs through the application loop registered below, so it has no Update.
+    /// Starts the offline training session when the Playground scene is loaded over Bootstrap. It only builds
+    /// the session once; all per-frame work runs through the application loop registered below, so it has no Update.
     /// </summary>
     public sealed class PlaygroundLauncher : MonoBehaviour
     {
+        private const string MissingBootstrapMessage =
+            "Playground: start the game from the Bootstrap scene (Tools > Dream Duel Arena > Play Playground).";
+
+        private const int LocalPlayerId = 1;
+
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private InputActionAsset controls;
         [SerializeField] private Transform spawnPoint;
@@ -23,26 +28,28 @@ namespace DreamDuelArena.Bootstrap
 
         private void Start()
         {
-            var root = FindAnyObjectByType<AppLifetimeScope>();
+            AppLifetimeScope root = FindAnyObjectByType<AppLifetimeScope>();
+
             if (root == null || root.Container == null)
             {
-                Debug.LogError("Playground: start the game from the Bootstrap scene (Tools > Dream Duel Arena > Play Playground).");
+                Debug.LogError(MissingBootstrapMessage);
                 return;
             }
-            host = root.Container.Resolve<SessionScopeHost>();
-            var match = host.BeginSession().CreateMatch();
-            var container = match.Container;
-            var registry = container.Resolve<PlayerRegistry>();
-            var inputSystem = container.Resolve<InputCollectSystem>();
 
-            var player = container.Resolve<PlayerEntityFactory>().Spawn(playerPrefab, new EntityId(1), true, controls);
-            player.GameObject.GetComponent<PlayerMoveComponent>().Initialize(spawnPoint.position, spawnPoint.eulerAngles.y);
+            host = root.Container.Resolve<SessionScopeHost>();
+            MatchLifetimeScope match = host.BeginSession().CreateMatch();
+            IObjectResolver container = match.Container;
+            PlayerRegistry registry = container.Resolve<PlayerRegistry>();
+            InputCollectSystem inputSystem = container.Resolve<InputCollectSystem>();
+
+            SpawnLocalPlayer(container);
             inputSystem.SetContext(InputContext.Gameplay);
 
-            var simulation = new LocalSimulationSystem(registry, inputSystem);
-            var frame = container.Resolve<FrameSystemGroup>();
+            LocalSimulationSystem simulation = new LocalSimulationSystem(registry, inputSystem);
+            FrameSystemGroup frame = container.Resolve<FrameSystemGroup>();
             frame.Add(simulation);
             frame.Add(new PlayerCameraSystem(registry, simulation, viewCamera.transform));
+
             Cursor.lockState = CursorLockMode.Locked;
         }
 
@@ -50,6 +57,15 @@ namespace DreamDuelArena.Bootstrap
         {
             Cursor.lockState = CursorLockMode.None;
             host?.EndSession();
+        }
+
+        private void SpawnLocalPlayer(IObjectResolver container)
+        {
+            PlayerEntityFactory factory = container.Resolve<PlayerEntityFactory>();
+            PlayerEntityFactory.SpawnedPlayer player =
+                factory.Spawn(playerPrefab, new EntityId(LocalPlayerId), true, controls);
+            PlayerMoveComponent move = player.GameObject.GetComponent<PlayerMoveComponent>();
+            move.Initialize(spawnPoint.position, spawnPoint.eulerAngles.y);
         }
     }
 }

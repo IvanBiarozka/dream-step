@@ -7,54 +7,85 @@ namespace DreamDuelArena.Tests
 {
     public sealed class AppLoopTests
     {
+        private const float FrameSeconds = 0.016f;
+
         [Test]
         public void RegisteredSystemsRunInOrderAndRemovedSystemStopsImmediately()
         {
-            var calls = new List<string>();
-            var loop = new AppLoop();
+            List<string> calls = new List<string>();
+            AppLoop loop = new AppLoop();
             IDisposable later = null;
-            loop.Register(new CallbackSystem(() => { calls.Add("input"); later.Dispose(); }));
+
+            void RunInputAndRemoveLater()
+            {
+                calls.Add("input");
+                later.Dispose();
+            }
+
+            loop.Register(new CallbackSystem(RunInputAndRemoveLater));
             later = loop.Register(new CallbackSystem(() => calls.Add("removed")));
             loop.Register(new CallbackSystem(() => calls.Add("view")));
-            loop.Tick(0.016f);
+
+            loop.Tick(FrameSeconds);
+
             Assert.That(calls, Is.EqualTo(new[] { "input", "view" }));
         }
 
         [Test]
         public void ScopeDisposalRemovesAllOfItsSystemsWithoutRemovingOtherScopes()
         {
-            var calls = new List<string>();
-            var loop = new AppLoop();
-            using var persistent = loop.Register(new CallbackSystem(() => calls.Add("app")));
-            var group = new FrameSystemGroup(loop);
+            List<string> calls = new List<string>();
+            AppLoop loop = new AppLoop();
+            using IDisposable persistent = loop.Register(new CallbackSystem(() => calls.Add("app")));
+            FrameSystemGroup group = new FrameSystemGroup(loop);
             group.Add(new CallbackSystem(() => calls.Add("session")));
-            loop.Tick(0.016f);
+
+            loop.Tick(FrameSeconds);
             group.Dispose();
             group.Dispose();
-            loop.Tick(0.016f);
+            loop.Tick(FrameSeconds);
+
             Assert.That(calls, Is.EqualTo(new[] { "app", "session", "app" }));
-            Assert.Throws<ObjectDisposedException>(() => group.Add(new CallbackSystem(() => { })));
+            Assert.Throws<ObjectDisposedException>(() => group.Add(new CallbackSystem(DoNothing)));
         }
 
         [Test]
         public void SystemAddedDuringDispatchStartsOnTheNextFrame()
         {
             int count = 0;
-            var loop = new AppLoop();
-            var later = new CallbackSystem(() => count++);
+            AppLoop loop = new AppLoop();
+            CallbackSystem later = new CallbackSystem(() => count++);
             IDisposable initial = null;
-            initial = loop.Register(new CallbackSystem(() => { initial.Dispose(); loop.Register(later); }));
-            loop.Tick(0.016f);
+
+            void DisposeInitialAndRegisterLater()
+            {
+                initial.Dispose();
+                loop.Register(later);
+            }
+
+            initial = loop.Register(new CallbackSystem(DisposeInitialAndRegisterLater));
+
+            loop.Tick(FrameSeconds);
             Assert.That(count, Is.Zero);
-            loop.Tick(0.016f);
+
+            loop.Tick(FrameSeconds);
             Assert.That(count, Is.EqualTo(1));
+        }
+
+        private static void DoNothing()
+        {
         }
 
         private sealed class CallbackSystem : IFrameSystem
         {
             private readonly Action callback;
-            public CallbackSystem(Action callback) { this.callback = callback; }
-            public void TickFrame(float deltaTime) { callback(); }
+
+            public CallbackSystem(Action callback)
+            {
+                this.callback = callback;
+            }
+
+            public void TickFrame(float deltaTime) => callback();
         }
     }
 }

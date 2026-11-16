@@ -7,6 +7,7 @@ using VContainer.Unity;
 
 namespace DreamDuelArena.Bootstrap
 {
+    /// <summary>The only application ITickable: runs startup once, then drives the frame loop.</summary>
     public sealed class AppEntryPoint : IAsyncStartable, ITickable, IDisposable
     {
         private readonly IAppStartup startup;
@@ -15,8 +16,8 @@ namespace DreamDuelArena.Bootstrap
         private readonly RuntimeMode mode;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
         private IDisposable startupLease;
-        private bool started;
-        private bool disposed;
+        private bool isStarted;
+        private bool isDisposed;
 
         public AppPhase Phase { get; private set; } = AppPhase.Booting;
         public Exception Failure { get; private set; }
@@ -31,20 +32,27 @@ namespace DreamDuelArena.Bootstrap
 
         public async UniTask StartAsync(CancellationToken cancellation = default)
         {
-            if (started || disposed) return;
-            started = true;
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token);
+            if (isStarted || isDisposed)
+                return;
+
+            isStarted = true;
+
+            using CancellationTokenSource linked =
+                CancellationTokenSource.CreateLinkedTokenSource(cancellation, lifetime.Token);
+
             try
             {
                 linked.Token.ThrowIfCancellationRequested();
-                var lease = await startup.StartAsync(mode, linked.Token);
+                IDisposable lease = await startup.StartAsync(mode, linked.Token);
+
                 // A scene load may finish after cancellation; ownership must still be released.
-                if (linked.IsCancellationRequested || disposed)
+                if (linked.IsCancellationRequested || isDisposed)
                 {
                     lease?.Dispose();
                     Phase = AppPhase.Stopped;
                     return;
                 }
+
                 startupLease = lease;
                 Phase = mode == RuntimeMode.Server ? AppPhase.ServerReady : AppPhase.Menu;
             }
@@ -54,11 +62,12 @@ namespace DreamDuelArena.Bootstrap
             }
             catch (Exception error)
             {
-                if (disposed || linked.IsCancellationRequested)
+                if (isDisposed || linked.IsCancellationRequested)
                 {
                     Phase = AppPhase.Stopped;
                     return;
                 }
+
                 Failure = error;
                 Phase = AppPhase.Failed;
                 throw; // VContainer observes/logs the async entry point failure.
@@ -73,14 +82,32 @@ namespace DreamDuelArena.Bootstrap
 
         public void Dispose()
         {
-            if (disposed) return;
-            disposed = true;
+            if (isDisposed)
+                return;
+
+            isDisposed = true;
             Phase = AppPhase.Stopped;
-            try { lifetime.Cancel(); }
+
+            try
+            {
+                lifetime.Cancel();
+            }
             finally
             {
-                try { startupLease?.Dispose(); }
-                finally { startupLease = null; lifetime.Dispose(); }
+                ReleaseStartupLease();
+            }
+        }
+
+        private void ReleaseStartupLease()
+        {
+            try
+            {
+                startupLease?.Dispose();
+            }
+            finally
+            {
+                startupLease = null;
+                lifetime.Dispose();
             }
         }
     }

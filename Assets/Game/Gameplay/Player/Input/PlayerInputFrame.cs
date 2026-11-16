@@ -14,16 +14,34 @@ namespace DreamDuelArena.Gameplay.Player
         public readonly InputButtons Pressed;
         public readonly InputButtons Released;
 
-        public PlayerInputFrame(uint tick, uint epoch, uint sequence, float moveX, float moveY,
-            float lookDeltaX, float lookDeltaY, InputButtons held, InputButtons pressed, InputButtons released)
+        public PlayerInputFrame(
+            uint tick,
+            uint epoch,
+            uint sequence,
+            float moveX,
+            float moveY,
+            float lookDeltaX,
+            float lookDeltaY,
+            InputButtons held,
+            InputButtons pressed,
+            InputButtons released)
         {
-            Tick = tick; Epoch = epoch; Sequence = sequence;
-            MoveX = moveX; MoveY = moveY; LookDeltaX = lookDeltaX; LookDeltaY = lookDeltaY;
-            Held = held; Pressed = pressed; Released = released;
+            Tick = tick;
+            Epoch = epoch;
+            Sequence = sequence;
+            MoveX = moveX;
+            MoveY = moveY;
+            LookDeltaX = lookDeltaX;
+            LookDeltaY = lookDeltaY;
+            Held = held;
+            Pressed = pressed;
+            Released = released;
         }
 
         public bool WasPressed(InputButtons button) => (Pressed & button) != 0;
+
         public bool WasReleased(InputButtons button) => (Released & button) != 0;
+
         public bool IsHeld(InputButtons button) => (Held & button) != 0;
     }
 }

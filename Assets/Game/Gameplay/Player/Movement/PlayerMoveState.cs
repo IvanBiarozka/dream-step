@@ -11,7 +11,10 @@ namespace DreamDuelArena.Gameplay.Player
         public Vector3 Position;
         public Vector3 Velocity;
         public float Yaw;
-        public float Pitch; // degrees, positive looks up; aim of melee and projectiles depends on it
+
+        // Degrees, positive looks up; aim of melee and projectiles depends on it.
+        public float Pitch;
+
         public bool Grounded;
         public ushort CoyoteTicks;
         public ushort JumpBufferTicks;

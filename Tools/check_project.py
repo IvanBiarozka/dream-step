@@ -7,6 +7,9 @@ import re
 import sys
 from urllib.parse import unquote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import code_style
+
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
 parser = argparse.ArgumentParser(description=__doc__)
@@ -121,6 +124,8 @@ def visit(name):
     visited.add(name)
 for name in assemblies:
     visit(name)
+
+errors.extend(code_style.check(ROOT, ['Assets/Game', 'Tools/PortableTests']))
 
 if errors:
     print('\n'.join(errors), file=sys.stderr)

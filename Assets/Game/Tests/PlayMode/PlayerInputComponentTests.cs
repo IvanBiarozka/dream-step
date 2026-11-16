@@ -1,7 +1,7 @@
-using DreamDuelArena.Gameplay.Player;
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using DreamDuelArena.Gameplay.Player;
+using NUnit.Framework;
 using EntityId = DreamDuelArena.Gameplay.Player.EntityId;
 
 namespace DreamDuelArena.Tests
@@ -10,6 +10,8 @@ namespace DreamDuelArena.Tests
     public sealed class PlayerInputComponentTests : InputTestFixture
     {
         private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
+        private const float Tolerance = 1e-4f;
+
         private Keyboard keyboard;
         private Mouse mouse;
         private GameObject player;
@@ -18,6 +20,7 @@ namespace DreamDuelArena.Tests
         public override void Setup()
         {
             base.Setup();
+
             keyboard = InputSystem.AddDevice<Keyboard>();
             mouse = InputSystem.AddDevice<Mouse>();
             player = new GameObject("LocalPlayer");
@@ -36,8 +39,10 @@ namespace DreamDuelArena.Tests
         {
             Press(keyboard.spaceKey);
             Release(keyboard.spaceKey);
-            var first = input.Buffer.Consume(1, 1);
-            var second = input.Buffer.Consume(2, 1);
+
+            PlayerInputFrame first = input.Buffer.Consume(1, 1);
+            PlayerInputFrame second = input.Buffer.Consume(2, 1);
+
             Assert.That(first.WasPressed(InputButtons.Jump), Is.True);
             Assert.That(first.IsHeld(InputButtons.Jump), Is.False);
             Assert.That(second.WasPressed(InputButtons.Jump), Is.False);
@@ -47,9 +52,12 @@ namespace DreamDuelArena.Tests
         public void BlockHoldAndReleaseComeFromTheRightMouseButton()
         {
             Press(mouse.rightButton);
-            Assert.That(input.Buffer.Consume(1, 1).IsHeld(InputButtons.Block), Is.True);
+            PlayerInputFrame held = input.Buffer.Consume(1, 1);
+
             Release(mouse.rightButton);
-            var released = input.Buffer.Consume(2, 1);
+            PlayerInputFrame released = input.Buffer.Consume(2, 1);
+
+            Assert.That(held.IsHeld(InputButtons.Block), Is.True);
             Assert.That(released.WasReleased(InputButtons.Block), Is.True);
             Assert.That(released.IsHeld(InputButtons.Block), Is.False);
         }
@@ -59,11 +67,13 @@ namespace DreamDuelArena.Tests
         {
             Press(keyboard.dKey);
             Set(mouse.delta, new Vector2(3f, 4f));
-            var first = input.Buffer.Consume(1, 1);
-            var second = input.Buffer.Consume(2, 1);
-            Assert.That(first.MoveX, Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(first.LookDeltaX, Is.EqualTo(3f).Within(1e-4f));
-            Assert.That(first.LookDeltaY, Is.EqualTo(4f).Within(1e-4f));
+
+            PlayerInputFrame first = input.Buffer.Consume(1, 1);
+            PlayerInputFrame second = input.Buffer.Consume(2, 1);
+
+            Assert.That(first.MoveX, Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(first.LookDeltaX, Is.EqualTo(3f).Within(Tolerance));
+            Assert.That(first.LookDeltaY, Is.EqualTo(4f).Within(Tolerance));
             Assert.That(second.LookDeltaX, Is.Zero);
         }
 
@@ -74,10 +84,13 @@ namespace DreamDuelArena.Tests
             input.ApplyContext();
             Press(keyboard.spaceKey);
             Press(keyboard.leftShiftKey);
-            Assert.That(input.Buffer.Consume(1, 1).Pressed, Is.EqualTo(InputButtons.None));
+            PlayerInputFrame paused = input.Buffer.Consume(1, 1);
+
             input.RequestContext(InputContext.Gameplay);
             input.ApplyContext();
-            var resumed = input.Buffer.Consume(2, 1);
+            PlayerInputFrame resumed = input.Buffer.Consume(2, 1);
+
+            Assert.That(paused.Pressed, Is.EqualTo(InputButtons.None));
             Assert.That(resumed.Pressed, Is.EqualTo(InputButtons.None));
             Assert.That(resumed.IsHeld(InputButtons.Jump), Is.True);
             Assert.That(resumed.IsHeld(InputButtons.Dash), Is.True);
@@ -86,8 +99,10 @@ namespace DreamDuelArena.Tests
         [Test]
         public void DestroyingThePlayerUnbindsItsActions()
         {
-            var buffer = input.Buffer;
+            InputBuffer buffer = input.Buffer;
+
             Object.DestroyImmediate(player);
+
             Assert.DoesNotThrow(() => Press(keyboard.spaceKey));
             Assert.That(buffer.Consume(1, 1).Pressed, Is.EqualTo(InputButtons.None));
         }
@@ -95,7 +110,7 @@ namespace DreamDuelArena.Tests
         private static InputActionAsset LoadControls()
         {
 #if UNITY_EDITOR
-            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
+            InputActionAsset asset = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
             Assert.That(asset, Is.Not.Null, "Missing " + ControlsPath);
             return asset;
 #else

@@ -11,11 +11,15 @@ namespace DreamDuelArena.Gameplay.Player
         public const int MaxQueuedPresses = 2;
         public const float MaxLookAccumulation = 10000f;
 
+        private const float MaxMoveLength = 1f;
+
         private readonly byte[] queuedPresses = new byte[InputButtonsInfo.Count];
         private InputButtons physicalHeld;
         private InputButtons releaseLatch;
-        private float moveX, moveY;
-        private float lookX, lookY;
+        private float moveX;
+        private float moveY;
+        private float lookX;
+        private float lookY;
         private uint sequence;
         private InputContext requested = InputContext.Gameplay;
         private InputContext applied = InputContext.Gameplay;
@@ -24,33 +28,53 @@ namespace DreamDuelArena.Gameplay.Player
         public InputContext RequestedContext => requested;
         public bool IsEnabled => applied == InputContext.Gameplay;
 
-        /// <summary>Records the requested context; it takes effect at the next ApplyContext (frame pass or Consume).</summary>
-        public void RequestContext(InputContext context) { requested = context; }
+        /// <summary>
+        /// Records the requested context; it takes effect at the next ApplyContext (frame pass or Consume).
+        /// </summary>
+        public void RequestContext(InputContext context) => requested = context;
 
-        /// <summary>Applies a pending context change at a defined point. Returns true when the context changed.</summary>
+        /// <summary>Applies a pending context change at a defined point. Returns true when it changed.</summary>
         public bool ApplyContext()
         {
-            if (requested == applied) return false;
+            if (requested == applied)
+                return false;
+
             applied = requested;
-            if (applied != InputContext.Gameplay) DiscardPending();
+
+            if (applied != InputContext.Gameplay)
+                DiscardPending();
+
             return true;
         }
 
+        /// <summary>Stores the move axis; non-finite input zeroes it and length is clamped to one.</summary>
         public void SetMove(float x, float y)
         {
-            if (!IsFinite(x) || !IsFinite(y)) { moveX = 0f; moveY = 0f; return; }
+            if (!IsFinite(x) || !IsFinite(y))
+            {
+                moveX = 0f;
+                moveY = 0f;
+                return;
+            }
+
             float sqr = x * x + y * y;
-            if (sqr > 1f)
+
+            if (sqr > MaxMoveLength)
             {
                 float inv = 1f / (float)Math.Sqrt(sqr);
-                x *= inv; y *= inv;
+                x *= inv;
+                y *= inv;
             }
-            moveX = x; moveY = y;
+
+            moveX = x;
+            moveY = y;
         }
 
         public void AddLook(float dx, float dy)
         {
-            if (!IsEnabled || !IsFinite(dx) || !IsFinite(dy)) return;
+            if (!IsEnabled || !IsFinite(dx) || !IsFinite(dy))
+                return;
+
             lookX = Clamp(lookX + dx);
             lookY = Clamp(lookY + dy);
         }
@@ -59,19 +83,29 @@ namespace DreamDuelArena.Gameplay.Player
         {
             for (int i = 0; i < InputButtonsInfo.Count; i++)
             {
-                var flag = InputButtonsInfo.FromIndex(i);
-                if ((button & flag) == 0 || (physicalHeld & flag) != 0) continue;
+                InputButtons flag = InputButtonsInfo.FromIndex(i);
+
+                if ((button & flag) == 0 || (physicalHeld & flag) != 0)
+                    continue;
+
                 physicalHeld |= flag;
-                if (IsEnabled && queuedPresses[i] < MaxQueuedPresses) queuedPresses[i]++;
+
+                if (IsEnabled && queuedPresses[i] < MaxQueuedPresses)
+                    queuedPresses[i]++;
             }
         }
 
         public void Release(InputButtons button)
         {
-            var changed = button & physicalHeld;
-            if (changed == InputButtons.None) return;
+            InputButtons changed = button & physicalHeld;
+
+            if (changed == InputButtons.None)
+                return;
+
             physicalHeld &= ~changed;
-            if (IsEnabled) releaseLatch |= changed;
+
+            if (IsEnabled)
+                releaseLatch |= changed;
         }
 
         /// <summary>Builds the command for one tick and consumes edges and look delta.</summary>
@@ -79,22 +113,38 @@ namespace DreamDuelArena.Gameplay.Player
         {
             ApplyContext();
             sequence++;
-            if (!IsEnabled)
-                return new PlayerInputFrame(tick, epoch, sequence, 0f, 0f, 0f, 0f,
-                    InputButtons.None, InputButtons.None, InputButtons.None);
 
-            var pressed = InputButtons.None;
+            if (!IsEnabled)
+                return CreateNeutralFrame(tick, epoch);
+
+            InputButtons pressed = InputButtons.None;
+
             for (int i = 0; i < InputButtonsInfo.Count; i++)
             {
-                if (queuedPresses[i] == 0) continue;
+                if (queuedPresses[i] == 0)
+                    continue;
+
                 queuedPresses[i]--;
                 pressed |= InputButtonsInfo.FromIndex(i);
             }
-            var released = releaseLatch;
+
+            InputButtons released = releaseLatch;
             releaseLatch = InputButtons.None;
-            var frame = new PlayerInputFrame(tick, epoch, sequence, moveX, moveY, lookX, lookY,
-                physicalHeld, pressed, released);
-            lookX = 0f; lookY = 0f;
+
+            PlayerInputFrame frame = new PlayerInputFrame(
+                tick,
+                epoch,
+                sequence,
+                moveX,
+                moveY,
+                lookX,
+                lookY,
+                physicalHeld,
+                pressed,
+                released);
+
+            lookX = 0f;
+            lookY = 0f;
             return frame;
         }
 
@@ -102,7 +152,8 @@ namespace DreamDuelArena.Gameplay.Player
         public void Clear()
         {
             physicalHeld = InputButtons.None;
-            moveX = 0f; moveY = 0f;
+            moveX = 0f;
+            moveY = 0f;
             DiscardPending();
         }
 
@@ -110,11 +161,33 @@ namespace DreamDuelArena.Gameplay.Player
         {
             Array.Clear(queuedPresses, 0, queuedPresses.Length);
             releaseLatch = InputButtons.None;
-            lookX = 0f; lookY = 0f;
+            lookX = 0f;
+            lookY = 0f;
         }
 
+        private PlayerInputFrame CreateNeutralFrame(uint tick, uint epoch) => new PlayerInputFrame(
+            tick,
+            epoch,
+            sequence,
+            0f,
+            0f,
+            0f,
+            0f,
+            InputButtons.None,
+            InputButtons.None,
+            InputButtons.None);
+
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        private static float Clamp(float value) =>
-            value > MaxLookAccumulation ? MaxLookAccumulation : value < -MaxLookAccumulation ? -MaxLookAccumulation : value;
+
+        private static float Clamp(float value)
+        {
+            if (value > MaxLookAccumulation)
+                return MaxLookAccumulation;
+
+            if (value < -MaxLookAccumulation)
+                return -MaxLookAccumulation;
+
+            return value;
+        }
     }
 }

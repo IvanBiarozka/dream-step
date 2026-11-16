@@ -2,31 +2,51 @@ using System;
 
 namespace DreamDuelArena.Bootstrap
 {
+    /// <summary>Owns the single active session scope under the application scope.</summary>
     public sealed class SessionScopeHost : IDisposable
     {
         private readonly AppLifetimeScope app;
         private SessionLifetimeScope session;
-        private bool disposed;
-        public SessionScopeHost(AppLifetimeScope app) { this.app = app; }
+        private bool isDisposed;
+
+        public SessionScopeHost(AppLifetimeScope app)
+        {
+            this.app = app;
+        }
+
         public SessionLifetimeScope BeginSession()
         {
-            if (disposed) throw new ObjectDisposedException(nameof(SessionScopeHost));
-            if (app.Container == null) throw new ObjectDisposedException(nameof(AppLifetimeScope));
-            if (session != null) throw new InvalidOperationException("A session is already active.");
-            return session = app.CreateChild<SessionLifetimeScope>(childScopeName: "SessionScope");
+            if (isDisposed)
+                throw new ObjectDisposedException(nameof(SessionScopeHost));
+
+            if (app.Container == null)
+                throw new ObjectDisposedException(nameof(AppLifetimeScope));
+
+            if (session != null)
+                throw new InvalidOperationException("A session is already active.");
+
+            session = app.CreateChild<SessionLifetimeScope>(childScopeName: "SessionScope");
+            return session;
         }
+
         public void EndSession()
         {
-            var previous = session;
+            SessionLifetimeScope previous = session;
             session = null;
-            if (previous == null) return;
+
+            if (previous == null)
+                return;
+
             previous.CloseMatch();
             previous.Dispose();
         }
+
         public void Dispose()
         {
-            if (disposed) return;
-            disposed = true;
+            if (isDisposed)
+                return;
+
+            isDisposed = true;
             EndSession();
         }
     }

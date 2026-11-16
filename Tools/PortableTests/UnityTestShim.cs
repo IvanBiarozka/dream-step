@@ -14,8 +14,11 @@ namespace Cysharp.Threading.Tasks
     {
         public static IEnumerator ToCoroutine(Func<UniTask> taskFactory)
         {
-            var task = taskFactory();
-            while (task.Status == UniTaskStatus.Pending) yield return null;
+            UniTask task = taskFactory();
+
+            while (task.Status == UniTaskStatus.Pending)
+                yield return null;
+
             task.GetAwaiter().GetResult();
         }
     }

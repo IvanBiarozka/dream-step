@@ -9,6 +9,11 @@ namespace DreamDuelArena.Gameplay.Player
         public readonly PlayerMoveComponent Move; // null for prefabs without a motor
 
         public PlayerEntity(EntityId id, bool isLocal, PlayerInputComponent input, PlayerMoveComponent move = null)
-        { Id = id; IsLocal = isLocal; Input = input; Move = move; }
+        {
+            Id = id;
+            IsLocal = isLocal;
+            Input = input;
+            Move = move;
+        }
     }
 }

@@ -1,8 +1,8 @@
 using System;
+using UnityEngine;
 using DreamDuelArena.Application;
 using DreamDuelArena.Infrastructure.Content;
 using DreamDuelArena.Loop;
-using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
@@ -11,10 +11,15 @@ namespace DreamDuelArena.Bootstrap
     [DisallowMultipleComponent]
     public sealed class AppLifetimeScope : LifetimeScope
     {
+        private const string ServerArgument = "--server";
+
         private static AppLifetimeScope active;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetGuard() { active = null; }
+        private static void ResetGuard()
+        {
+            active = null;
+        }
 
         protected override void Awake()
         {
@@ -23,20 +28,25 @@ namespace DreamDuelArena.Bootstrap
                 Destroy(gameObject);
                 return;
             }
+
             active = this;
             DontDestroyOnLoad(gameObject);
-            try { base.Awake(); }
-            catch { active = null; throw; }
+
+            try
+            {
+                base.Awake();
+            }
+            catch
+            {
+                active = null;
+                throw;
+            }
         }
 
         protected override void Configure(IContainerBuilder builder)
         {
-#if UNITY_SERVER
-            var mode = RuntimeMode.Server;
-#else
-            var mode = Array.IndexOf(Environment.GetCommandLineArgs(), "--server") >= 0
-                ? RuntimeMode.Server : RuntimeMode.Client;
-#endif
+            RuntimeMode mode = ResolveRuntimeMode();
+
             builder.RegisterInstance(mode);
             builder.Register<AppLoop>(Lifetime.Singleton);
             builder.Register<UnityFrameClock>(Lifetime.Singleton).As<IFrameClock>();
@@ -47,8 +57,20 @@ namespace DreamDuelArena.Bootstrap
 
         protected override void OnDestroy()
         {
-            if (active == this) active = null;
+            if (active == this)
+                active = null;
+
             base.OnDestroy();
+        }
+
+        private static RuntimeMode ResolveRuntimeMode()
+        {
+#if UNITY_SERVER
+            return RuntimeMode.Server;
+#else
+            bool isServer = Array.IndexOf(Environment.GetCommandLineArgs(), ServerArgument) >= 0;
+            return isServer ? RuntimeMode.Server : RuntimeMode.Client;
+#endif
         }
     }
 }

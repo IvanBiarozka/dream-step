@@ -22,8 +22,8 @@ namespace DreamDuelArena.Network
             time.OnTick += HandleTick;
         }
 
-        private void HandleTick() { Ticked?.Invoke(new TickContext(time.LocalTick, epoch, (float)time.TickDelta)); }
+        public void Dispose() => time.OnTick -= HandleTick;
 
-        public void Dispose() { time.OnTick -= HandleTick; }
+        private void HandleTick() => Ticked?.Invoke(new TickContext(time.LocalTick, epoch, (float)time.TickDelta));
     }
 }

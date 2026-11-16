@@ -15,13 +15,15 @@ namespace DreamDuelArena.Bootstrap
             builder.Register<PlayerRegistry>(Lifetime.Scoped);
             builder.Register<PlayerEntityFactory>(Lifetime.Scoped);
             builder.Register<InputCollectSystem>(Lifetime.Scoped);
-            builder.RegisterBuildCallback(container =>
-            {
-                container.Resolve<ScopeLifetime>();
-                var frame = container.Resolve<FrameSystemGroup>();
-                container.Resolve<PlayerEntityFactory>();
-                frame.Add(container.Resolve<InputCollectSystem>());
-            });
+            builder.RegisterBuildCallback(OnContainerBuilt);
+        }
+
+        private static void OnContainerBuilt(IObjectResolver container)
+        {
+            container.Resolve<ScopeLifetime>();
+            FrameSystemGroup frame = container.Resolve<FrameSystemGroup>();
+            container.Resolve<PlayerEntityFactory>();
+            frame.Add(container.Resolve<InputCollectSystem>());
         }
     }
 }

@@ -1,11 +1,11 @@
 using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 using DreamDuelArena.Application;
 using DreamDuelArena.Bootstrap;
 using DreamDuelArena.Gameplay.Player;
 using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.TestTools;
 using VContainer;
 
 namespace DreamDuelArena.Tests
@@ -14,30 +14,44 @@ namespace DreamDuelArena.Tests
     {
         private const string BootstrapPath = "Assets/Game/Scenes/Bootstrap.unity";
         private const string PlaygroundPath = "Assets/Game/Scenes/Playground.unity";
+        private const int BootFrameLimit = 120;
+        private const int SettleFrames = 60;
 
         [UnityTest]
         public IEnumerator PlaygroundSceneStartsALocalSessionOverBootstrap()
         {
 #if UNITY_EDITOR
             yield return SceneManager.LoadSceneAsync(BootstrapPath, LoadSceneMode.Additive);
-            var root = Object.FindAnyObjectByType<AppLifetimeScope>();
-            var entry = root.Container.Resolve<AppEntryPoint>();
-            for (int i = 0; i < 120 && entry.Phase == AppPhase.Booting; i++) yield return null;
+
+            AppLifetimeScope root = Object.FindAnyObjectByType<AppLifetimeScope>();
+            AppEntryPoint entry = root.Container.Resolve<AppEntryPoint>();
+
+            for (int i = 0; i < BootFrameLimit && entry.Phase == AppPhase.Booting; i++)
+                yield return null;
+
             Assert.That(entry.Phase, Is.EqualTo(AppPhase.Menu));
 
-            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(PlaygroundPath,
-                new LoadSceneParameters(LoadSceneMode.Additive));
-            for (int i = 0; i < 60; i++) yield return null;
+            LoadSceneParameters parameters = new LoadSceneParameters(LoadSceneMode.Additive);
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                PlaygroundPath,
+                parameters);
 
-            var move = Object.FindAnyObjectByType<PlayerMoveComponent>();
+            for (int i = 0; i < SettleFrames; i++)
+                yield return null;
+
+            PlayerMoveComponent move = Object.FindAnyObjectByType<PlayerMoveComponent>();
             Assert.That(move, Is.Not.Null, "launcher must spawn the Player prefab");
             Assert.That(move.State.Grounded, Is.True);
-            var camera = Camera.main;
-            Assert.That(camera, Is.Not.Null);
-            Assert.That(camera.transform.position.y, Is.EqualTo(move.State.Position.y + PlayerCameraSystem.EyeHeight).Within(0.05f));
 
-            var host = root.Container.Resolve<SessionScopeHost>();
+            Camera camera = Camera.main;
+            Assert.That(camera, Is.Not.Null);
+
+            float expectedEyeY = move.State.Position.y + PlayerCameraSystem.EyeHeight;
+            Assert.That(camera.transform.position.y, Is.EqualTo(expectedEyeY).Within(0.05f));
+
+            SessionScopeHost host = root.Container.Resolve<SessionScopeHost>();
             host.EndSession();
+
             yield return SceneManager.UnloadSceneAsync(PlaygroundPath);
 #else
             yield break;

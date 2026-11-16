@@ -10,29 +10,47 @@ namespace DreamDuelArena.Gameplay.Player
     {
         private readonly PlayerRegistry registry;
 
-        public InputCollectSystem(PlayerRegistry registry) { this.registry = registry; }
+        public InputCollectSystem(PlayerRegistry registry)
+        {
+            this.registry = registry;
+        }
 
         public void TickFrame(float deltaTime)
         {
             for (int i = 0; i < registry.Count; i++)
             {
-                var entity = registry[i];
-                if (entity.IsLocal) entity.Input.ApplyContext();
+                PlayerEntity entity = registry[i];
+
+                if (entity.IsLocal)
+                    entity.Input.ApplyContext();
             }
         }
 
         public void SetContext(InputContext context)
         {
-            if (registry.TryGetLocal(out var local)) local.Input.RequestContext(context);
+            if (registry.TryGetLocal(out PlayerEntity local))
+                local.Input.RequestContext(context);
         }
 
         public PlayerInputFrame Consume(uint tick, uint epoch)
         {
-            if (!registry.TryGetLocal(out var local))
-                return new PlayerInputFrame(tick, epoch, 0, 0f, 0f, 0f, 0f,
-                    InputButtons.None, InputButtons.None, InputButtons.None);
+            if (!registry.TryGetLocal(out PlayerEntity local))
+                return CreateNeutralFrame(tick, epoch);
+
             local.Input.ApplyContext();
             return local.Input.Buffer.Consume(tick, epoch);
         }
+
+        private static PlayerInputFrame CreateNeutralFrame(uint tick, uint epoch) => new PlayerInputFrame(
+            tick,
+            epoch,
+            0,
+            0f,
+            0f,
+            0f,
+            0f,
+            InputButtons.None,
+            InputButtons.None,
+            InputButtons.None);
     }
 }

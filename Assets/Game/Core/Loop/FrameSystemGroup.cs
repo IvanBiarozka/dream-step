@@ -8,18 +8,31 @@ namespace DreamDuelArena.Loop
     {
         private readonly AppLoop loop;
         private readonly List<IDisposable> registrations = new List<IDisposable>();
-        private bool disposed;
-        public FrameSystemGroup(AppLoop loop) { this.loop = loop; }
+        private bool isDisposed;
+
+        public FrameSystemGroup(AppLoop loop)
+        {
+            this.loop = loop;
+        }
+
         public void Add(IFrameSystem system)
         {
-            if (disposed) throw new ObjectDisposedException(nameof(FrameSystemGroup));
+            if (isDisposed)
+                throw new ObjectDisposedException(nameof(FrameSystemGroup));
+
             registrations.Add(loop.Register(system));
         }
+
         public void Dispose()
         {
-            if (disposed) return;
-            disposed = true;
-            foreach (var item in registrations) item.Dispose();
+            if (isDisposed)
+                return;
+
+            isDisposed = true;
+
+            foreach (IDisposable item in registrations)
+                item.Dispose();
+
             registrations.Clear();
         }
     }
