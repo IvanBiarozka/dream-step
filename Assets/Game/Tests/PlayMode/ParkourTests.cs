@@ -155,6 +155,25 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void WallRunKeepsTheEntryHeightAndSpeed()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 6f, settings.GroundSpeed);
+
+            Run(2, 0f, 1f);
+            float height = state.Position.y;
+            float speed = HorizontalSpeed();
+
+            Run(240, 0f, 1f);
+
+            Assert.That(state.IsWallRunning, Is.True);
+            Assert.That(state.Position.y, Is.EqualTo(height).Within(0.01f), "no climbing and no sinking");
+            Assert.That(HorizontalSpeed(), Is.EqualTo(speed).Within(0.05f));
+            Assert.That(state.Position.z, Is.GreaterThan(25f));
+        }
+
+        [Test]
         public void WallRunEndsWhereTheWallEnds()
         {
             Wall(-2f, 10f);

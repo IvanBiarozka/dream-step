@@ -46,9 +46,6 @@ namespace DreamDuelArena.Gameplay.Player
         public float WallMaxNormalY = 0.3f;
         public float WallRunMinSpeed = 5f;
         public float WallRunExitSpeed = 3f;
-        public float WallRunMaxSpeed = 10f;
-        public float WallRunGravityScale = 0.1f;
-        public float WallRunMaxFallSpeed = -2f;
         public float WallStickSpeed = 1f;
         public float WallAlongDotMax = 0.5f;
         public float WallJumpAwaySpeed = 6f;

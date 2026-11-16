@@ -3,9 +3,9 @@ using UnityEngine;
 namespace DreamDuelArena.Gameplay.Player
 {
     /// <summary>
-    /// Wall run and wall bounce. Entry is automatic for an airborne player moving forward along a wall; the run
-    /// has no time limit and ends at the end of the wall, on landing, without forward input or by a bounce.
-    /// After a bounce the same wall cannot be entered again until the player has left it.
+    /// Wall run and wall bounce. Entry is automatic for an airborne player moving forward along a wall. The run
+    /// keeps the entry height and speed with no time limit, and ends at the end of the wall, on landing, without
+    /// forward input or by a bounce. After a bounce the wall stays locked until the player has left it.
     /// </summary>
     public sealed class WallRunSystem
     {
@@ -72,8 +72,8 @@ namespace DreamDuelArena.Gameplay.Player
             state.IsWallRunning = false;
         }
 
-        /// <summary>Runs along the wall at a steady speed with reduced gravity and a light push into it.</summary>
-        public Vector3 RunVelocity(in PlayerMoveState state, Vector3 velocity, float dt)
+        /// <summary>Runs along the wall at the entry height and a steady speed, with a light push into it.</summary>
+        public Vector3 RunVelocity(in PlayerMoveState state, Vector3 velocity)
         {
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 tangent = Vector3.Cross(Vector3.up, state.WallNormal).normalized;
@@ -81,11 +81,10 @@ namespace DreamDuelArena.Gameplay.Player
             if (Vector3.Dot(tangent, horizontal) < 0f)
                 tangent = -tangent;
 
-            float speed = Mathf.Clamp(horizontal.magnitude, settings.WallRunMinSpeed, settings.WallRunMaxSpeed);
-            float fall = velocity.y + settings.Gravity * settings.WallRunGravityScale * dt;
-            float vertical = Mathf.Max(fall, settings.WallRunMaxFallSpeed);
+            float speed = Mathf.Max(Vector3.Dot(horizontal, tangent), settings.WallRunMinSpeed);
 
-            return tangent * speed - state.WallNormal * settings.WallStickSpeed + Vector3.up * vertical;
+            // No vertical velocity: the player keeps the height at which it caught the wall.
+            return tangent * speed - state.WallNormal * settings.WallStickSpeed;
         }
 
         /// <summary>Pushes off the wall, keeps the speed along it and locks re-entry until separation.</summary>

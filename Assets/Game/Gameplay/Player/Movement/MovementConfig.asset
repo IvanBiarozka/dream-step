@@ -43,9 +43,6 @@ MonoBehaviour:
     WallMaxNormalY: 0.3
     WallRunMinSpeed: 5
     WallRunExitSpeed: 3
-    WallRunMaxSpeed: 10
-    WallRunGravityScale: 0.1
-    WallRunMaxFallSpeed: -2
     WallStickSpeed: 1
     WallAlongDotMax: 0.5
     WallJumpAwaySpeed: 6

@@ -184,7 +184,7 @@ namespace DreamDuelArena.Gameplay.Player
             float dt)
         {
             if (state.IsWallRunning)
-                return wallRun.RunVelocity(state, velocity, dt);
+                return wallRun.RunVelocity(state, velocity);
 
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 target = wish * settings.GroundSpeed;
