@@ -318,6 +318,22 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void ViewPitchIsLimitedDuringAWallRun()
+        {
+            Wall(-2f, 62f);
+            Place(BesideWall);
+            state.Velocity = new Vector3(0f, 0f, settings.GroundSpeed);
+            Run(2, 0f, 1f);
+            Assert.That(state.IsWallRunning, Is.True);
+
+            Run(10, 0f, 1f, lookY: 20f);
+            Assert.That(state.Pitch, Is.EqualTo(settings.WallRunLookPitchDegrees).Within(0.01f));
+
+            Run(10, 0f, 1f, lookY: -20f);
+            Assert.That(state.Pitch, Is.EqualTo(-settings.WallRunLookPitchDegrees).Within(0.01f));
+        }
+
+        [Test]
         public void ViewIsFreeOutsideAWallRun()
         {
             Run(5, 0f, 0f, lookX: 100f);

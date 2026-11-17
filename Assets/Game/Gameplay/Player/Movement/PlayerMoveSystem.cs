@@ -36,7 +36,9 @@ namespace DreamDuelArena.Gameplay.Player
             state.Yaw += state.IsWallRunning
                 ? wallRun.ConstrainYawDelta(state, input.LookDeltaX, dt)
                 : input.LookDeltaX;
-            state.Pitch = Mathf.Clamp(state.Pitch + input.LookDeltaY, -MaxPitch, MaxPitch);
+            state.Pitch = state.IsWallRunning
+                ? wallRun.ConstrainPitch(state.Pitch, input.LookDeltaY, dt)
+                : Mathf.Clamp(state.Pitch + input.LookDeltaY, -MaxPitch, MaxPitch);
 
             dash.TickCooldown(ref state);
             slide.TickCooldown(ref state);

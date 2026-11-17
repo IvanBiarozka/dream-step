@@ -145,6 +145,22 @@ namespace DreamDuelArena.Gameplay.Player
         }
 
         /// <summary>
+        /// New pitch during a wall run: up and down are limited to WallRunLookPitchDegrees. A pitch that starts
+        /// outside that range is brought back at the same gradual rate as the yaw.
+        /// </summary>
+        public float ConstrainPitch(float pitch, float lookDelta, float dt)
+        {
+            float limit = settings.WallRunLookPitchDegrees;
+
+            if (Mathf.Abs(pitch) <= limit)
+                return Mathf.Clamp(pitch + lookDelta, -limit, limit);
+
+            float correction = settings.WallRunLookCorrectionDegreesPerSecond * dt;
+
+            return Mathf.MoveTowards(pitch, Mathf.Clamp(pitch, -limit, limit), correction);
+        }
+
+        /// <summary>
         /// Pushes off the wall, adds a little speed along it (up to a cap) and locks re-entry until separation.
         /// </summary>
         public void Bounce(ref PlayerMoveState state, in WallContact contact, ref Vector3 velocity)
