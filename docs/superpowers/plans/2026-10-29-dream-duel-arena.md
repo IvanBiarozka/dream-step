@@ -154,12 +154,14 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T06 🔴 P0 — Матрица допустимости действий
 
-**Files:** Gameplay/Player/PlayerActionComponent.cs; Gameplay/Player/PlayerActionSystem.cs; Gameplay/Player/PlayerActionState.cs; Tests/EditMode/ActionRulesTests.cs.
+**Files:** Gameplay/Player/Actions/ (ActionKind, AttackPhase, PlayerActionState, ActionRules, PlayerActionSystem, PlayerActionComponent); Tests/EditMode/ActionRulesTests.cs; Tests/PlayMode/ActionTests.cs.
 **Depends:** T05. **Interfaces:** CanStart(ActionKind action, in PlayerMoveState move, in PlayerActionState actionState) → bool; фазы/actions в PlayerSnapshot.
 
-- [ ] Табличные тесты: Block на стене/dash запрещён, Block прерывает slide/замедляет ground move; Attack/Throw разрешены в воздухе/slide/wall, запрещены в dash.
-- [ ] Реализовать состояния windup/active/recovery и запрет отмены начатого меча блоком/dash.
-- [ ] **Готово:** клиентский preview и сервер вызывают одну таблицу правил; все комбинации GDD покрыты.
+- [x] Табличные тесты: Block на стене/dash запрещён, Block прерывает slide/замедляет ground move; Attack/Throw разрешены в воздухе/slide/wall, запрещены в dash.
+- [x] Реализовать состояния windup/active/recovery и запрет отмены начатого меча блоком/dash.
+- [x] **Готово:** клиентский preview и сервер вызывают одну таблицу правил; все комбинации GDD покрыты.
+
+Реализовано 2026-11-17: EditMode 57/57 (32 строки таблицы `ActionRules`), PlayMode 80/80 (15 тестов `ActionTests`). Таблица `ActionRules.CanStart` — единственное место правил; движок спрашивает её для рывка, подката и бега по стене, `PlayerActionSystem` — для удара и блока. Решения: порядок тика — действия, затем мотор; удар: замах 6, активная фаза 6, восстановление 18 тиков, интервал между началами 30 (0,5 с), в течение всех фаз блок и рывок запрещены; блок держится, пока нажата кнопка, начинается только вне рывка, бега по стене и удара; на земле замедляет бег в 2 раза (`BlockSpeedFactor`), в воздухе скорость сохраняется; блок прерывает подкат, игрок остаётся пригнувшимся, пока над головой нет места; бросок сюрикена ограничен только рывком и блоком (бросок во время удара разрешён, GDD это не запрещает); бег по стене нельзя начать при поднятом блоке. Сам удар (попадание в активной фазе) — T08, запас и снаряды сюрикена — T09. `PlayerSnapshot` получил `Actions`, `PlayerEntity.Capture/Restore` собирают игрока целиком.
 
 ### T07 🔴 P0 — Dedicated server и prediction/reconciliation
 

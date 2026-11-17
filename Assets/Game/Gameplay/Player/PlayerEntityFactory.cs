@@ -65,9 +65,10 @@ namespace DreamDuelArena.Gameplay.Player
                 throw new InvalidOperationException("Player prefab needs PlayerInputComponent.");
 
             PlayerMoveComponent move = instance.GetComponent<PlayerMoveComponent>();
+            PlayerActionComponent action = instance.GetComponent<PlayerActionComponent>();
 
             // Register first: a rejected duplicate must not leave bindings behind.
-            IDisposable registration = registry.Register(new PlayerEntity(id, isLocal, input, move));
+            IDisposable registration = registry.Register(new PlayerEntity(id, isLocal, input, move, action));
             SpawnedPlayer player = new SpawnedPlayer(this, instance, id, registration);
 
             try

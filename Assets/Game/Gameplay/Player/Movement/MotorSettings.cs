@@ -59,6 +59,13 @@ namespace DreamDuelArena.Gameplay.Player
         public float WallRunLookPitchDegrees = 30f;
         public float WallRunLookCorrectionDegreesPerSecond = 720f;
 
+        [Header("Actions")]
+        public ushort AttackWindupTicks = 6;
+        public ushort AttackActiveTicks = 6;
+        public ushort AttackRecoveryTicks = 18;
+        public ushort AttackIntervalTicks = 30; // 0.5 s between the starts of two swings
+        public float BlockSpeedFactor = 0.5f;
+
         [Header("Presentation")]
         public float WallRunTiltDegrees = 30f;
         public float TiltDegreesPerSecond = 240f;

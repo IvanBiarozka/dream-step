@@ -67,6 +67,7 @@ namespace DreamDuelArena.Bootstrap
                 factory.Spawn(playerPrefab, new EntityId(LocalPlayerId), true, controls);
             PlayerMoveComponent move = player.GameObject.GetComponent<PlayerMoveComponent>();
             move.Initialize(spawnPoint.position, spawnPoint.eulerAngles.y);
+            player.GameObject.GetComponent<PlayerActionComponent>().Initialize(move.Settings);
         }
     }
 }

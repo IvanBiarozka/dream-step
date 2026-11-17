@@ -62,6 +62,8 @@ namespace DreamDuelArena.Editor
             moveFields.FindProperty("config").objectReferenceValue = LoadOrCreateConfig();
 
 
+            root.AddComponent<PlayerActionComponent>();
+
             PlayerInputComponent input = root.AddComponent<PlayerInputComponent>();
             SerializedObject serialized = new SerializedObject(input);
             serialized.FindProperty("controls").objectReferenceValue = controls;

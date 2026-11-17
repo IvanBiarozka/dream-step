@@ -72,7 +72,15 @@ namespace DreamDuelArena.Gameplay.Player
                 frame.Pressed,
                 frame.Released);
 
-            local.Move.Step(scaled, new TickContext(Tick, Epoch, TickDelta));
+            PlayerActionState actions = default;
+
+            if (local.Action != null)
+            {
+                local.Action.Step(scaled, local.Move.State);
+                actions = local.Action.State;
+            }
+
+            local.Move.Step(scaled, new TickContext(Tick, Epoch, TickDelta), actions);
         }
     }
 }

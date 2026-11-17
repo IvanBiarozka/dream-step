@@ -33,16 +33,19 @@ namespace DreamDuelArena.Gameplay.Player
             ApplyTransform();
         }
 
-        public void Step(in PlayerInputFrame input, in TickContext tick)
+        public void Step(in PlayerInputFrame input, in TickContext tick) => Step(input, tick, default);
+
+        public void Step(in PlayerInputFrame input, in TickContext tick, in PlayerActionState actions)
         {
             renderFrom = state.Position;
-            system.Step(ref state, input, tick);
+            system.Step(ref state, input, tick, actions);
             ApplyTransform();
         }
 
         /// <summary>Position between the previous and current tick for rendering; never feeds the simulation.</summary>
         public Vector3 RenderPosition(float alpha) => Vector3.Lerp(renderFrom, state.Position, Mathf.Clamp01(alpha));
 
+        /// <summary>The motor part only; use PlayerEntity.Capture for the whole player.</summary>
         public PlayerSnapshot Capture() => new PlayerSnapshot(state);
 
         public void Restore(in PlayerSnapshot snapshot)

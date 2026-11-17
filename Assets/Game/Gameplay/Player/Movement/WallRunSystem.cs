@@ -46,6 +46,7 @@ namespace DreamDuelArena.Gameplay.Player
             ref PlayerMoveState state,
             in WallContact contact,
             in PlayerInputFrame input,
+            bool isAllowed,
             bool onGround,
             Vector3 velocity)
         {
@@ -68,7 +69,7 @@ namespace DreamDuelArena.Gameplay.Player
                 return;
             }
 
-            if (state.IsWallLockout || !contact.IsLateral || !CanEnter(contact, input, velocity))
+            if (!isAllowed || state.IsWallLockout || !contact.IsLateral || !CanEnter(contact, input, velocity))
                 return;
 
             state.IsWallRunning = true;

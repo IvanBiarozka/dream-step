@@ -21,6 +21,8 @@ namespace DreamDuelArena.Tests
         protected MotorSettings settings;
         protected PlayerMoveSystem system;
         protected PlayerMoveState state;
+        protected PlayerActionSystem actionSystem;
+        protected PlayerActionState actions;
         protected uint tick;
 
         [SetUp]
@@ -55,6 +57,8 @@ namespace DreamDuelArena.Tests
         {
             PhysicsScene scene = SceneManager.GetActiveScene().GetPhysicsScene();
             system = new PlayerMoveSystem(settings, scene);
+            actionSystem = new PlayerActionSystem(settings);
+            actions = default;
             state = new PlayerMoveState { Position = position };
             tick = 0;
         }
@@ -66,7 +70,8 @@ namespace DreamDuelArena.Tests
             InputButtons pressedFirst = InputButtons.None,
             float dt = Dt,
             float lookX = 0f,
-            float lookY = 0f)
+            float lookY = 0f,
+            InputButtons held = InputButtons.None)
         {
             for (int i = 0; i < ticks; i++)
             {
@@ -79,11 +84,12 @@ namespace DreamDuelArena.Tests
                     moveY,
                     lookX,
                     lookY,
-                    InputButtons.None,
+                    held,
                     pressed,
                     InputButtons.None);
 
-                system.Step(ref state, frame, new TickContext(tick, 1, dt));
+                actionSystem.Step(ref actions, state, frame);
+                system.Step(ref state, frame, new TickContext(tick, 1, dt), actions);
             }
         }
     }

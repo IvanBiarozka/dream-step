@@ -1,0 +1,33 @@
+namespace DreamDuelArena.Gameplay.Player
+{
+    /// <summary>
+    /// The single table of which action may start in which state. The client preview, the server and the
+    /// motor all ask it, so they cannot disagree. It only answers "may it start"; timers, charges and speed
+    /// requirements of an action stay with the system that owns the action.
+    /// </summary>
+    public static class ActionRules
+    {
+        public static bool CanStart(ActionKind action, in PlayerMoveState move, in PlayerActionState actions)
+        {
+            bool isDashing = move.DashTicksLeft > 0;
+            bool isSwinging = actions.AttackPhase != AttackPhase.None;
+
+            switch (action)
+            {
+                case ActionKind.Attack:
+                    return !isDashing && !actions.IsBlocking && !isSwinging && actions.AttackCooldownTicks == 0;
+                case ActionKind.Throw:
+                    return !isDashing && !actions.IsBlocking;
+                case ActionKind.Block:
+                    return !isDashing && !move.IsWallRunning && !isSwinging;
+                case ActionKind.Dash:
+                    return !move.IsWallRunning && !actions.IsBlocking && !isSwinging;
+                case ActionKind.Slide:
+                case ActionKind.WallRun:
+                    return !actions.IsBlocking;
+                default:
+                    return false;
+            }
+        }
+    }
+}

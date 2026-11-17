@@ -29,7 +29,14 @@ namespace DreamDuelArena.Gameplay.Player
             wallRun = new WallRunSystem(settings, motor);
         }
 
-        public void Step(ref PlayerMoveState state, in PlayerInputFrame input, in TickContext tick)
+        public void Step(ref PlayerMoveState state, in PlayerInputFrame input, in TickContext tick) =>
+            Step(ref state, input, tick, default);
+
+        public void Step(
+            ref PlayerMoveState state,
+            in PlayerInputFrame input,
+            in TickContext tick,
+            in PlayerActionState actions)
         {
             float dt = tick.DeltaTime;
 
@@ -47,7 +54,9 @@ namespace DreamDuelArena.Gameplay.Player
             Vector3 wish = ComputeWish(state.Yaw, input);
 
             // A dash cannot start on a wall: the wall run has to end first.
-            if (!state.IsWallRunning && dash.TryStart(ref state, input, wish))
+            bool canDash = ActionRules.CanStart(ActionKind.Dash, state, actions);
+
+            if (canDash && dash.TryStart(ref state, input, wish))
             {
                 slide.Cancel(ref state);
                 wallRun.Cancel(ref state);
@@ -56,7 +65,7 @@ namespace DreamDuelArena.Gameplay.Player
             if (state.DashTicksLeft > 0)
                 StepDash(ref state, dt);
             else
-                StepLocomotion(ref state, input, wish, dt);
+                StepLocomotion(ref state, input, actions, wish, dt);
         }
 
         private float CurrentHeight(in PlayerMoveState state) => state.IsLow ? settings.SlideHeight : settings.Height;
@@ -76,20 +85,32 @@ namespace DreamDuelArena.Gameplay.Player
             Finish(ref state, position, velocity, false, false);
         }
 
-        private void StepLocomotion(ref PlayerMoveState state, in PlayerInputFrame input, Vector3 wish, float dt)
+        private void StepLocomotion(
+            ref PlayerMoveState state,
+            in PlayerInputFrame input,
+            in PlayerActionState actions,
+            Vector3 wish,
+            float dt)
         {
             bool onGround = motor.ProbeGround(state.Position, GroundProbe, out RaycastHit ground);
             Vector3 velocity = state.Velocity;
 
-            slide.Evaluate(ref state, input, onGround, velocity);
+            // A block interrupts a slide; the player stays low until it can stand, which is a slow move.
+            bool canSlide = ActionRules.CanStart(ActionKind.Slide, state, actions);
+
+            if (!canSlide)
+                slide.Cancel(ref state);
+
+            slide.Evaluate(ref state, input, canSlide, onGround, velocity);
             motor.CapsuleHeight = CurrentHeight(state);
 
             WallContact contact = onGround ? WallContact.None : wallRun.Probe(state);
-            wallRun.Evaluate(ref state, contact, input, onGround, velocity);
+            bool canWallRun = ActionRules.CanStart(ActionKind.WallRun, state, actions);
+            wallRun.Evaluate(ref state, contact, input, canWallRun, onGround, velocity);
 
             bool jumped = HandleJump(ref state, input, onGround, contact, ref velocity);
             Vector3 groundNormal = onGround ? ground.normal : Vector3.up;
-            velocity = ComputeVelocity(state, velocity, wish, groundNormal, onGround, jumped, dt);
+            velocity = ComputeVelocity(state, actions, velocity, wish, groundNormal, onGround, jumped, dt);
 
             // A grounded tick that did not jump may climb steps and snap down to ramps.
             bool canStep = onGround && !jumped;
@@ -199,6 +220,7 @@ namespace DreamDuelArena.Gameplay.Player
 
         private Vector3 ComputeVelocity(
             in PlayerMoveState state,
+            in PlayerActionState actions,
             Vector3 velocity,
             Vector3 wish,
             Vector3 groundNormal,
@@ -211,6 +233,10 @@ namespace DreamDuelArena.Gameplay.Player
 
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             Vector3 target = wish * settings.GroundSpeed;
+
+            // Raising a block on the ground slows the run; in the air momentum is kept.
+            if (onGround && actions.IsBlocking)
+                target *= settings.BlockSpeedFactor;
             float acceleration = onGround ? settings.GroundAcceleration : settings.AirAcceleration;
 
             if (onGround && state.SlideTicksLeft > 0)

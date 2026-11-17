@@ -24,11 +24,16 @@ namespace DreamDuelArena.Gameplay.Player
         }
 
         /// <summary>Starts, advances or ends the slide, then stands up when there is room.</summary>
-        public void Evaluate(ref PlayerMoveState state, in PlayerInputFrame input, bool onGround, Vector3 velocity)
+        public void Evaluate(
+            ref PlayerMoveState state,
+            in PlayerInputFrame input,
+            bool isAllowed,
+            bool onGround,
+            Vector3 velocity)
         {
             if (state.SlideTicksLeft > 0)
                 Advance(ref state, input, onGround);
-            else if (CanStart(state, input, onGround, velocity))
+            else if (isAllowed && CanStart(state, input, onGround, velocity))
                 Start(ref state);
 
             if (state.IsLow && state.SlideTicksLeft == 0 && motor.CanStandUp(state.Position))
