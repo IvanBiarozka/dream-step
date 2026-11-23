@@ -16,6 +16,7 @@ namespace DreamDuelArena.Tests
         private const string PlaygroundPath = "Assets/Game/Scenes/Playground.unity";
         private const int BootFrameLimit = 120;
         private const int SettleFrames = 60;
+        private const float SettleSeconds = 3f;
 
         [UnityTest]
         public IEnumerator PlaygroundSceneStartsALocalSessionOverBootstrap()
@@ -41,6 +42,13 @@ namespace DreamDuelArena.Tests
 
             PlayerMoveComponent move = Object.FindAnyObjectByType<PlayerMoveComponent>();
             Assert.That(move, Is.Not.Null, "launcher must spawn the Player prefab");
+
+            // Ticks follow real time, so a headless run with very short frames needs real time, not frames.
+            float deadline = Time.realtimeSinceStartup + SettleSeconds;
+
+            while (!move.State.Grounded && Time.realtimeSinceStartup < deadline)
+                yield return null;
+
             Assert.That(move.State.Grounded, Is.True);
 
             Camera camera = Camera.main;

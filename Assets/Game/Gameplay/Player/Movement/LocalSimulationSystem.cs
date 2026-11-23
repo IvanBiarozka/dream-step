@@ -13,9 +13,6 @@ namespace DreamDuelArena.Gameplay.Player
 
         private const int MaxStepsPerFrame = 5;
 
-        // Mouse counts to degrees until the settings task (T16) provides a user-set sensitivity.
-        private const float LookDegreesPerCount = 0.1f;
-
         private readonly PlayerRegistry registry;
         private readonly InputCollectSystem input;
         private float accumulator;
@@ -59,28 +56,9 @@ namespace DreamDuelArena.Gameplay.Player
             if (!registry.TryGetLocal(out PlayerEntity local) || local.Move == null)
                 return;
 
-            PlayerInputFrame frame = input.Consume(Tick, Epoch);
-            PlayerInputFrame scaled = new PlayerInputFrame(
-                frame.Tick,
-                frame.Epoch,
-                frame.Sequence,
-                frame.MoveX,
-                frame.MoveY,
-                frame.LookDeltaX * LookDegreesPerCount,
-                frame.LookDeltaY * LookDegreesPerCount,
-                frame.Held,
-                frame.Pressed,
-                frame.Released);
+            PlayerInputFrame frame = MatchTickPipeline.ScaleLook(input.Consume(Tick, Epoch));
 
-            PlayerActionState actions = default;
-
-            if (local.Action != null)
-            {
-                local.Action.Step(scaled, local.Move.State);
-                actions = local.Action.State;
-            }
-
-            local.Move.Step(scaled, new TickContext(Tick, Epoch, TickDelta), actions);
+            MatchTickPipeline.StepPlayer(local.Move, local.Action, frame, new TickContext(Tick, Epoch, TickDelta));
         }
     }
 }
