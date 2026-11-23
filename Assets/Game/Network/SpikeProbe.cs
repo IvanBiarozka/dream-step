@@ -140,12 +140,16 @@ namespace DreamDuelArena.Network
 
         private void AppendAdapters(StringBuilder report)
         {
-            foreach (SpikePlayerAdapter adapter in FindObjectsByType<SpikePlayerAdapter>())
+            foreach (PlayerNetworkAdapter adapter in FindObjectsByType<PlayerNetworkAdapter>())
             {
                 report.AppendLine(
                     $"adapter owner={adapter.OwnerId} isOwner={adapter.IsOwner} server={adapter.IsServerStarted} " +
                     $"replicates={adapter.ReplicateCalls} ticked={adapter.TickedReplicates} " +
-                    $"reconcileCalls={adapter.ReconcileCalls} pos={adapter.Current.Position}");
+                    $"reconcileCalls={adapter.ReconcileCalls} pos={adapter.Move.State.Position}");
+
+                report.AppendLine(
+                    $"coverage wallRun={adapter.WallRunTicks} dash={adapter.DashTicks} slide={adapter.SlideTicks} " +
+                    $"block={adapter.BlockTicks} swing={adapter.SwingTicks}");
 
                 if (adapter.IsOwner && !adapter.IsServerStarted)
                     adapter.Metrics.Describe(report);

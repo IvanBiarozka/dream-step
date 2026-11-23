@@ -1,0 +1,103 @@
+using DreamDuelArena.Gameplay.Player;
+using UnityEngine;
+
+namespace DreamDuelArena.Network
+{
+    /// <summary>
+    /// Scripted input for unattended prediction runs. Even owner ids strafe in a circle (every button
+    /// in turn); odd owner ids hug the wall, run along it and bounce off, which exercises wall run and bounce.
+    /// </summary>
+    public static class PlayerBotInput
+    {
+        private const float CirclePhasePerTick = 0.02f;
+        private const float CircleLookCounts = 5f;
+        private const uint JumpPeriodTicks = 120;
+        private const uint JumpOffsetTicks = 30;
+        private const uint DashPeriodTicks = 200;
+        private const uint DashOffsetTicks = 100;
+        private const uint SlidePeriodTicks = 170;
+        private const uint SlideOffsetTicks = 60;
+        private const uint AttackPeriodTicks = 90;
+        private const uint AttackOffsetTicks = 10;
+        private const uint BlockPeriodTicks = 300;
+        private const uint BlockHeldTicks = 40;
+        private const uint BlockOffsetTicks = 200;
+        private const uint WallEnterJumpTick = 20; // jump onto the wall, then run along it
+        private const uint WallBounceTick = 150; // jump during the run: a wall bounce
+        private const float WallPressure = 0.3f;
+        private const uint WallLegTicks = 200;
+        private const float TurnAroundLookCounts = 1800f; // 180 degrees at the look scale
+
+        /// <summary>After Stop the bots send empty input, so a run can check that the state settles.</summary>
+        public static bool IsStopped { get; private set; }
+
+        public static void Stop() => IsStopped = true;
+
+        public static PlayerInputFrame Build(uint tick, int ownerId)
+        {
+            if (IsStopped)
+                return new PlayerInputFrame(tick, 1, tick, 0f, 0f, 0f, 0f, 0, 0, 0);
+
+            return ownerId % 2 == 0 ? Circle(tick) : WallHop(tick);
+        }
+
+        private static PlayerInputFrame Circle(uint tick)
+        {
+            float phase = tick * CirclePhasePerTick;
+            InputButtons pressed = InputButtons.None;
+            InputButtons held = InputButtons.None;
+
+            if (tick % JumpPeriodTicks == JumpOffsetTicks)
+                pressed |= InputButtons.Jump;
+
+            if (tick % DashPeriodTicks == DashOffsetTicks)
+                pressed |= InputButtons.Dash;
+
+            if (tick % SlidePeriodTicks == SlideOffsetTicks)
+                pressed |= InputButtons.Slide;
+
+            if (tick % AttackPeriodTicks == AttackOffsetTicks)
+                pressed |= InputButtons.Attack;
+
+            if ((tick + BlockPeriodTicks - BlockOffsetTicks) % BlockPeriodTicks < BlockHeldTicks)
+                held |= InputButtons.Block;
+
+            return new PlayerInputFrame(
+                tick,
+                1,
+                tick,
+                Mathf.Sin(phase),
+                Mathf.Cos(phase),
+                CircleLookCounts,
+                0f,
+                held,
+                pressed,
+                InputButtons.None);
+        }
+
+        // Runs one leg along the wall with one bounce, turns around and runs back, so the bot never leaves the arena.
+        private static PlayerInputFrame WallHop(uint tick)
+        {
+            uint leg = tick / WallLegTicks;
+            bool isTurning = tick % WallLegTicks == 0 && leg > 0;
+            uint legTick = tick % WallLegTicks;
+            bool isJumping = legTick == WallEnterJumpTick || legTick == WallBounceTick;
+            InputButtons pressed = isJumping ? InputButtons.Jump : InputButtons.None;
+
+            // The wall is on the right going one way and on the left coming back.
+            float pressure = leg % 2 == 0 ? WallPressure : -WallPressure;
+
+            return new PlayerInputFrame(
+                tick,
+                1,
+                tick,
+                pressure,
+                1f,
+                isTurning ? TurnAroundLookCounts : 0f,
+                0f,
+                InputButtons.None,
+                pressed,
+                InputButtons.None);
+        }
+    }
+}

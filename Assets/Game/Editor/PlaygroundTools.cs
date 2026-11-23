@@ -14,7 +14,7 @@ namespace DreamDuelArena.Editor
     {
         public const string ScenePath = "Assets/Game/Scenes/Playground.unity";
 
-        private const string PrefabPath = "Assets/Game/Gameplay/Player/Player.prefab";
+        public const string PrefabPath = "Assets/Game/Gameplay/Player/Player.prefab";
         private const string MaterialFolder = "Assets/Game/Scenes/Playground";
         private const string SkyMaterialPath = MaterialFolder + "/PlaygroundSky.mat";
         private const string ConfigPath = "Assets/Game/Gameplay/Player/Movement/MovementConfig.asset";
@@ -125,7 +125,7 @@ namespace DreamDuelArena.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 
-        private static void CreateObstacles()
+        public static void CreateObstacles()
         {
             Block("Floor", new Vector3(0f, -0.5f, 0f), new Vector3(60f, 1f, 60f), 0f, new Color(0.36f, 0.42f, 0.34f));
             Block("ThinWall", new Vector3(0f, 2f, 8f), new Vector3(8f, 4f, 0.05f), 0f, new Color(0.25f, 0.55f, 0.95f));
@@ -166,7 +166,7 @@ namespace DreamDuelArena.Editor
                 new Color(0.95f, 0.95f, 0.95f));
         }
 
-        private static void ApplyLighting()
+        public static void ApplyLighting()
         {
             Material sky = LoadOrCreate(SkyMaterialPath, "Skybox/Procedural");
             sky.SetFloat("_SunSize", SkySunSize);

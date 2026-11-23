@@ -1,11 +1,11 @@
 using System.IO;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Network;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
+using FishNet.Managing.Timing;
 using FishNet.Object;
 using UnityEditor;
 using UnityEditor.Build;
@@ -20,25 +20,28 @@ namespace DreamDuelArena.Editor
     /// </summary>
     public static class SpikeTools
     {
-        private const string PrefabPath = "Assets/Game/Network/SpikePlayer.prefab";
+        private const string PrefabPath = "Assets/Game/Network/NetworkPlayer.prefab";
         private const string ScenePath = "Assets/Game/Scenes/Spike.unity";
-        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
-        private const string BuildRoot = "Builds/Spike";
+                private const string BuildRoot = "Builds/Spike";
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
         private const int BytesPerMegabyte = 1048576;
+        private const ushort TickRate = 60;
+        private const float SpawnHeight = 0.03f;
+
+        // Next to the wall-run wall for odd owner ids (the wall bot) and in open floor for even ones.
+        private static readonly Vector3[] SpawnPositions =
+        {
+            new Vector3(0f, SpawnHeight, -4f),
+            new Vector3(15.37f, SpawnHeight, -6f),
+        };
 
         [MenuItem("Tools/Dream Duel Arena/Spike/Create Spike Scene")]
         public static void CreateSpikeScene()
         {
-            InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
+            GameObject prefab = CreatePlayerPrefab();
 
-            if (controls == null)
-            {
-                Debug.LogError("Spike: missing " + ControlsPath);
+            if (prefab == null)
                 return;
-            }
-
-            GameObject prefab = CreatePlayerPrefab(controls);
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateEnvironment();
@@ -67,11 +70,19 @@ namespace DreamDuelArena.Editor
             Build(BuildTarget.StandaloneOSX, StandaloneBuildSubtarget.Player, output);
         }
 
-        private static GameObject CreatePlayerPrefab(InputActionAsset controls)
+        /// <summary>The offline Player prefab plus the network components, saved as its own variant.</summary>
+        private static GameObject CreatePlayerPrefab()
         {
-            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            player.name = "SpikePlayer";
-            Object.DestroyImmediate(player.GetComponent<Collider>());
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(PlaygroundTools.PrefabPath);
+
+            if (source == null)
+            {
+                Debug.LogError("Spike: create the Player prefab first (Create Player Prefab and Playground).");
+                return null;
+            }
+
+            GameObject player = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            player.name = "NetworkPlayer";
 
             NetworkObject networkObject = player.AddComponent<NetworkObject>();
 
@@ -81,12 +92,7 @@ namespace DreamDuelArena.Editor
             predictionSettings.FindProperty("_enableStateForwarding").boolValue = true;
             predictionSettings.ApplyModifiedPropertiesWithoutUndo();
 
-            PlayerInputComponent input = player.AddComponent<PlayerInputComponent>();
-            SerializedObject serialized = new SerializedObject(input);
-            serialized.FindProperty("controls").objectReferenceValue = controls;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            player.AddComponent<SpikePlayerAdapter>();
+            player.AddComponent<PlayerNetworkAdapter>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(player, PrefabPath);
             Object.DestroyImmediate(player);
@@ -101,14 +107,25 @@ namespace DreamDuelArena.Editor
             {
                 tag = "MainCamera",
             };
-            cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 14f, -16f), Quaternion.Euler(40f, 0f, 0f));
+            cameraObject.transform.SetPositionAndRotation(new Vector3(8f, 26f, -22f), Quaternion.Euler(50f, 0f, 0f));
 
-            new GameObject("Light", typeof(Light)).GetComponent<Light>().type = LightType.Directional;
+            PlaygroundTools.ApplyLighting();
+            PlaygroundTools.CreateObstacles();
+        }
 
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.localScale = new Vector3(10f, 1f, 10f);
-            ground.transform.position = new Vector3(0f, -1f, 0f);
+        private static Transform[] CreateSpawnPoints(Transform parent)
+        {
+            Transform[] points = new Transform[SpawnPositions.Length];
+
+            for (int i = 0; i < points.Length; i++)
+            {
+                GameObject point = new GameObject("Spawn" + i);
+                point.transform.SetParent(parent, false);
+                point.transform.position = SpawnPositions[i];
+                points[i] = point.transform;
+            }
+
+            return points;
         }
 
         private static void CreateNetworkObjects(GameObject prefab)
@@ -121,11 +138,33 @@ namespace DreamDuelArena.Editor
             if (defaults != null)
                 manager.SpawnablePrefabs = defaults;
 
+            TimeManager time = network.GetComponent<TimeManager>();
+
+            if (time == null)
+                time = network.AddComponent<TimeManager>();
+
+            SerializedObject timeSettings = new SerializedObject(time);
+            timeSettings.FindProperty("_tickRate").intValue = TickRate;
+            timeSettings.ApplyModifiedPropertiesWithoutUndo();
+
             PlayerSpawner spawner = network.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(prefab.GetComponent<NetworkObject>());
+            spawner.Spawns = CreateSpawnPoints(network.transform);
 
             GameObject spikes = new GameObject("Spike", typeof(SpikeProbe), typeof(SpikeLauncher));
             Debug.Log("Spike: created " + spikes.name);
+        }
+
+        private static void LogBuildErrors(BuildReport report)
+        {
+            foreach (BuildStep step in report.steps)
+            {
+                foreach (BuildStepMessage message in step.messages)
+                {
+                    if (message.type == LogType.Error || message.type == LogType.Exception)
+                        Debug.Log("Spike build error in '" + step.name + "': " + message.content);
+                }
+            }
         }
 
         private static void Build(BuildTarget target, StandaloneBuildSubtarget subtarget, string output)
@@ -153,7 +192,9 @@ namespace DreamDuelArena.Editor
                 BuildSummary summary = report.summary;
                 Debug.Log(
                     $"Spike build {target}/{subtarget}: {summary.result}, " +
-                    $"{summary.totalSize / BytesPerMegabyte} MB, errors={summary.totalErrors}, {output}");
+                    $"{summary.totalSize / BytesPerMegabyte} MB, errors={summary.totalErrors}, {output}, " +
+                    $"output exists: {File.Exists(output) || Directory.Exists(output)}");
+                LogBuildErrors(report);
             }
             finally
             {

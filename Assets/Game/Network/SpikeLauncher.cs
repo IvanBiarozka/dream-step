@@ -20,6 +20,9 @@ namespace DreamDuelArena.Network
         private const string ClientRole = "client";
         private const string HostRole = "host";
         private const string HostAddress = "127.0.0.1";
+        private const float BotStopBeforeEndSeconds = 10f;
+        private const float ClientFinalLogBeforeEndSeconds = 2f;
+        private const float ServerFinalLogBeforeEndSeconds = 6f;
 
         private string role = Application.isEditor ? HostRole : ClientRole;
         private string address = HostAddress;
@@ -48,7 +51,42 @@ namespace DreamDuelArena.Network
             Debug.Log($"[Spike] role={role} address={address} latency={latencyMs}ms loss={loss} bot={BotRequested}");
 
             if (seconds > 0f)
-                Invoke(nameof(Quit), seconds);
+                ScheduleRun();
+        }
+
+        /// <summary>
+        /// Clients stop their bots a while before the end, then client and server log the settled positions
+        /// at nearly the same moment (the server starts a few seconds earlier than the clients).
+        /// </summary>
+        private void ScheduleRun()
+        {
+            if (role == ClientRole)
+            {
+                Invoke(nameof(StopBots), seconds - BotStopBeforeEndSeconds);
+                Invoke(nameof(LogFinalPositions), seconds - ClientFinalLogBeforeEndSeconds);
+            }
+            else
+            {
+                Invoke(nameof(LogFinalPositions), seconds - ServerFinalLogBeforeEndSeconds);
+            }
+
+            Invoke(nameof(Quit), seconds);
+        }
+
+        private void StopBots() => PlayerBotInput.Stop();
+
+        private void LogFinalPositions()
+        {
+            foreach (PlayerNetworkAdapter adapter in FindObjectsByType<PlayerNetworkAdapter>())
+            {
+                if (role != ClientRole || adapter.IsOwner)
+                {
+                    Vector3 position = adapter.Move.State.Position;
+                    Debug.Log(
+                        $"[Spike] final role={role} owner={adapter.OwnerId} " +
+                        $"pos={position.x:F3},{position.y:F3},{position.z:F3}");
+                }
+            }
         }
 
         private void ConfigureLatencySimulator(NetworkManager manager)
