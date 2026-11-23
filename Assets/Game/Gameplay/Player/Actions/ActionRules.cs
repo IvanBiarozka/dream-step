@@ -12,12 +12,15 @@ namespace DreamDuelArena.Gameplay.Player
             bool isDashing = move.DashTicksLeft > 0;
             bool isSwinging = actions.AttackPhase != AttackPhase.None;
 
+            // A throw waits until the swing has landed: Recovery is the first phase after the hit.
+            bool isStriking = actions.AttackPhase == AttackPhase.Windup || actions.AttackPhase == AttackPhase.Active;
+
             switch (action)
             {
                 case ActionKind.Attack:
                     return !isDashing && !actions.IsBlocking && !isSwinging && actions.AttackCooldownTicks == 0;
                 case ActionKind.Throw:
-                    return !isDashing && !actions.IsBlocking;
+                    return !isDashing && !actions.IsBlocking && !isStriking;
                 case ActionKind.Block:
                     return !isDashing && !move.IsWallRunning && !isSwinging;
                 case ActionKind.Dash:

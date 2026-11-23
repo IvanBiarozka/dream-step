@@ -15,6 +15,7 @@ namespace DreamDuelArena.Tests.EditMode
             Dash,
             Blocking,
             Swinging,
+            Recovering,
             SwingCooldown,
         }
 
@@ -30,7 +31,8 @@ namespace DreamDuelArena.Tests.EditMode
         [TestCase(Situation.Air, ActionKind.Throw, true)]
         [TestCase(Situation.Slide, ActionKind.Throw, true)]
         [TestCase(Situation.WallRun, ActionKind.Throw, true)]
-        [TestCase(Situation.Swinging, ActionKind.Throw, true)]
+        [TestCase(Situation.Swinging, ActionKind.Throw, false)]
+        [TestCase(Situation.Recovering, ActionKind.Throw, true)]
         [TestCase(Situation.Dash, ActionKind.Throw, false)]
         [TestCase(Situation.Blocking, ActionKind.Throw, false)]
         [TestCase(Situation.Ground, ActionKind.Block, true)]
@@ -84,6 +86,10 @@ namespace DreamDuelArena.Tests.EditMode
                 case Situation.Swinging:
                     actions.AttackPhase = AttackPhase.Active;
                     actions.AttackPhaseTicksLeft = 3;
+                    break;
+                case Situation.Recovering:
+                    actions.AttackPhase = AttackPhase.Recovery;
+                    actions.AttackPhaseTicksLeft = 10;
                     break;
                 case Situation.SwingCooldown:
                     actions.AttackCooldownTicks = 10;

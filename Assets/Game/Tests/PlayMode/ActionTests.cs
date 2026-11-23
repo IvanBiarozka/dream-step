@@ -142,6 +142,19 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void ThrowWaitsUntilTheSwingHasLanded()
+        {
+            Run(1, 0f, 0f, InputButtons.Attack);
+            Assert.That(ActionRules.CanStart(ActionKind.Throw, state, actions), Is.False, "windup");
+
+            Run(settings.AttackWindupTicks, 0f, 0f);
+            Assert.That(ActionRules.CanStart(ActionKind.Throw, state, actions), Is.False, "active");
+
+            Run(settings.AttackActiveTicks, 0f, 0f);
+            Assert.That(ActionRules.CanStart(ActionKind.Throw, state, actions), Is.True, "recovery");
+        }
+
+        [Test]
         public void AttackIsAllowedInTheAirOnASlideAndOnAWall()
         {
             Place(new Vector3(0f, 3f, 0f));
