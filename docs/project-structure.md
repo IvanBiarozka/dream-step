@@ -13,14 +13,15 @@ dream-duel-arena/
 │   │   ├── Bootstrap/               # AppLifetimeScope, AppEntryPoint, scopes, выбор client/server
 │   │   ├── Loop/                    # AppLoop, FrameSystemGroup, контракты фаз
 │   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile)
-│   ├── Gameplay/                    # Одна сборка, по папке на фичу; плоско, пока в фиче до ~15 файлов (Player уже разделён на Input и Movement)
+│   ├── Gameplay/                    # Одна сборка, по папке на фичу; плоско, пока в фиче до ~15 файлов (Player уже разделён на Input, Movement и Actions)
 │   │   ├── Player/                  # EntityId, TickContext, PlayerEntity/Registry/Factory, Player.prefab
-│   │   │   ├── Input/               # InputBuffer/Buttons/Context/Frame, PlayerInputComponent, InputCollectSystem, PlayerControls.inputactions
+│   │   │   ├── Input/               # InputBuffer/Buttons/Context/Frame, PlayerInputComponent, InputCollectSystem, InputSanitizer, PlayerControls.inputactions
+│   │   │   ├── Actions/             # ActionKind/Rules (таблица допустимости), AttackPhase, PlayerAction State/System/Component
 │   │   │   └── Movement/            # PlayerMove*/Snapshot, KinematicMotor, MotorSettings, MovementConfig.asset, Dash/Slide/WallRunSystem, LocalSimulationSystem, PlayerCameraSystem
 │   │   ├── Combat/                  # (создаётся в T08) меч, блок, сюрикены, урон
-│   │   ├── Match/                   # (T12) раунды, счёт, точка захвата
+│   │   ├── Match/                   # MatchTickPipeline (один тик игрока); (T12) раунды, счёт, точка захвата
 │   │   └── Pickups/                 # (T10) аптечки и сюрикены на карте
-│   ├── Network/                     # Fish-Net: NetworkTickBridge, replicate/reconcile, handshake
+│   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, handshake
 │   ├── Server/                      # Result collector/outbox, server lifecycle
 │   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend
 │   ├── Presentation/                # HUD/меню, камера, эффекты, аудио

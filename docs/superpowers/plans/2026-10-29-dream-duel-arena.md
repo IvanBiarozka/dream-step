@@ -125,7 +125,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 - [x] Минимальная сцена: сервер + два клиента (отдельные процессы), капсула движется по PlayerInputFrame через Fish-Net replicate/reconcile без NetworkTransform на том же root. Сделано 2026-11-09 на macOS (`Tools/run_spike.sh`); клиенты — боты, живой ввод по сети не проверен.
 - [x] Измерить фактический порядок ITickable.Tick, input callbacks и tick events TimeManager; зафиксировать лишний кадр задержки, если есть. Лишнего кадра на вводе нет, подробности в записи решения.
 - [x] Проверить восстановление ручного snapshot (позиция/скорость/таймеры) и сходимость в epsilon при RTT 100 мс, loss 1% (встроенный/внешний симулятор задержки). RTT 112–123 мс, loss 1%: 0 отклонений выше 0.01 м на 1486 reconcile.
-- [ ] Собрать Linux dedicated server (Mono или IL2CPP) и запустить его с `--server`; закрыть остаток T02. Не выполнено: в Unity не установлены модули Linux/Dedicated Server (ставятся через Unity Hub). Меню `Spike/Build Linux Dedicated Server` готово; роль сервера проверена как headless macOS player.
+- [ ] Собрать Linux dedicated server (Mono или IL2CPP) и запустить его с `--server`; закрыть остаток T02. Продолжение 2026-11-23: модули Linux (Mono) и Linux Dedicated Server установлены через Unity Hub CLI (`install-modules -m linux-mono`, `-m linux-server`, затем перезапуск редактора), сервер собирается (168 МБ, 0 ошибок, batchmode `-executeMethod DreamDuelArena.Editor.SpikeTools.BuildLinuxServer`), но запуск в Docker на Apple silicon падает уже при инициализации движка (эмуляция x86_64); запуск на нативном Linux x86_64 нужен в T07c. Меню `Spike/Build Linux Dedicated Server` готово; роль сервера проверена как headless macOS player.
 - [x] **Готово:** написана короткая запись решения: работает ли prediction Fish-Net Public с нашей моделью, или включается запасной вариант из раздела рисков. Только после этого начинать T04.
 
 ### T04 🔴 P0 — Capsule motor и snapshot
@@ -165,13 +165,13 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07 🔴 P0 — Dedicated server и prediction/reconciliation
 
-**Files:** Network/{NetworkTickBridge,PlayerNetworkAdapter,PlayerReplicateData,PlayerReconcileData}.cs; Core/Loop/MatchTickPipeline.cs; Server/ServerSession.cs; Tests/Network/PredictionTests.cs.
+**Files:** Network/{PlayerNetworkAdapter,PlayerReplicateData,PlayerReconcileData,PlayerBotInput}.cs; Gameplay/Match/MatchTickPipeline.cs; Gameplay/Player/Input/InputSanitizer.cs; Tools/check_prediction.py (вместо Tests/Network/PredictionTests.cs: нужны процессы). Server/ServerSession.cs перенесён в T07d (жизненный цикл сервера).
 **Depends:** T06. **Interfaces:** adapter переводит PlayerInputFrame/PlayerSnapshot в Fish-Net replicate/reconcile; MatchTickPipeline.Step(in TickContext tick) вызывает правила только через SDK lifecycle.
 
-- [ ] Тест-сценарий: два клиента и сервер, ввод с RTT 100 мс; после доставки команд и остановки ошибка укладывается в выбранный epsilon.
-- [ ] Настроить TimeManager/physics на 60 Гц, input validation/epoch/sequence, ограниченные histories и resync при их исчерпании.
-- [ ] Проверить фактический порядок frame-input/network ticks, движение обоих до combat, replay без повторного consume mouse/edges.
-- [ ] **Готово:** network Step не вызывается ещё раз из ITickable, slow render не меняет скорость, клиенты не назначают себе позицию/ресурсы.
+- [x] Тест-сценарий: два клиента и сервер, ввод с RTT 100 мс; после доставки команд и остановки ошибка укладывается в выбранный epsilon. `Tools/run_spike.sh 50 0.01 60` и `Tools/check_prediction.py`: RTT 73–75 мс, 60 Гц, реальные мотор и действия, препятствия и стена бега; 3000 reconcile на клиента, не больше 3 выше 0,01 м, максимум 0,17 м (потеря пакета), финальные позиции клиента и сервера после остановки ботов совпадают в 0,01 м; бег по стене, рывок, подкат, блок и удар прошли через сеть.
+- [ ] Настроить TimeManager/physics на 60 Гц, input validation/epoch/sequence, ограниченные histories и resync при их исчерпании. Сделано: 60 Гц (`_tickRate` в сцене, подтверждено отчётом), `InputSanitizer` на каждом replicate (NaN, диапазоны, неизвестные кнопки; 4 теста), история ошибок владельца 128 тиков. Не сделано: проверка epoch/sequence на сервере (epoch сейчас константа 1, sequence = тик Fish-Net) и собственный resync; пока полагаемся на встроенные истории Fish-Net.
+- [x] Проверить фактический порядок frame-input/network ticks, движение обоих до combat, replay без повторного consume mouse/edges. Порядок кадра на настоящем адаптере прежний (InputSystem.onAfterUpdate → TimeManager.OnUpdate → PreTick → Tick → PostTick), до 3 тиков в кадре при просадке; `InputBuffer.Consume` вызывается только из `BuildData` владельца на живом тике, replay берёт сохранённые replicate-данные.
+- [ ] **Готово (частично):** network Step не вызывается ещё раз из ITickable, slow render не меняет скорость, клиенты не назначают себе позицию/ресурсы. Выполнено: network Step вызывается только из событий TimeManager (в сетевом коде нет ITickable), позицию задаёт сервер (точки спавна), тик не зависит от кадра. Не проверено: живой ввод владельца по сети (клавиатура и мышь, боты обходят InputBuffer) и медленный рендер при полном клиенте.
 
 ### T07b 🔴 P0 — Сетевой оверлей и симуляция плохой сети
 

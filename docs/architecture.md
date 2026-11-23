@@ -55,7 +55,7 @@ VContainer поддерживает эти entry-point интерфейсы че
 4. Обновить визуальную интерполяцию, локальную камеру и HUD.
 5. Собрать ограниченную диагностику.
 
-**ITickable.Tick — кадровый callback, не фиксированный сетевой тик.** Fish-Net TimeManager остаётся источником network ticks, синхронизации часов и replay. Один NetworkTickBridge передаёт его события MatchTickPipeline; не запускаем тот же Step дополнительно из Tick/FixedUpdate. Номер тика не вычисляется из Time.deltaTime. Для network prediction время/порядок физики согласуются с TimeManager, а не со вторым автоматическим physics loop.
+**ITickable.Tick — кадровый callback, не фиксированный сетевой тик.** Fish-Net TimeManager остаётся источником network ticks, синхронизации часов и replay. Мостом служит `PlayerNetworkAdapter` (TickNetworkBehaviour, по одному на игрока): его события TimeManager.OnTick и replicate/reconcile вызывают `MatchTickPipeline.StepPlayer`, единственное определение тика игрока (действия, затем мотор); офлайн-цикл вызывает тот же метод. Не запускаем тот же Step дополнительно из Tick/FixedUpdate. Номер тика не вычисляется из Time.deltaTime. Для network prediction время/порядок физики согласуются с TimeManager, а не со вторым автоматическим physics loop.
 
 Это означает один наш frame-update dispatcher и один авторитетный источник simulation ticks. Внутренние callbacks Unity, Fish-Net, Input System, UniTask PlayerLoop и DOTween сохраняются. Требование буквально одного callback на весь движок со сторонними SDK невыполнимо без изменения библиотек; здесь оно применяется к коду игры. Ручное управление внутренним TimeManager не предполагается без документированного API выбранной версии.
 
