@@ -6,7 +6,8 @@
     "DreamDuelArena.Loop",
     "DreamDuelArena.Application",
     "DOTween.Modules",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ],
   "autoReferenced": false,
   "noEngineReferences": false

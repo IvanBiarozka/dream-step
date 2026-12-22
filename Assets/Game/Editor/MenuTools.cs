@@ -106,14 +106,18 @@ namespace DreamDuelArena.Editor
 
             Button play = HudTools.CreateButton("Play", root, "Играть", centre, new Vector2(-Row * 1.7f, 0f));
             Button host = HudTools.CreateButton("Host", root, "Создать игру", centre, new Vector2(Row * 1.7f, 0f));
-            Button quit = HudTools.CreateButton("Quit", root, "Выход", centre, new Vector2(0f, -Row * 2f));
+            Button settings = HudTools.CreateButton("Settings", root, "Настройки", centre, new Vector2(0f, -Row * 2f));
+            Button quit = HudTools.CreateButton("Quit", root, "Выход", centre, new Vector2(0f, -Row * 3f));
             Text notice = HudTools.CreateText("Notice", root, NoticeFontSize, new Vector2(0f, -Row), NoticeWidth);
+            SettingsComponent settingsScreen = HudTools.CreateSettings(canvas);
 
             MenuComponent menu = canvas.gameObject.AddComponent<MenuComponent>();
             SerializedObject fields = new SerializedObject(menu);
             fields.FindProperty("address").objectReferenceValue = address;
             fields.FindProperty("play").objectReferenceValue = play;
             fields.FindProperty("host").objectReferenceValue = host;
+            fields.FindProperty("settings").objectReferenceValue = settings;
+            fields.FindProperty("settingsScreen").objectReferenceValue = settingsScreen;
             fields.FindProperty("quit").objectReferenceValue = quit;
             fields.FindProperty("notice").objectReferenceValue = notice;
             fields.ApplyModifiedPropertiesWithoutUndo();

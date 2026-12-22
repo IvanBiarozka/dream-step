@@ -26,6 +26,8 @@ namespace DreamDuelArena.Gameplay.Player
         private InputAction look;
         private bool isInitialized;
         private bool isBound;
+        private float lookScale = 1f;
+        private string bindingOverrides = string.Empty;
 
         public EntityId Id { get; private set; }
         public bool IsLocal { get; private set; }
@@ -60,6 +62,22 @@ namespace DreamDuelArena.Gameplay.Player
 
         public void RequestContext(InputContext context) => buffer.RequestContext(context);
 
+        /// <summary>The player's mouse sensitivity: mouse counts are multiplied before they reach the buffer.</summary>
+        public void SetLookScale(float scale) => lookScale = scale;
+
+        /// <summary>The player's own keys (Input System override JSON); empty restores the defaults.</summary>
+        public void SetBindingOverrides(string json)
+        {
+            bindingOverrides = json ?? string.Empty;
+
+            if (!isBound)
+                return;
+
+            map.Disable();
+            ApplyBindingOverrides();
+            map.Enable();
+        }
+
         /// <summary>
         /// Applies the requested input context at the frame pass. The action map stays enabled in every context:
         /// the buffer tracks held keys while Disabled and drops only edges and look.
@@ -79,6 +97,7 @@ namespace DreamDuelArena.Gameplay.Player
             map = runtimeControls.FindActionMap(PlayerMapName, true);
             move = map.FindAction(MoveActionName, true);
             look = map.FindAction(LookActionName, true);
+            ApplyBindingOverrides();
 
             SubscribeToAxes();
             CreateButtonBindings();
@@ -104,6 +123,14 @@ namespace DreamDuelArena.Gameplay.Player
             map = null;
             move = null;
             look = null;
+        }
+
+        private void ApplyBindingOverrides()
+        {
+            runtimeControls.RemoveAllBindingOverrides();
+
+            if (bindingOverrides.Length > 0)
+                runtimeControls.LoadBindingOverridesFromJson(bindingOverrides);
         }
 
         private void SubscribeToAxes()
@@ -156,7 +183,7 @@ namespace DreamDuelArena.Gameplay.Player
         private void OnLook(InputAction.CallbackContext context)
         {
             Vector2 value = context.ReadValue<Vector2>();
-            buffer.AddLook(value.x, value.y);
+            buffer.AddLook(value.x * lookScale, value.y * lookScale);
         }
 
         private sealed class ButtonBinding : IDisposable

@@ -27,11 +27,17 @@ namespace DreamDuelArena.Gameplay.Player
             if (camera == null || !registry.TryGetLocal(out PlayerEntity local) || local.Move == null)
                 return;
 
-            PlayerMoveState state = local.Move.State;
             Vector3 position = local.Move.RenderPosition(simulation.Alpha) + Vector3.up * EyeHeight;
+            camera.SetPositionAndRotation(position, ViewRotation(local.Move));
+        }
+
+        /// <summary>Where the eyes of a player look, with the calmed lean; the network camera uses it too.</summary>
+        public static Quaternion ViewRotation(PlayerMoveComponent move)
+        {
+            PlayerMoveState state = move.State;
             Quaternion look = Quaternion.Euler(-state.Pitch, state.Yaw, 0f);
 
-            camera.SetPositionAndRotation(position, ApplyLean(local.Move, look));
+            return ApplyLean(move, look);
         }
 
         /// <summary>

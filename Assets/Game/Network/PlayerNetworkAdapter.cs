@@ -110,7 +110,10 @@ namespace DreamDuelArena.Network
                 input.RequestContext(InputContext.Gameplay);
         }
 
-        /// <summary>The local player feeds its own bars; on a client the other player feeds the opponent bar.</summary>
+        /// <summary>
+        /// The local player feeds its own bars, camera and control; on a client the other player feeds the
+        /// opponent bar.
+        /// </summary>
         private void BindHud(bool local)
         {
             HealthHudComponent[] bars = FindObjectsByType<HealthHudComponent>();
@@ -126,6 +129,15 @@ namespace DreamDuelArena.Network
 
             actionHud = FindAnyObjectByType<ActionHudComponent>();
             ShowActions();
+            ClientCameraComponent view = NetworkManager.GetComponent<ClientCameraComponent>();
+
+            if (view != null)
+                view.Follow(move);
+
+            ClientControlComponent control = NetworkManager.GetComponent<ClientControlComponent>();
+
+            if (control != null && !Bot)
+                control.Control(input);
         }
 
         public override void OnStartServer()

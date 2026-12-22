@@ -8,6 +8,9 @@ namespace DreamDuelArena.Application
         /// <summary>None means the player left on purpose.</summary>
         event Action<ClientNotice> Ended;
 
+        /// <summary>The settings the arena applies (camera, mouse, keys) and its pause screen edits.</summary>
+        void UseSettings(ClientSettings settings);
+
         void Connect(ServerAddress address);
 
         /// <summary>Runs the server in this process and joins it; the opponent connects to this machine.</summary>

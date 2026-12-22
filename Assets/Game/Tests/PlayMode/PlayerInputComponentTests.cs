@@ -49,6 +49,36 @@ namespace DreamDuelArena.Tests
         }
 
         [Test]
+        public void AReboundJumpListensToTheNewKeyOnly()
+        {
+            InputActionAsset edited = Object.Instantiate(LoadControls());
+            edited.FindAction("Player/Jump", true).ApplyBindingOverride(0, "<Keyboard>/j");
+            input.SetBindingOverrides(edited.SaveBindingOverridesAsJson());
+            Object.Destroy(edited);
+
+            Press(keyboard.spaceKey);
+            Release(keyboard.spaceKey);
+            PlayerInputFrame oldKey = input.Buffer.Consume(1, 1);
+            Press(keyboard.jKey);
+            PlayerInputFrame newKey = input.Buffer.Consume(2, 1);
+
+            Assert.That(oldKey.WasPressed(InputButtons.Jump), Is.False);
+            Assert.That(newKey.WasPressed(InputButtons.Jump), Is.True);
+        }
+
+        [Test]
+        public void SensitivityScalesTheMouseCounts()
+        {
+            input.SetLookScale(2.5f);
+
+            Set(mouse.delta, new Vector2(2f, -4f));
+            PlayerInputFrame frame = input.Buffer.Consume(1, 1);
+
+            Assert.That(frame.LookDeltaX, Is.EqualTo(5f).Within(Tolerance));
+            Assert.That(frame.LookDeltaY, Is.EqualTo(-10f).Within(Tolerance));
+        }
+
+        [Test]
         public void BlockHoldAndReleaseComeFromTheRightMouseButton()
         {
             Press(mouse.rightButton);

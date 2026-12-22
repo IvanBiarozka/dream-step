@@ -21,6 +21,7 @@ namespace DreamDuelArena.Network
         private MatchNetworkComponent match;
         private ConnectionHudComponent connectionHud;
         private ResultsHudComponent results;
+        private PauseHudComponent pause;
         private HandshakeResult rejection = HandshakeResult.Accepted;
         private bool isStarted;
         private bool isAccepted;
@@ -37,6 +38,7 @@ namespace DreamDuelArena.Network
             match = GetComponent<MatchNetworkComponent>();
             connectionHud = FindAnyObjectByType<ConnectionHudComponent>(FindObjectsInactive.Include);
             results = FindAnyObjectByType<ResultsHudComponent>(FindObjectsInactive.Include);
+            pause = FindAnyObjectByType<PauseHudComponent>(FindObjectsInactive.Include);
 
             manager.ClientManager.OnClientConnectionState += OnClientConnectionState;
 
@@ -51,6 +53,9 @@ namespace DreamDuelArena.Network
 
             if (results != null)
                 results.LeaveRequested += Leave;
+
+            if (pause != null)
+                pause.LeaveRequested += Leave;
         }
 
         private void OnDestroy()
@@ -68,6 +73,27 @@ namespace DreamDuelArena.Network
 
             if (results != null)
                 results.LeaveRequested -= Leave;
+
+            if (pause != null)
+                pause.LeaveRequested -= Leave;
+        }
+
+        public void UseSettings(ClientSettings settings)
+        {
+            SettingsComponent screen = FindAnyObjectByType<SettingsComponent>(FindObjectsInactive.Include);
+
+            if (screen != null)
+                screen.Bind(settings);
+
+            ClientControlComponent control = GetComponent<ClientControlComponent>();
+
+            if (control != null)
+                control.UseSettings(settings);
+
+            ClientCameraComponent view = GetComponent<ClientCameraComponent>();
+
+            if (view != null)
+                view.UseSettings(settings);
         }
 
         public void Connect(ServerAddress address)
@@ -88,7 +114,7 @@ namespace DreamDuelArena.Network
             manager.ClientManager.StartConnection(ServerAddress.LocalHost);
         }
 
-        /// <summary>Leaves the server on purpose: from the connecting screen or from the results.</summary>
+        /// <summary>Leaves the server on purpose: from the connecting, pause or results screen.</summary>
         public void Leave()
         {
             isLeaving = true;

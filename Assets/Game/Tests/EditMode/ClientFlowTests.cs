@@ -12,6 +12,7 @@ namespace DreamDuelArena.Tests.EditMode
     {
         private FakeScenes scenes;
         private ClientFlow flow;
+        private int settingsChanges;
 
         [SetUp]
         public void SetUp()
@@ -121,6 +122,37 @@ namespace DreamDuelArena.Tests.EditMode
             Assert.That(scenes.Log, Does.Contain("unload arena"));
         }
 
+        [Test]
+        public void TheMenuAndTheArenaShareOneSettingsObject()
+        {
+            Start(default);
+            ClientSettings inMenu = scenes.Menu.Settings;
+
+            scenes.Menu.Play("10.0.0.5");
+            scenes.Session.End(ClientNotice.None);
+
+            Assert.That(inMenu, Is.SameAs(flow.Settings));
+            Assert.That(scenes.Session.Settings, Is.SameAs(flow.Settings));
+            Assert.That(scenes.Menu.Settings, Is.SameAs(flow.Settings));
+        }
+
+        [Test]
+        public void SettingsAreClampedAndAnnounceOnlyRealChanges()
+        {
+            ClientSettings settings = new ClientSettings();
+            settings.Changed += OnSettingsChanged;
+
+            settings.SetSensitivity(100f);
+            settings.SetSensitivity(100f);
+            settings.SetFieldOfView(float.NaN);
+            settings.SetBindingOverrides(null);
+
+            Assert.That(settings.Sensitivity, Is.EqualTo(ClientSettings.MaxSensitivity));
+            Assert.That(settings.FieldOfView, Is.EqualTo(ClientSettings.MinFieldOfView));
+            Assert.That(settings.BindingOverrides, Is.Empty);
+            Assert.That(settingsChanges, Is.EqualTo(2));
+        }
+
         [TestCase("127.0.0.1", "127.0.0.1", 7770)]
         [TestCase(" game.local:9000 ", "game.local", 9000)]
         public void AddressesParseWithAnOptionalPort(string text, string host, int port)
@@ -143,6 +175,8 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         private static bool IsMenuLoad(string entry) => entry == "load menu";
+
+        private void OnSettingsChanged() => settingsChanges++;
 
         private void Start(ClientLaunch launch)
         {
@@ -200,6 +234,9 @@ namespace DreamDuelArena.Tests.EditMode
             public event Action QuitRequested;
 
             public string LastAddress { get; private set; }
+            public ClientSettings Settings { get; private set; }
+
+            public void UseSettings(ClientSettings settings) => Settings = settings;
 
             public void Show(string address, ClientNotice notice)
             {
@@ -220,6 +257,9 @@ namespace DreamDuelArena.Tests.EditMode
 
             public ServerAddress ConnectedTo { get; private set; }
             public int HostedPort { get; private set; }
+            public ClientSettings Settings { get; private set; }
+
+            public void UseSettings(ClientSettings settings) => Settings = settings;
 
             public void Connect(ServerAddress address) => ConnectedTo = address;
 

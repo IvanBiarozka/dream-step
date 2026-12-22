@@ -6,8 +6,8 @@ using DreamDuelArena.Application;
 namespace DreamDuelArena.Presentation
 {
     /// <summary>
-    /// The main menu: server address, Play, Host and Quit, and the reason the player came back. It only reports
-    /// the clicks; the client flow decides what happens.
+    /// The main menu: server address, Play, Host, Settings and Quit, and the reason the player came back. It
+    /// reports the clicks; the client flow decides what happens. The settings screen is its own component.
     /// </summary>
     public sealed class MenuComponent : MonoBehaviour, IMenuView
     {
@@ -17,8 +17,10 @@ namespace DreamDuelArena.Presentation
         [SerializeField] private InputField address;
         [SerializeField] private Button play;
         [SerializeField] private Button host;
+        [SerializeField] private Button settings;
         [SerializeField] private Button quit;
         [SerializeField] private Text notice;
+        [SerializeField] private SettingsComponent settingsScreen;
 
         public event Action<string> PlayRequested;
         public event Action HostRequested;
@@ -31,6 +33,7 @@ namespace DreamDuelArena.Presentation
         {
             play.onClick.AddListener(OnPlayClicked);
             host.onClick.AddListener(OnHostClicked);
+            settings.onClick.AddListener(settingsScreen.Open);
             quit.onClick.AddListener(OnQuitClicked);
         }
 
@@ -38,8 +41,11 @@ namespace DreamDuelArena.Presentation
         {
             play.onClick.RemoveListener(OnPlayClicked);
             host.onClick.RemoveListener(OnHostClicked);
+            settings.onClick.RemoveListener(settingsScreen.Open);
             quit.onClick.RemoveListener(OnQuitClicked);
         }
+
+        public void UseSettings(ClientSettings value) => settingsScreen.Bind(value);
 
         public void Show(string lastAddress, ClientNotice reason)
         {

@@ -13,6 +13,7 @@ namespace DreamDuelArena.Application
         private readonly IClientScenes scenes;
         private readonly ClientLaunch launch;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
+        private readonly ClientSettings settings = new ClientSettings();
         private IMenuView menu;
         private IMatchSession session;
         private string address = ServerAddress.LocalHost;
@@ -21,6 +22,7 @@ namespace DreamDuelArena.Application
 
         public ClientFlowState State { get; private set; } = ClientFlowState.Starting;
         public ClientNotice LastNotice { get; private set; }
+        public ClientSettings Settings => settings;
 
         public ClientFlow(IClientScenes scenes, ClientLaunch launch)
         {
@@ -94,6 +96,7 @@ namespace DreamDuelArena.Application
 
             session = loaded;
             session.Ended += OnSessionEnded;
+            session.UseSettings(settings);
             State = ClientFlowState.Arena;
             isBusy = false;
 
@@ -127,6 +130,7 @@ namespace DreamDuelArena.Application
             menu.PlayRequested += OnPlayRequested;
             menu.HostRequested += OnHostRequested;
             menu.QuitRequested += OnQuitRequested;
+            menu.UseSettings(settings);
             LastNotice = notice;
             State = ClientFlowState.Menu;
             menu.Show(address, notice);

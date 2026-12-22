@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using DreamDuelArena.Presentation;
@@ -27,6 +28,14 @@ namespace DreamDuelArena.Editor
         private const float ButtonWidth = 300f;
         private const float ButtonHeight = 72f;
         private const float ButtonGap = 40f;
+        private const float KeyWidth = 240f;
+        private const float KeyHeight = 56f;
+        private const float KeyColumn = 330f;
+        private const float KeyStep = 76f;
+        private const float SliderWidth = 420f;
+        private const float SliderHeight = 24f;
+        private const float HandleSize = 36f;
+        private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
         private const float LineHeight = 1.4f; // label height per font size unit
         private const int LabelFontSize = 32;
         private const int CaptionFontSize = 24;
@@ -39,6 +48,7 @@ namespace DreamDuelArena.Editor
         private static readonly Color LocalCaptureColor = new Color(0.3f, 0.75f, 1f);
         private static readonly Color EnemyCaptureColor = new Color(1f, 0.35f, 0.3f);
         private static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.8f);
+        private static readonly Color SolidPanelColor = new Color(0.06f, 0.07f, 0.09f, 0.97f);
         private static readonly Color ButtonColor = new Color(0.2f, 0.45f, 0.75f);
         private static readonly Color FieldColor = new Color(0.12f, 0.12f, 0.15f);
         private static readonly Color HintColor = new Color(1f, 1f, 1f, 0.35f);
@@ -53,6 +63,8 @@ namespace DreamDuelArena.Editor
             CreateMatchHud(canvas);
             CreateResults(canvas);
             CreateConnection(canvas);
+            CreatePause(canvas);
+            CreateSettings(canvas);
 
             return canvas.gameObject;
         }
@@ -72,6 +84,12 @@ namespace DreamDuelArena.Editor
 
         public static ResultsHudComponent CreateResultsHud() =>
             CreateHud().GetComponentInChildren<ResultsHudComponent>(true);
+
+        public static SettingsComponent CreateSettingsHud() =>
+            CreateHud().GetComponentInChildren<SettingsComponent>(true);
+
+        public static PauseHudComponent CreatePauseHud() =>
+            CreateHud().GetComponentInChildren<PauseHudComponent>(true);
 
         public static ConnectionHudComponent CreateConnectionHud() =>
             CreateHud().GetComponentInChildren<ConnectionHudComponent>(true);
@@ -95,11 +113,76 @@ namespace DreamDuelArena.Editor
             return canvasObject.transform;
         }
 
+        /// <summary>
+        /// The settings screen over the whole canvas: sensitivity, field of view, the keys, Reset and Done. The menu
+        /// and the arena both have one; it starts hidden.
+        /// </summary>
+        public static SettingsComponent CreateSettings(Transform canvas)
+        {
+            RectTransform root = CreateRect("Settings", canvas);
+            Stretch(root);
+            RectTransform panel = CreatePanel("Panel", root, SolidPanelColor);
+            Stretch(panel);
+
+            Text title = CreateText("Title", panel, ClockFontSize, new Vector2(0f, KeyStep * 5.5f), BannerWidth);
+            title.text = "Настройки";
+            Slider sensitivity = CreateSettingRow(panel, "Чувствительность", KeyStep * 4.3f, out Text sensitivityValue);
+            sensitivity.minValue = SettingsSystem.MinSensitivity;
+            sensitivity.maxValue = SettingsSystem.MaxSensitivity;
+            Slider fieldOfView = CreateSettingRow(panel, "Поле зрения", KeyStep * 3.3f, out Text fieldOfViewValue);
+            fieldOfView.minValue = SettingsSystem.MinFieldOfView;
+            fieldOfView.maxValue = SettingsSystem.MaxFieldOfView;
+            fieldOfView.wholeNumbers = true;
+
+            KeyBindingRowComponent[] rows = CreateKeyRows(panel);
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            float bottom = -KeyStep * 5f;
+            float side = (ButtonWidth + ButtonGap) * 0.5f;
+            Button reset = CreateButton("ResetKeys", panel, "Сбросить клавиши", centre, new Vector2(-side, bottom));
+            Button done = CreateButton("Done", panel, "Готово", centre, new Vector2(side, bottom));
+            panel.gameObject.SetActive(false);
+
+            SettingsComponent settings = root.gameObject.AddComponent<SettingsComponent>();
+            SerializedObject fields = new SerializedObject(settings);
+            fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
+            fields.FindProperty("controls").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
+            fields.FindProperty("sensitivity").objectReferenceValue = sensitivity;
+            fields.FindProperty("sensitivityValue").objectReferenceValue = sensitivityValue;
+            fields.FindProperty("fieldOfView").objectReferenceValue = fieldOfView;
+            fields.FindProperty("fieldOfViewValue").objectReferenceValue = fieldOfViewValue;
+            fields.FindProperty("resetKeys").objectReferenceValue = reset;
+            fields.FindProperty("done").objectReferenceValue = done;
+            SerializedProperty rowList = fields.FindProperty("rows");
+            rowList.arraySize = rows.Length;
+
+            for (int i = 0; i < rows.Length; i++)
+                rowList.GetArrayElementAtIndex(i).objectReferenceValue = rows[i];
+
+            fields.ApplyModifiedPropertiesWithoutUndo();
+
+            return settings;
+        }
+
         /// <summary>A button anchored at one point of its parent.</summary>
-        public static Button CreateButton(string name, RectTransform parent, string caption, Vector2 anchor, Vector2 at)
+        public static Button CreateButton(
+            string name,
+            RectTransform parent,
+            string caption,
+            Vector2 anchor,
+            Vector2 at) =>
+            CreateButton(name, parent, caption, anchor, at, new Vector2(ButtonWidth, ButtonHeight));
+
+        private static Button CreateButton(
+            string name,
+            RectTransform parent,
+            string caption,
+            Vector2 anchor,
+            Vector2 at,
+            Vector2 size)
         {
             RectTransform rect = CreatePanel(name, parent, ButtonColor);
-            Place(rect, anchor, at, new Vector2(ButtonWidth, ButtonHeight));
+            Place(rect, anchor, at, size);
 
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
@@ -289,6 +372,106 @@ namespace DreamDuelArena.Editor
             fields.FindProperty("status").objectReferenceValue = status;
             fields.FindProperty("cancel").objectReferenceValue = cancel;
             fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Three buttons one above the other; the match runs on behind it.
+        private static void CreatePause(Transform canvas)
+        {
+            RectTransform root = CreateRect("Pause", canvas);
+            Stretch(root);
+
+            RectTransform panel = CreatePanel("Panel", root, PanelColor);
+            Stretch(panel);
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            float step = ButtonHeight + ButtonGap * 0.5f;
+            Text title = CreateText("Title", panel, ClockFontSize, new Vector2(0f, step * 2f), BannerWidth);
+            title.text = "Пауза";
+            Button resume = CreateButton("Resume", panel, "Продолжить", centre, new Vector2(0f, step));
+            Button settings = CreateButton("Settings", panel, "Настройки", centre, Vector2.zero);
+            Button leave = CreateButton("Leave", panel, "В меню", centre, new Vector2(0f, -step));
+            panel.gameObject.SetActive(false);
+
+            PauseHudComponent pause = root.gameObject.AddComponent<PauseHudComponent>();
+            SerializedObject fields = new SerializedObject(pause);
+            fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
+            fields.FindProperty("resume").objectReferenceValue = resume;
+            fields.FindProperty("settings").objectReferenceValue = settings;
+            fields.FindProperty("leave").objectReferenceValue = leave;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // A caption on the left, a slider in the middle and its value on the right.
+        private static Slider CreateSettingRow(RectTransform panel, string caption, float y, out Text value)
+        {
+            Text label = CreateText(caption, panel, LabelFontSize, new Vector2(-KeyColumn - 60f, y), SliderWidth);
+            label.text = caption;
+            label.alignment = TextAnchor.MiddleRight;
+            value = CreateText("Value", panel, LabelFontSize, new Vector2(KeyColumn + 140f, y), KeyWidth);
+
+            return CreateSlider(caption + "Slider", panel, new Vector2(KeyColumn * 0.3f, y));
+        }
+
+        private static Slider CreateSlider(string name, RectTransform parent, Vector2 at)
+        {
+            RectTransform root = CreatePanel(name, parent, FieldColor);
+            Place(root, new Vector2(0.5f, 0.5f), at, new Vector2(SliderWidth, SliderHeight));
+
+            RectTransform fillArea = CreateRect("Fill Area", root);
+            Stretch(fillArea);
+            RectTransform fill = CreatePanel("Fill", fillArea, ButtonColor);
+            Stretch(fill);
+
+            RectTransform handleArea = CreateRect("Handle Slide Area", root);
+            Stretch(handleArea);
+            RectTransform handle = CreatePanel("Handle", handleArea, Color.white);
+            handle.sizeDelta = new Vector2(HandleSize, HandleSize);
+
+            Slider slider = root.gameObject.AddComponent<Slider>();
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = handle.GetComponent<Image>();
+            slider.direction = Slider.Direction.LeftToRight;
+
+            return slider;
+        }
+
+        // Two columns of five: the caption of the key and a button with the key on it.
+        private static KeyBindingRowComponent[] CreateKeyRows(RectTransform panel)
+        {
+            KeyBindingRow[] table = SettingsSystem.Rows;
+            KeyBindingRowComponent[] rows = new KeyBindingRowComponent[table.Length];
+            int perColumn = (table.Length + 1) / 2;
+
+            for (int i = 0; i < table.Length; i++)
+            {
+                float x = i < perColumn ? -KeyColumn : KeyColumn;
+                float y = KeyStep * (2f - i % perColumn);
+                rows[i] = CreateKeyRow(panel, i, table[i].Caption, new Vector2(x, y));
+            }
+
+            return rows;
+        }
+
+        private static KeyBindingRowComponent CreateKeyRow(RectTransform panel, int row, string caption, Vector2 at)
+        {
+            Text label = CreateText(caption, panel, LabelFontSize, at + new Vector2(-KeyWidth * 0.55f, 0f), KeyWidth);
+            label.text = caption;
+            label.alignment = TextAnchor.MiddleRight;
+
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            Vector2 keyAt = at + new Vector2(KeyWidth * 0.55f, 0f);
+            Vector2 size = new Vector2(KeyWidth, KeyHeight);
+            Button button = CreateButton("Key" + row, panel, string.Empty, centre, keyAt, size);
+
+            KeyBindingRowComponent component = button.gameObject.AddComponent<KeyBindingRowComponent>();
+            SerializedObject fields = new SerializedObject(component);
+            fields.FindProperty("row").intValue = row;
+            fields.FindProperty("button").objectReferenceValue = button;
+            fields.FindProperty("key").objectReferenceValue = button.GetComponentInChildren<Text>();
+            fields.ApplyModifiedPropertiesWithoutUndo();
+
+            return component;
         }
 
         // Two thin bars under the phase line: own progress above, the opponent's below.

@@ -9,6 +9,9 @@ namespace DreamDuelArena.Application
         event Action HostRequested;
         event Action QuitRequested;
 
+        /// <summary>The settings the menu's settings screen edits; given once, right after loading.</summary>
+        void UseSettings(ClientSettings settings);
+
         /// <summary>Shows the menu with the last address and why the player came back, if there is a reason.</summary>
         void Show(string address, ClientNotice notice);
     }

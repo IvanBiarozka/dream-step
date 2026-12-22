@@ -174,6 +174,8 @@ namespace DreamDuelArena.Editor
             network.AddComponent<MatchNetworkComponent>();
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
             network.AddComponent<ClientSessionComponent>();
+            network.AddComponent<ClientCameraComponent>();
+            network.AddComponent<ClientControlComponent>();
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)
