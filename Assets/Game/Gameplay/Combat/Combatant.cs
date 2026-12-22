@@ -35,5 +35,25 @@ namespace DreamDuelArena.Gameplay.Combat
             IsAlive = isAlive;
             AlreadyHit = alreadyHit;
         }
+
+        private Combatant(in Combatant source, Vector3 position, float yaw, bool isLow, bool isBlocking)
+        {
+            Id = source.Id;
+            Position = position;
+            Yaw = yaw;
+            Pitch = source.Pitch;
+            IsLow = isLow;
+            IsBlocking = isBlocking;
+            AttackPhase = source.AttackPhase;
+            AttackId = source.AttackId;
+            IsAlive = source.IsAlive;
+            AlreadyHit = source.AlreadyHit;
+        }
+
+        /// <summary>The same player placed somewhere else (a past pose for the lag policy); the rest is kept.</summary>
+        public Combatant WithPose(Vector3 position, float yaw, bool isLow, bool isBlocking) =>
+            new Combatant(this, position, yaw, isLow, isBlocking);
+
+        public CombatPose ToPose() => new CombatPose(Position, Yaw, IsLow, IsBlocking);
     }
 }

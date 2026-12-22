@@ -20,19 +20,28 @@ namespace DreamDuelArena.Gameplay.Combat
             this.physics = physics;
         }
 
+        /// <summary>Every swing against the present: the current-tick baseline.</summary>
         public void Collect(IReadOnlyList<Combatant> combatants, List<DamageEvent> events)
         {
             for (int i = 0; i < combatants.Count; i++)
-            {
-                Combatant attacker = combatants[i];
-
-                if (!attacker.IsAlive || attacker.AttackPhase != AttackPhase.Active || attacker.AlreadyHit)
-                    continue;
-
-                if (TryFindVictim(combatants, attacker, out Combatant victim))
-                    events.Add(CreateEvent(attacker, victim));
-            }
+                CollectFor(combatants[i], combatants, events);
         }
+
+        /// <summary>
+        /// One attacker's swing against the targets as given; with the lag policy the server passes them as the
+        /// attacker saw them. The attacker itself may be in the list and is skipped.
+        /// </summary>
+        public void CollectFor(in Combatant attacker, IReadOnlyList<Combatant> targets, List<DamageEvent> events)
+        {
+            if (!IsSwinging(attacker))
+                return;
+
+            if (TryFindVictim(targets, attacker, out Combatant victim))
+                events.Add(CreateEvent(attacker, victim));
+        }
+
+        public static bool IsSwinging(in Combatant attacker) =>
+            attacker.IsAlive && attacker.AttackPhase == AttackPhase.Active && !attacker.AlreadyHit;
 
         private bool TryFindVictim(IReadOnlyList<Combatant> combatants, in Combatant attacker, out Combatant victim)
         {

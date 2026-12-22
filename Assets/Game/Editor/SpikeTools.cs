@@ -178,6 +178,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ClientCameraComponent>();
             network.AddComponent<ClientControlComponent>();
             network.AddComponent<LagProbeComponent>();
+            network.AddComponent<OpponentViewComponent>();
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)

@@ -42,6 +42,7 @@ namespace DreamDuelArena.Network
         private MatchNetworkComponent match;
         private ActionHudComponent actionHud;
         private RemoteInterpolationComponent interpolation;
+        private OpponentViewComponent opponentView;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -53,6 +54,9 @@ namespace DreamDuelArena.Network
         public PlayerMoveComponent Move => move;
         public PlayerActionComponent Action => action;
         public PlayerCombatComponent Combat => combat;
+        /// <summary>Server: the tick at which this player's client last drew its opponent (0 if never).</summary>
+        public double ViewTick { get; private set; }
+
         public int ReplicateCalls { get; private set; }
         public int TickedReplicates { get; private set; }
         public int ReconcileCalls { get; private set; }
@@ -104,8 +108,16 @@ namespace DreamDuelArena.Network
             }
 
             // The other player is drawn from server snapshots; a host already has the true state of everyone.
+            if (IsClientStarted)
+                opponentView = NetworkManager.GetComponent<OpponentViewComponent>();
+
             if (IsClientStarted && !local && !IsServerStarted && interpolation != null)
+            {
                 interpolation.Activate(TimeManager);
+
+                if (opponentView != null)
+                    opponentView.Watch(interpolation);
+            }
 
             match = NetworkManager.GetComponent<MatchNetworkComponent>();
             LagProbeComponent probe = NetworkManager.GetComponent<LagProbeComponent>();
@@ -220,21 +232,26 @@ namespace DreamDuelArena.Network
             if (!CanAct)
                 return default;
 
-            uint tick = TimeManager.LocalTick;
-
-            if (Bot)
-            {
-                PlayerMoveState state = move.State;
-                return new PlayerReplicateData(PlayerBotInput.Build(tick, OwnerId, state.Position, state.Yaw));
-            }
-
             // A dead player stands still; the server plays neutral input for it too.
-            if (!combat.IsAlive)
+            if (!Bot && !combat.IsAlive)
                 return default;
+
+            PlayerReplicateData data = new PlayerReplicateData(CollectInput(TimeManager.LocalTick));
+
+            if (opponentView != null)
+                data.SetView(opponentView.ViewTick);
+
+            return data;
+        }
+
+        private PlayerInputFrame CollectInput(uint tick)
+        {
+            if (Bot)
+                return PlayerBotInput.Build(tick, OwnerId, move.State.Position, move.State.Yaw);
 
             input.ApplyContext();
 
-            return new PlayerReplicateData(input.Buffer.Consume(tick, Epoch));
+            return input.Buffer.Consume(tick, Epoch);
         }
 
         [Replicate]
@@ -244,7 +261,13 @@ namespace DreamDuelArena.Network
             Channel channel = Channel.Unreliable)
         {
             if (IsServerStarted)
+            {
+                // Only what the client really sent says what it saw; a made-up tick keeps the last view.
+                if (state.IsTickedCreated())
+                    ViewTick = rd.View;
+
                 rd = FreezeOutsideRound(GuardServerInput(rd, state));
+            }
             else if (!IsOwner)
                 rd = PredictRemote(rd, state);
 

@@ -17,6 +17,8 @@ PROFILES=(
   "rtt100-jitter30 100 30 0.01"
   "rtt100-loss3 100 10 0.03"
 )
+# Extra server flags, e.g. LAG_SERVER_ARGS="-lag-policy current" for the T12a baseline or "-lag-rewind-ms 600".
+read -r -a SERVER_EXTRA <<< "${LAG_SERVER_ARGS:-}"
 WANTED=("$@")
 for profile in "${PROFILES[@]}"; do
   read -r name rtt jitter loss <<< "$profile"
@@ -27,7 +29,7 @@ for profile in "${PROFILES[@]}"; do
   DUEL=(-spike-duel -spike-strafe)
   echo "== $name: rtt=$rtt jitter=$jitter loss=$loss"
   "$APP" -batchmode -nographics -logFile "$OUT/server.log" -spike-role server -spike-free-play -spike-seconds 75 \
-    "${DUEL[@]}" "${NET[@]}" >/dev/null 2>&1 &
+    "${DUEL[@]}" "${NET[@]}" ${SERVER_EXTRA[@]+"${SERVER_EXTRA[@]}"} >/dev/null 2>&1 &
   SERVER=$!
   sleep 4
   "$APP" -batchmode -nographics -logFile "$OUT/client1.log" -spike-role client -spike-bot -spike-seconds 67 \

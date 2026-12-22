@@ -17,7 +17,8 @@ namespace DreamDuelArena.Network
     /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1
     /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60  -spike-free-play (server: no match rounds)
     /// -spike-rematch (client: ask for a rematch when the match ends)  -spike-jitter 15 (extra random delay, ms)
-    /// -spike-strafe (duel: the second bot strafes with its block up)  -lag-probe DIR (see LagProbeComponent).
+    /// -spike-strafe (duel: the second bot strafes with its block up)  -lag-probe DIR (see LagProbeComponent)
+    /// -lag-policy current (server: judge swords against the present, the T12a baseline)  -lag-rewind-ms 250.
     /// Opened alone in the Editor without arguments it hosts. Loaded by the game from the menu (over Bootstrap) it
     /// starts nothing: ClientSessionComponent connects.
     /// </summary>
@@ -38,6 +39,8 @@ namespace DreamDuelArena.Network
         private long latencyMs;
         private int jitterMs;
         private string lagProbeDirectory;
+        private bool isCurrentTickPolicy;
+        private int rewindLimitMs = -1;
         private double loss;
         private float seconds;
         private bool exitOnFinish;
@@ -81,6 +84,14 @@ namespace DreamDuelArena.Network
 
             if (match != null)
                 match.IsMatchEnabled = !isFreePlay;
+
+            ServerCombatComponent combat = manager.GetComponent<ServerCombatComponent>();
+
+            if (combat != null)
+                combat.IsRewindEnabled = !isCurrentTickPolicy;
+
+            if (combat != null && rewindLimitMs >= 0)
+                combat.MaxRewindSeconds = rewindLimitMs / 1000f;
 
             ConfigureLatencySimulator(manager);
             EnableLagProbe(manager);
@@ -225,6 +236,12 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-jitter":
                         int.TryParse(next, out jitterMs);
+                        break;
+                    case "-lag-policy":
+                        isCurrentTickPolicy = next == "current";
+                        break;
+                    case "-lag-rewind-ms":
+                        int.TryParse(next, out rewindLimitMs);
                         break;
                     case "-lag-probe":
                         lagProbeDirectory = next;

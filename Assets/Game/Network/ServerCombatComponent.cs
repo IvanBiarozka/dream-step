@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Pickups;
 using DreamDuelArena.Gameplay.Player;
+using DreamDuelArena.Server;
 using FishNet;
 using FishNet.Managing;
 using UnityEngine;
@@ -11,10 +12,14 @@ namespace DreamDuelArena.Network
     /// <summary>
     /// Server only: once every player has stepped this tick, spawns the new shurikens, moves the flying ones,
     /// resolves the sword hits of all players together, applies all the damage at once, then lets the survivors take
-    /// items and publishes the health. There is no Update; it rides the network post-tick.
+    /// items and publishes the health. There is no Update; it rides the network post-tick. A sword is judged against
+    /// the target as the attacker saw it, within the rewind limit (docs/decisions/lag-policy.md).
     /// </summary>
     public sealed class ServerCombatComponent : MonoBehaviour
     {
+        [Tooltip("How far back the server may judge a sword against what the attacker saw.")]
+        [SerializeField] private float maxRewindSeconds = 0.4f;
+
         private readonly List<PlayerNetworkAdapter> adapters = new List<PlayerNetworkAdapter>();
         private readonly List<PlayerCombatComponent> players = new List<PlayerCombatComponent>();
         private readonly List<Combatant> combatants = new List<Combatant>();
@@ -22,12 +27,24 @@ namespace DreamDuelArena.Network
         private readonly List<ProjectileEnd> ended = new List<ProjectileEnd>();
         private readonly List<PickupTaker> takers = new List<PickupTaker>();
         private readonly List<PickupEvent> taken = new List<PickupEvent>();
+        private readonly List<Combatant> seen = new List<Combatant>();
+        private readonly Dictionary<int, double> rewinds = new Dictionary<int, double>();
+        private readonly CombatHistory history = new CombatHistory();
         private NetworkManager manager;
         private MeleeSystem melee;
         private ProjectileSystem projectiles;
         private PickupSystem pickupRules;
         private PickupSyncComponent pickups;
         private MatchNetworkComponent match;
+
+        /// <summary>False judges every sword against the present (the T12a baseline, -lag-policy current).</summary>
+        public bool IsRewindEnabled { get; set; } = true;
+
+        public float MaxRewindSeconds
+        {
+            get => maxRewindSeconds;
+            set => maxRewindSeconds = value;
+        }
 
         private void Start()
         {
@@ -56,6 +73,7 @@ namespace DreamDuelArena.Network
         {
             adapters.Remove(adapter);
             players.Remove(adapter.Combat);
+            history.Forget(adapter.Combat.Id);
         }
 
         private void OnPostTick()
@@ -76,9 +94,10 @@ namespace DreamDuelArena.Network
                 combatants.Add(adapter.Combat.ToCombatant(adapter.Move.State, adapter.Action.State));
             }
 
+            RecordHistory();
             SpawnThrows();
             projectiles.Step(combatants, (float)manager.TimeManager.TickDelta, events, ended);
-            melee.Collect(combatants, events);
+            CollectSwings();
             PublishEnded();
 
             if (events.Count > 0)
@@ -113,6 +132,64 @@ namespace DreamDuelArena.Network
             if (pickups != null)
                 pickups.ResetRound();
         }
+
+        private void RecordHistory()
+        {
+            uint tick = manager.TimeManager.Tick;
+            uint epoch = CurrentEpoch();
+
+            for (int i = 0; i < combatants.Count; i++)
+                history.Record(combatants[i].Id, tick, epoch, combatants[i].ToPose());
+        }
+
+        /// <summary>
+        /// Each swing meets the other players where its attacker saw them: at the tick its client drew them,
+        /// clamped into the rewind limit and the current round. Alive or dead is always taken from the present.
+        /// </summary>
+        private void CollectSwings()
+        {
+            uint tick = manager.TimeManager.Tick;
+            uint epoch = CurrentEpoch();
+            int maxRewind = HistoricalHitQuery.ToTicks(maxRewindSeconds, manager.TimeManager.TickRate);
+
+            for (int i = 0; i < combatants.Count; i++)
+            {
+                Combatant attacker = combatants[i];
+
+                if (!MeleeSystem.IsSwinging(attacker))
+                    continue;
+
+                if (!IsRewindEnabled)
+                {
+                    rewinds[attacker.Id] = 0d;
+                    melee.CollectFor(attacker, combatants, events);
+                    continue;
+                }
+
+                double agreed = HistoricalHitQuery.AgreedTick(adapters[i].ViewTick, tick, maxRewind);
+                rewinds[attacker.Id] = tick - agreed;
+                FillSeen(i, agreed, epoch);
+                melee.CollectFor(attacker, seen, events);
+            }
+        }
+
+        private void FillSeen(int attackerIndex, double agreedTick, uint epoch)
+        {
+            seen.Clear();
+
+            for (int j = 0; j < combatants.Count; j++)
+            {
+                Combatant target = combatants[j];
+                bool isOther = j != attackerIndex;
+
+                if (isOther && history.TryQuery(target.Id, agreedTick, epoch, out CombatPose pose))
+                    target = HistoricalHitQuery.AsSeen(target, pose);
+
+                seen.Add(target);
+            }
+        }
+
+        private uint CurrentEpoch() => match != null ? match.Epoch : 0u;
 
         private void CreateSystems(MotorSettings settings)
         {
@@ -243,9 +320,12 @@ namespace DreamDuelArena.Network
             string result = damage.Blocked ? "blocked" : "hit";
             string weapon = damage.Kind == DamageKind.Sword ? "sword" : "shuriken";
 
+            rewinds.TryGetValue(damage.AttackerId, out double rewind);
+            string judged = damage.Kind == DamageKind.Sword ? $" rewind={rewind:F1}" : string.Empty;
+
             Debug.Log(
                 $"[Combat] {weapon} {result} attacker={damage.AttackerId} victim={damage.VictimId} " +
-                $"attack={damage.AttackId} damage={damage.Amount} health={victim.Combat.Health}");
+                $"attack={damage.AttackId} damage={damage.Amount} health={victim.Combat.Health}{judged}");
         }
     }
 }

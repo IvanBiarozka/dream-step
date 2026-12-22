@@ -15,6 +15,10 @@ namespace DreamDuelArena.Network
         public float LookY;
         public byte Held;
         public byte Pressed;
+
+        // The server tick at which this client draws its opponent (the sword's lag policy); 0 when it draws none.
+        public uint ViewTick;
+        public byte ViewFraction;
         private uint tick;
 
         public PlayerReplicateData(in PlayerInputFrame frame)
@@ -25,7 +29,21 @@ namespace DreamDuelArena.Network
             LookY = frame.LookDeltaY;
             Held = (byte)frame.Held;
             Pressed = (byte)frame.Pressed;
+            ViewTick = 0;
+            ViewFraction = 0;
             tick = 0;
+        }
+
+        /// <summary>The opponent's drawn tick with its fraction, as the server reads it back.</summary>
+        public double View => ViewTick + ViewFraction / (double)byte.MaxValue;
+
+        public void SetView(double tick)
+        {
+            if (tick <= 0d)
+                return;
+
+            ViewTick = (uint)tick;
+            ViewFraction = (byte)((tick - ViewTick) * byte.MaxValue);
         }
 
         /// <summary>The frame the simulation consumes; the network tick doubles as the sequence number.</summary>

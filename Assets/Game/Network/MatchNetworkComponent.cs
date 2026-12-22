@@ -54,6 +54,9 @@ namespace DreamDuelArena.Network
         /// </summary>
         public bool IsMatchEnabled { get; set; } = true;
 
+        /// <summary>Server: the round number that history entries carry; free play stays at 0.</summary>
+        public uint Epoch => state.Epoch;
+
         /// <summary>Client: the phase changed in a new match message.</summary>
         public event Action<MatchPhase> ClientPhaseChanged;
 
