@@ -145,6 +145,11 @@ namespace DreamDuelArena.Editor
         {
             GameObject network = new GameObject("NetworkManager");
             NetworkManager manager = network.AddComponent<NetworkManager>();
+
+            // The game loads and unloads this scene from the menu; the manager must leave with it.
+            SerializedObject managerSettings = new SerializedObject(manager);
+            managerSettings.FindProperty("_dontDestroyOnLoad").boolValue = false;
+            managerSettings.ApplyModifiedPropertiesWithoutUndo();
             FishNet.Managing.Object.PrefabObjects defaults =
                 AssetDatabase.LoadAssetAtPath<FishNet.Managing.Object.PrefabObjects>(DefaultPrefabsPath);
 
@@ -168,6 +173,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<PickupSyncComponent>();
             network.AddComponent<MatchNetworkComponent>();
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
+            network.AddComponent<ClientSessionComponent>();
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)

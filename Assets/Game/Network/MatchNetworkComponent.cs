@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using DreamDuelArena.Gameplay.Match;
@@ -53,6 +54,12 @@ namespace DreamDuelArena.Network
         /// </summary>
         public bool IsMatchEnabled { get; set; } = true;
 
+        /// <summary>Client: the phase changed in a new match message.</summary>
+        public event Action<MatchPhase> ClientPhaseChanged;
+
+        /// <summary>The phase the client heard last.</summary>
+        public MatchPhase ClientPhase => clientPhase;
+
         /// <summary>The last match state a client received.</summary>
         public MatchStateBroadcast ClientState { get; private set; }
 
@@ -77,10 +84,7 @@ namespace DreamDuelArena.Network
             results = FindAnyObjectByType<ResultsHudComponent>();
 
             if (results != null)
-            {
                 results.RematchRequested += RequestRematch;
-                results.LeaveRequested += Leave;
-            }
 
             if (manager == null)
                 return;
@@ -92,10 +96,7 @@ namespace DreamDuelArena.Network
         private void OnDestroy()
         {
             if (results != null)
-            {
                 results.RematchRequested -= RequestRematch;
-                results.LeaveRequested -= Leave;
-            }
 
             if (manager == null)
                 return;
@@ -134,13 +135,6 @@ namespace DreamDuelArena.Network
         {
             if (manager != null && manager.IsClientStarted)
                 manager.ClientManager.Broadcast(new RematchRequestBroadcast());
-        }
-
-        /// <summary>Client: leaves the finished match; the server drops its slot and waiting rematch vote.</summary>
-        public void Leave()
-        {
-            if (manager != null && manager.IsClientStarted)
-                manager.ClientManager.StopConnection();
         }
 
         /// <summary>Server: brings a client that has just joined up to date.</summary>
@@ -418,6 +412,9 @@ namespace DreamDuelArena.Network
 
             if (isPhaseChanged && phase == MatchPhase.Finished && SpikeLauncher.AutoRematch)
                 RequestRematch();
+
+            if (isPhaseChanged)
+                ClientPhaseChanged?.Invoke(phase);
 
             if (isPhaseChanged)
             {

@@ -1,16 +1,18 @@
 using System;
 using System.Threading;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 using Cysharp.Threading.Tasks;
 using DreamDuelArena.Application;
 
 namespace DreamDuelArena.Infrastructure.Content
 {
-    /// <summary>Initial scene boot. Network/content services replace this seam in T07/T13.</summary>
+    /// <summary>
+    /// Boots the process: a server needs no scenes here (its arena runs as its own player), a client starts the
+    /// client flow, which loads the menu and later the arena.
+    /// </summary>
     public sealed class UnityAppStartup : IAppStartup
     {
-        public const string MenuScene = "Assets/Game/Scenes/Menu.unity";
+        public const string MenuScene = UnityClientScenes.MenuScene;
 
         public async UniTask<IDisposable> StartAsync(RuntimeMode mode, CancellationToken cancellation)
         {
@@ -22,33 +24,22 @@ namespace DreamDuelArena.Infrastructure.Content
             if (SceneManager.GetSceneByPath(MenuScene).isLoaded)
                 throw new InvalidOperationException("Menu is already loaded outside the application boot.");
 
-            AsyncOperation operation = SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Additive);
+            ClientLaunch launch = ClientLaunch.Parse(Environment.GetCommandLineArgs());
+            ClientFlow flow = new ClientFlow(new UnityClientScenes(), launch);
 
-            if (operation == null)
-                throw new InvalidOperationException("Cannot load Menu scene.");
-
-            // Unity cannot cancel a scene load. Wait for ownership, then let the entry point
-            // release the returned lease if cancellation happened while loading.
-            await operation.ToUniTask();
-            return new SceneLease(SceneManager.GetSceneByPath(MenuScene));
-        }
-
-        private sealed class SceneLease : IDisposable
-        {
-            private Scene scene;
-
-            public SceneLease(Scene scene)
+            try
             {
-                this.scene = scene;
+                // Unity cannot cancel a scene load. The entry point releases the returned flow if cancellation
+                // happened while loading.
+                await flow.StartAsync(cancellation);
+            }
+            catch
+            {
+                flow.Dispose();
+                throw;
             }
 
-            public void Dispose()
-            {
-                if (scene.IsValid() && scene.isLoaded)
-                    SceneManager.UnloadSceneAsync(scene);
-
-                scene = default;
-            }
+            return flow;
         }
 
         private sealed class EmptyLease : IDisposable

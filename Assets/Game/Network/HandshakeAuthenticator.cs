@@ -21,6 +21,9 @@ namespace DreamDuelArena.Network
 
         public override event Action<NetworkConnection, bool> OnAuthenticationResult;
 
+        /// <summary>Client: the server's verdict on this client's handshake.</summary>
+        public event Action<HandshakeResult> ResponseReceived;
+
         public override void InitializeOnce(NetworkManager networkManager)
         {
             base.InitializeOnce(networkManager);
@@ -78,6 +81,8 @@ namespace DreamDuelArena.Network
                 Debug.Log("[Net] handshake accepted");
             else
                 Debug.LogError("[Net] handshake rejected: " + result);
+
+            ResponseReceived?.Invoke(result);
         }
     }
 }

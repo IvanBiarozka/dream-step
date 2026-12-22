@@ -6,10 +6,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using FishNet;
 using FishNet.Managing.Timing;
-using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Network
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>
     /// Records what the spike must measure: the order of Input System updates, Fish-Net tick events and frame
     /// events within a frame, tick rate, RTT and prediction error. No Update: everything is event driven.

@@ -4,6 +4,8 @@ using UnityEngine;
 
 namespace DreamDuelArena.Network
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>
     /// The numbers client and server compare. The content hash is the build version until Addressables
     /// catalogs exist (T13); the config hash covers every motor setting that the replay depends on.

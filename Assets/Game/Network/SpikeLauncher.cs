@@ -1,21 +1,24 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using DreamDuelArena.Gameplay.Pickups;
 using FishNet;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
 using FishNet.Managing.Transporting;
-using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Network
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>
     /// Starts the spike from command-line arguments so server and clients run as separate processes:
     /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1
     /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60  -spike-free-play (server: no match rounds)
     /// -spike-rematch (client: ask for a rematch when the match ends).
-    /// In the Editor without arguments it connects as a human client to localhost.
+    /// Opened alone in the Editor without arguments it hosts. Loaded by the game from the menu (over Bootstrap) it
+    /// starts nothing: ClientSessionComponent connects.
     /// </summary>
     public sealed class SpikeLauncher : MonoBehaviour
     {
@@ -36,6 +39,7 @@ namespace DreamDuelArena.Network
         private float seconds;
         private bool exitOnFinish;
         private bool isFreePlay;
+        private bool hasRole;
 
         public static bool BotRequested { get; private set; }
 
@@ -45,6 +49,10 @@ namespace DreamDuelArena.Network
         private void Start()
         {
             ParseArguments();
+
+            // Loaded by the game over Bootstrap: the menu's session connects, the launcher only keeps the bot flags.
+            if (SceneManager.sceneCount > 1 && !hasRole)
+                return;
 
             NetworkManager manager = InstanceFinder.NetworkManager;
 
@@ -191,6 +199,7 @@ namespace DreamDuelArena.Network
                 {
                     case "-spike-role":
                         role = next;
+                        hasRole = true;
                         break;
                     case "-spike-address":
                         address = next;

@@ -2,6 +2,7 @@
   "name": "DreamDuelArena.Network.FishNet",
   "rootNamespace": "DreamDuelArena.Network",
   "references": [
+    "DreamDuelArena.Application",
     "DreamDuelArena.Gameplay",
     "DreamDuelArena.Loop",
     "DreamDuelArena.Presentation",

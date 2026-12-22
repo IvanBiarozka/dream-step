@@ -40,16 +40,19 @@ namespace DreamDuelArena.Editor
         private static readonly Color EnemyCaptureColor = new Color(1f, 0.35f, 0.3f);
         private static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.8f);
         private static readonly Color ButtonColor = new Color(0.2f, 0.45f, 0.75f);
+        private static readonly Color FieldColor = new Color(0.12f, 0.12f, 0.15f);
+        private static readonly Color HintColor = new Color(1f, 1f, 1f, 0.35f);
 
         /// <summary>The whole HUD under one canvas; returns the canvas object.</summary>
         public static GameObject CreateHud()
         {
-            Transform canvas = CreateCanvas();
+            Transform canvas = CreateCanvas("Hud");
             CreateHealthBar(canvas, false);
             CreateHealthBar(canvas, true);
             CreateActionHud(canvas);
             CreateMatchHud(canvas);
             CreateResults(canvas);
+            CreateConnection(canvas);
 
             return canvas.gameObject;
         }
@@ -70,10 +73,14 @@ namespace DreamDuelArena.Editor
         public static ResultsHudComponent CreateResultsHud() =>
             CreateHud().GetComponentInChildren<ResultsHudComponent>(true);
 
-        private static Transform CreateCanvas()
+        public static ConnectionHudComponent CreateConnectionHud() =>
+            CreateHud().GetComponentInChildren<ConnectionHudComponent>(true);
+
+        /// <summary>A screen-space canvas scaled from the 1920x1080 reference; menus use it too.</summary>
+        public static Transform CreateCanvas(string name)
         {
             GameObject canvasObject = new GameObject(
-                "Hud",
+                name,
                 typeof(Canvas),
                 typeof(CanvasScaler),
                 typeof(GraphicRaycaster));
@@ -86,6 +93,62 @@ namespace DreamDuelArena.Editor
             scaler.matchWidthOrHeight = 0.5f;
 
             return canvasObject.transform;
+        }
+
+        /// <summary>A button anchored at one point of its parent.</summary>
+        public static Button CreateButton(string name, RectTransform parent, string caption, Vector2 anchor, Vector2 at)
+        {
+            RectTransform rect = CreatePanel(name, parent, ButtonColor);
+            Place(rect, anchor, at, new Vector2(ButtonWidth, ButtonHeight));
+
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+
+            Text label = CreateLabel("Label", rect, LabelFontSize);
+            label.text = caption;
+
+            return button;
+        }
+
+        /// <summary>A centred label of one line.</summary>
+        public static Text CreateText(string name, RectTransform parent, int fontSize, Vector2 at, float width)
+        {
+            Text text = CreateLabel(name, parent, fontSize);
+            Place(text.rectTransform, new Vector2(0.5f, 0.5f), at, new Vector2(width, fontSize * LineHeight));
+
+            return text;
+        }
+
+        /// <summary>A one-line text field centred at a point of its parent, with a hint while it is empty.</summary>
+        public static InputField CreateInputField(string name, RectTransform parent, Vector2 at, string hint)
+        {
+            RectTransform rect = CreatePanel(name, parent, FieldColor);
+            Place(rect, new Vector2(0.5f, 0.5f), at, new Vector2(ButtonWidth * 2f + ButtonGap, ButtonHeight));
+
+            Text text = CreateLabel("Text", rect, LabelFontSize);
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            Text placeholder = CreateLabel("Placeholder", rect, LabelFontSize);
+            placeholder.text = hint;
+            placeholder.color = HintColor;
+
+            InputField field = rect.gameObject.AddComponent<InputField>();
+            field.targetGraphic = rect.GetComponent<Image>();
+            field.textComponent = text;
+            field.placeholder = placeholder;
+            field.lineType = InputField.LineType.SingleLine;
+
+            return field;
+        }
+
+        /// <summary>A dark rectangle centred at a point of its parent.</summary>
+        public static RectTransform CreateBox(string name, RectTransform parent, Vector2 at, Vector2 size)
+        {
+            RectTransform box = CreatePanel(name, parent, PanelColor);
+            Place(box, new Vector2(0.5f, 0.5f), at, size);
+
+            return box;
         }
 
         private static void CreateHealthBar(Transform canvas, bool isOpponent)
@@ -190,8 +253,9 @@ namespace DreamDuelArena.Editor
             status.rectTransform.anchorMax = new Vector2(1f, 0.5f);
 
             float offset = (ButtonWidth + ButtonGap) * 0.5f;
-            Button rematch = CreateButton("Rematch", panel, "Реванш", -offset);
-            Button leave = CreateButton("Leave", panel, "В меню", offset);
+            Vector2 bottom = new Vector2(0.5f, 0f);
+            Button rematch = CreateButton("Rematch", panel, "Реванш", bottom, new Vector2(-offset, Margin * 1.5f));
+            Button leave = CreateButton("Leave", panel, "В меню", bottom, new Vector2(offset, Margin * 1.5f));
             panel.gameObject.SetActive(false);
 
             ResultsHudComponent results = root.gameObject.AddComponent<ResultsHudComponent>();
@@ -205,19 +269,26 @@ namespace DreamDuelArena.Editor
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>A button in the lower part of a panel, shifted sideways from its centre.</summary>
-        private static Button CreateButton(string name, RectTransform parent, string caption, float x)
+        // Covers the arena until the match starts; hidden in scripted runs that never show it.
+        private static void CreateConnection(Transform canvas)
         {
-            RectTransform rect = CreatePanel(name, parent, ButtonColor);
-            Place(rect, new Vector2(0.5f, 0f), new Vector2(x, Margin * 1.5f), new Vector2(ButtonWidth, ButtonHeight));
+            RectTransform root = CreateRect("Connection", canvas);
+            Stretch(root);
 
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = rect.GetComponent<Image>();
+            RectTransform panel = CreatePanel("Panel", root, PanelColor);
+            Stretch(panel);
 
-            Text label = CreateLabel("Label", rect, LabelFontSize);
-            label.text = caption;
+            Text status = CreateText("Status", panel, DetailFontSize, new Vector2(0f, Margin * 2f), BannerWidth);
+            Vector2 centre = new Vector2(0.5f, 0.5f);
+            Button cancel = CreateButton("Cancel", panel, "Отмена", centre, new Vector2(0f, -Margin * 2f));
+            panel.gameObject.SetActive(false);
 
-            return button;
+            ConnectionHudComponent connection = root.gameObject.AddComponent<ConnectionHudComponent>();
+            SerializedObject fields = new SerializedObject(connection);
+            fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
+            fields.FindProperty("status").objectReferenceValue = status;
+            fields.FindProperty("cancel").objectReferenceValue = cancel;
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // Two thin bars under the phase line: own progress above, the opponent's below.

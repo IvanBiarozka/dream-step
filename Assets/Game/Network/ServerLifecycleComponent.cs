@@ -8,6 +8,8 @@ using UnityEngine;
 
 namespace DreamDuelArena.Network
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>
     /// Fish-Net glue for ServerLifecycle: opens it when the server starts, frees a slot when a client leaves
     /// and moves time forward on the network tick. It has no Update; with quitOnExit the process ends once

@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using DreamDuelArena.Application;
+using NUnit.Framework;
+
+namespace DreamDuelArena.Tests.EditMode
+{
+    /// <summary>Menu, arena and back: the client flow with scenes that load at once.</summary>
+    public sealed class ClientFlowTests
+    {
+        private FakeScenes scenes;
+        private ClientFlow flow;
+
+        [SetUp]
+        public void SetUp()
+        {
+            scenes = new FakeScenes();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            flow?.Dispose();
+        }
+
+        [Test]
+        public void TheClientStartsInTheMenuWithoutANotice()
+        {
+            Start(default);
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Menu));
+            Assert.That(scenes.Menu.Shown, Is.EqualTo(new[] { ClientNotice.None }));
+        }
+
+        [Test]
+        public void PlayLeavesTheMenuAndConnectsToTheTypedServer()
+        {
+            Start(default);
+
+            scenes.Menu.Play("10.0.0.5:7800");
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Arena));
+            Assert.That(scenes.Log, Is.EqualTo(new[] { "load menu", "unload menu", "load arena" }));
+            Assert.That(scenes.Session.ConnectedTo.Host, Is.EqualTo("10.0.0.5"));
+            Assert.That(scenes.Session.ConnectedTo.Port, Is.EqualTo(7800));
+        }
+
+        [Test]
+        public void ABadAddressStaysInTheMenuAndSaysWhy()
+        {
+            Start(default);
+
+            scenes.Menu.Play("10.0.0.5:port");
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Menu));
+            Assert.That(scenes.Menu.Shown[scenes.Menu.Shown.Count - 1], Is.EqualTo(ClientNotice.InvalidAddress));
+            Assert.That(scenes.Session, Is.Null);
+        }
+
+        [Test]
+        public void ALostConnectionReturnsToTheMenuWithTheReasonAndTheAddress()
+        {
+            Start(default);
+            scenes.Menu.Play("10.0.0.5");
+
+            scenes.Session.End(ClientNotice.ConnectionLost);
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Menu));
+            Assert.That(flow.LastNotice, Is.EqualTo(ClientNotice.ConnectionLost));
+            Assert.That(scenes.Menu.LastAddress, Is.EqualTo("10.0.0.5"));
+            Assert.That(scenes.Log[scenes.Log.Count - 2], Is.EqualTo("unload arena"));
+        }
+
+        [Test]
+        public void HostRunsTheServerOnTheDefaultPort()
+        {
+            Start(default);
+
+            scenes.Menu.Host();
+
+            Assert.That(scenes.Session.HostedPort, Is.EqualTo(ServerAddress.DefaultPort));
+        }
+
+        [Test]
+        public void TheConnectArgumentSkipsTheMenuOnce()
+        {
+            Start(ClientLaunch.Parse(new[] { "game", "-connect", "127.0.0.1:7770" }));
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Arena));
+
+            scenes.Session.End(ClientNotice.MatchOver);
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Menu));
+        }
+
+        [Test]
+        public void AnEndedSessionCannotEndTwice()
+        {
+            Start(default);
+            scenes.Menu.Play("10.0.0.5");
+            FakeSession first = scenes.Session;
+            first.End(ClientNotice.None);
+
+            first.End(ClientNotice.ConnectionLost);
+
+            Assert.That(flow.LastNotice, Is.EqualTo(ClientNotice.None));
+            Assert.That(scenes.Log.FindAll(IsMenuLoad).Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void DisposingUnloadsBothScenes()
+        {
+            Start(default);
+            scenes.Menu.Play("10.0.0.5");
+
+            flow.Dispose();
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Stopped));
+            Assert.That(scenes.Log, Does.Contain("unload arena"));
+        }
+
+        [TestCase("127.0.0.1", "127.0.0.1", 7770)]
+        [TestCase(" game.local:9000 ", "game.local", 9000)]
+        public void AddressesParseWithAnOptionalPort(string text, string host, int port)
+        {
+            bool isParsed = ServerAddress.TryParse(text, out ServerAddress address);
+
+            Assert.That(isParsed, Is.True);
+            Assert.That(address.Host, Is.EqualTo(host));
+            Assert.That(address.Port, Is.EqualTo(port));
+        }
+
+        [TestCase("")]
+        [TestCase(":7770")]
+        [TestCase("host:0")]
+        [TestCase("host:70000")]
+        [TestCase("two words")]
+        public void BrokenAddressesAreRefused(string text)
+        {
+            Assert.That(ServerAddress.TryParse(text, out ServerAddress _), Is.False);
+        }
+
+        private static bool IsMenuLoad(string entry) => entry == "load menu";
+
+        private void Start(ClientLaunch launch)
+        {
+            flow = new ClientFlow(scenes, launch);
+            flow.StartAsync(CancellationToken.None).Forget();
+        }
+
+        private sealed class FakeScenes : IClientScenes
+        {
+            public readonly List<string> Log = new List<string>();
+
+            public FakeMenu Menu { get; private set; }
+            public FakeSession Session { get; private set; }
+
+            public UniTask<IMenuView> LoadMenuAsync(CancellationToken cancellation)
+            {
+                Log.Add("load menu");
+                FakeMenu previous = Menu;
+                Menu = new FakeMenu();
+
+                if (previous != null)
+                    Menu.Shown.AddRange(previous.Shown);
+
+                return UniTask.FromResult<IMenuView>(Menu);
+            }
+
+            public UniTask UnloadMenuAsync()
+            {
+                Log.Add("unload menu");
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask<IMatchSession> LoadArenaAsync(CancellationToken cancellation)
+            {
+                Log.Add("load arena");
+                Session = new FakeSession();
+                return UniTask.FromResult<IMatchSession>(Session);
+            }
+
+            public UniTask UnloadArenaAsync()
+            {
+                Log.Add("unload arena");
+                return UniTask.CompletedTask;
+            }
+
+            public void Quit() => Log.Add("quit");
+        }
+
+        private sealed class FakeMenu : IMenuView
+        {
+            public readonly List<ClientNotice> Shown = new List<ClientNotice>();
+
+            public event Action<string> PlayRequested;
+            public event Action HostRequested;
+            public event Action QuitRequested;
+
+            public string LastAddress { get; private set; }
+
+            public void Show(string address, ClientNotice notice)
+            {
+                LastAddress = address;
+                Shown.Add(notice);
+            }
+
+            public void Play(string address) => PlayRequested?.Invoke(address);
+
+            public void Host() => HostRequested?.Invoke();
+
+            public void Quit() => QuitRequested?.Invoke();
+        }
+
+        private sealed class FakeSession : IMatchSession
+        {
+            public event Action<ClientNotice> Ended;
+
+            public ServerAddress ConnectedTo { get; private set; }
+            public int HostedPort { get; private set; }
+
+            public void Connect(ServerAddress address) => ConnectedTo = address;
+
+            public void Host(ushort port) => HostedPort = port;
+
+            public void End(ClientNotice notice) => Ended?.Invoke(notice);
+        }
+    }
+}
