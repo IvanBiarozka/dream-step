@@ -6,7 +6,8 @@ namespace DreamDuelArena.Application
     public interface IMenuView
     {
         event Action<string> PlayRequested;
-        event Action HostRequested;
+        /// <summary>The player hosts a game on the chosen map (an id of the map catalog).</summary>
+        event Action<string> HostRequested;
         event Action QuitRequested;
 
         /// <summary>The settings the menu's settings screen edits; given once, right after loading.</summary>

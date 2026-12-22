@@ -32,5 +32,9 @@ namespace DreamDuelArena.Presentation
             notice != ClientNotice.None && notice != ClientNotice.MatchOver;
 
         public static string ConnectingText(string address) => $"Подключение к {address}…";
+
+        /// <summary>The map the Host button will create the game on.</summary>
+        public static string MapText(string displayName) =>
+            string.IsNullOrEmpty(displayName) ? "Карта: нет карт" : $"Карта: {displayName}";
     }
 }

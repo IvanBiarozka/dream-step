@@ -75,13 +75,14 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
-        public void HostRunsTheServerOnTheDefaultPort()
+        public void HostRunsTheServerOnTheDefaultPortWithTheChosenMap()
         {
             Start(default);
 
-            scenes.Menu.Host();
+            scenes.Menu.Host("flat");
 
             Assert.That(scenes.Session.HostedPort, Is.EqualTo(ServerAddress.DefaultPort));
+            Assert.That(scenes.Session.HostedMap, Is.EqualTo("flat"));
         }
 
         [Test]
@@ -230,7 +231,7 @@ namespace DreamDuelArena.Tests.EditMode
             public readonly List<ClientNotice> Shown = new List<ClientNotice>();
 
             public event Action<string> PlayRequested;
-            public event Action HostRequested;
+            public event Action<string> HostRequested;
             public event Action QuitRequested;
 
             public string LastAddress { get; private set; }
@@ -246,7 +247,7 @@ namespace DreamDuelArena.Tests.EditMode
 
             public void Play(string address) => PlayRequested?.Invoke(address);
 
-            public void Host() => HostRequested?.Invoke();
+            public void Host(string mapId) => HostRequested?.Invoke(mapId);
 
             public void Quit() => QuitRequested?.Invoke();
         }
@@ -263,7 +264,13 @@ namespace DreamDuelArena.Tests.EditMode
 
             public void Connect(ServerAddress address) => ConnectedTo = address;
 
-            public void Host(ushort port) => HostedPort = port;
+            public string HostedMap { get; private set; }
+
+            public void Host(ushort port, string mapId)
+            {
+                HostedPort = port;
+                HostedMap = mapId;
+            }
 
             public void End(ClientNotice notice) => Ended?.Invoke(notice);
         }

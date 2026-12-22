@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using DreamDuelArena.Gameplay.Maps;
 using DreamDuelArena.Gameplay.Match;
 using DreamDuelArena.Presentation;
 using DreamDuelArena.Server;
@@ -25,7 +26,7 @@ namespace DreamDuelArena.Network
 
         [SerializeField] private MatchSettings settings = new MatchSettings();
 
-        [Tooltip("Technical boundary of the map: leaving this box loses the round.")]
+        [Tooltip("Technical boundary when no map scene sets one: leaving this box loses the round.")]
         [SerializeField] private Vector3 arenaCenter = new Vector3(0f, 10f, 0f);
 
         [SerializeField] private Vector3 arenaSize = new Vector3(60f, 40f, 60f);
@@ -39,6 +40,8 @@ namespace DreamDuelArena.Network
         private MatchSystem system;
         private ServerLifecycleComponent lifecycle;
         private CapturePointComponent capturePoint;
+        private MapLoadCoordinatorComponent maps;
+        private Bounds arena;
         private PlayerSpawner spawner;
         private MatchHudComponent hud;
         private ResultsHudComponent results;
@@ -83,6 +86,8 @@ namespace DreamDuelArena.Network
             lifecycle = GetComponent<ServerLifecycleComponent>();
             spawner = GetComponent<PlayerSpawner>();
             capturePoint = FindAnyObjectByType<CapturePointComponent>();
+            maps = GetComponent<MapLoadCoordinatorComponent>();
+            arena = new Bounds(arenaCenter, arenaSize);
             hud = FindAnyObjectByType<MatchHudComponent>();
             results = FindAnyObjectByType<ResultsHudComponent>();
 
@@ -131,6 +136,19 @@ namespace DreamDuelArena.Network
 
             if (happened != MatchEvent.None || HasVisibleChange())
                 Publish();
+        }
+
+        /// <summary>The loaded map brings its own capture point and technical boundary.</summary>
+        public void UseMap(MapComponent map)
+        {
+            arena = map.Bounds;
+            capturePoint = null;
+
+            foreach (GameObject root in map.gameObject.scene.GetRootGameObjects())
+            {
+                if (capturePoint == null)
+                    capturePoint = root.GetComponentInChildren<CapturePointComponent>();
+            }
         }
 
         /// <summary>Client: asks the server to play the finished match again.</summary>
@@ -231,6 +249,13 @@ namespace DreamDuelArena.Network
             if (!isFull || adapters.Count < MatchState.Slots)
                 return MatchEvent.None;
 
+            // The first round waits until both clients have loaded the server's map.
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+            {
+                if (maps != null && !maps.IsReady(adapters[slot].OwnerId))
+                    return MatchEvent.None;
+            }
+
             for (int slot = 0; slot < MatchState.Slots; slot++)
                 ownerIds[slot] = adapters[slot].OwnerId;
 
@@ -256,7 +281,7 @@ namespace DreamDuelArena.Network
                 return new MatchContestant(true, false, false);
 
             Vector3 feet = adapter.Move.State.Position;
-            bool isOut = !new Bounds(arenaCenter, arenaSize).Contains(feet);
+            bool isOut = !arena.Contains(feet);
             bool isInZone = capturePoint != null && capturePoint.Contains(feet);
 
             return new MatchContestant(adapter.Combat.IsAlive, isOut, isInZone);

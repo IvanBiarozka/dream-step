@@ -14,6 +14,6 @@ namespace DreamDuelArena.Application
         void Connect(ServerAddress address);
 
         /// <summary>Runs the server in this process and joins it; the opponent connects to this machine.</summary>
-        void Host(ushort port);
+        void Host(ushort port, string mapId);
     }
 }

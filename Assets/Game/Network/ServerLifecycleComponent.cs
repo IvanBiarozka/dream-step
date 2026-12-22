@@ -43,7 +43,7 @@ namespace DreamDuelArena.Network
             manager.ServerManager.RegisterBroadcast<ClientHeartbeatBroadcast>(OnHeartbeat, false);
             Lifecycle.StateChanged += OnStateChanged;
 
-            if (manager.ServerManager.Started)
+            if (manager.ServerManager.Started && !WaitsForMap())
                 Lifecycle.Open();
         }
 
@@ -86,9 +86,12 @@ namespace DreamDuelArena.Network
 
         private void OnServerConnectionState(ServerConnectionStateArgs args)
         {
-            if (args.ConnectionState == LocalConnectionState.Started)
+            if (args.ConnectionState == LocalConnectionState.Started && !WaitsForMap())
                 Lifecycle.Open();
         }
+
+        // With a map loader, players are let in only once the map has loaded (MapLoadCoordinatorComponent opens).
+        private bool WaitsForMap() => GetComponent<MapLoadCoordinatorComponent>() != null;
 
         private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
         {

@@ -10,7 +10,10 @@
     "UnityEngine.UI",
     "FishNet.Runtime",
     "Unity.InputSystem",
-    "DreamDuelArena.Diagnostics"
+    "DreamDuelArena.Diagnostics",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.ResourceManager"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,

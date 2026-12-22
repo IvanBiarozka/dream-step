@@ -200,19 +200,8 @@ namespace DreamDuelArena.Editor
             return material;
         }
 
-        private static Material LoadOrCreate(string path, string shaderName)
-        {
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-
-            if (material != null)
-                return material;
-
-            material = new Material(Shader.Find(shaderName));
-            AssetDatabase.CreateAsset(material, path);
-            return material;
-        }
-
-        private static void Block(
+        /// <summary>A coloured box of the greybox; isWallRun marks it as a wall the player can run along.</summary>
+        public static void Block(
             string name,
             Vector3 center,
             Vector3 size,
@@ -228,6 +217,18 @@ namespace DreamDuelArena.Editor
 
             if (isWallRun)
                 go.AddComponent<WallRunSurfaceComponent>();
+        }
+
+        private static Material LoadOrCreate(string path, string shaderName)
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+
+            if (material != null)
+                return material;
+
+            material = new Material(Shader.Find(shaderName));
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
     }
 }

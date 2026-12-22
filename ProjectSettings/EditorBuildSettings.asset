@@ -15,4 +15,5 @@ EditorBuildSettings:
     path: Assets/Game/Scenes/Spike.unity
     guid: 3e580394b9aca45fbb0957bd2eb35ae0
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: b503c13915d334fb0bad108edb469d79, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

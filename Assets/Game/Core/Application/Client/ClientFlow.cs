@@ -66,24 +66,25 @@ namespace DreamDuelArena.Application
             }
 
             address = text.Trim();
-            EnterArenaAsync(target, false).Forget();
+            EnterArenaAsync(target, false, null).Forget();
         }
 
         private void OnPlayRequested(string text) => Play(text);
 
-        private void OnHostRequested()
+        private void OnHostRequested(string mapId)
         {
             if (isBusy || isDisposed)
                 return;
 
-            EnterArenaAsync(new ServerAddress(ServerAddress.LocalHost, ServerAddress.DefaultPort), true).Forget();
+            ServerAddress local = new ServerAddress(ServerAddress.LocalHost, ServerAddress.DefaultPort);
+            EnterArenaAsync(local, true, mapId).Forget();
         }
 
         private void OnQuitRequested() => scenes.Quit();
 
         private void OnSessionEnded(ClientNotice notice) => ReturnToMenuAsync(notice).Forget();
 
-        private async UniTaskVoid EnterArenaAsync(ServerAddress target, bool isHost)
+        private async UniTaskVoid EnterArenaAsync(ServerAddress target, bool isHost, string mapId)
         {
             isBusy = true;
             State = ClientFlowState.Loading;
@@ -101,7 +102,7 @@ namespace DreamDuelArena.Application
             isBusy = false;
 
             if (isHost)
-                session.Host(target.Port);
+                session.Host(target.Port, mapId);
             else
                 session.Connect(target);
         }

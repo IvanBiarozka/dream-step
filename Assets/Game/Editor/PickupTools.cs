@@ -32,7 +32,10 @@ namespace DreamDuelArena.Editor
             new Vector3(12f, ItemHeight, -2f),
         };
 
-        public static void PlaceSpikePickups()
+        public static void PlaceSpikePickups() => PlaceItems(MedkitPositions, AmmoPositions);
+
+        /// <summary>Medkits and shuriken points (two shurikens each) at these places, under one "Pickups".</summary>
+        public static void PlaceItems(Vector3[] medkits, Vector3[] ammoPoints)
         {
             GameObject medkit = AssetDatabase.LoadAssetAtPath<GameObject>(MedkitPrefabPath);
             GameObject ammo = AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPrefabPath);
@@ -46,11 +49,11 @@ namespace DreamDuelArena.Editor
 
             Transform parent = new GameObject("Pickups").transform;
 
-            for (int i = 0; i < MedkitPositions.Length; i++)
-                Place(medkit, parent, MedkitPositions[i]);
+            for (int i = 0; i < medkits.Length; i++)
+                Place(medkit, parent, medkits[i]);
 
-            for (int i = 0; i < AmmoPositions.Length; i++)
-                Place(ammo, parent, AmmoPositions[i]);
+            for (int i = 0; i < ammoPoints.Length; i++)
+                Place(ammo, parent, ammoPoints[i]);
         }
 
         private static GameObject CreateMedkitPrefab()

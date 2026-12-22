@@ -9,7 +9,9 @@
     "DreamDuelArena.Server",
     "FishNet.Runtime",
     "Unity.InputSystem",
-    "DreamDuelArena.Diagnostics"
+    "DreamDuelArena.Diagnostics",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,

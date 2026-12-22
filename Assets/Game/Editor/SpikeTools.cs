@@ -18,8 +18,8 @@ using UnityEditor.SceneManagement;
 namespace DreamDuelArena.Editor
 {
     /// <summary>
-    /// T07a helpers: builds the spike scene/prefab and the server and client players.
-    /// Not part of the game flow.
+    /// T07a helpers: builds the arena shell scene (network, HUD, camera; the map is loaded into it), the player
+    /// prefab and the server and client players.
     /// </summary>
     public static class SpikeTools
     {
@@ -29,20 +29,6 @@ namespace DreamDuelArena.Editor
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
         private const int BytesPerMegabyte = 1048576;
         private const ushort TickRate = 60;
-        private const float SpawnHeight = 0.03f;
-        private const float CaptureDiscDiameter = 5f; // twice the default zone radius
-        private const float CaptureDiscThickness = 0.02f;
-
-        // Between the spawns, clear of the dash barrier and the items.
-        private static readonly Vector3 CapturePointPosition = new Vector3(4f, 0.01f, -10f);
-        private static readonly Color CaptureColor = new Color(0.95f, 0.85f, 0.2f);
-
-        // Next to the wall-run wall for odd owner ids (the wall bot) and in open floor for even ones.
-        private static readonly Vector3[] SpawnPositions =
-        {
-            new Vector3(0f, SpawnHeight, -4f),
-            new Vector3(15.37f, SpawnHeight, -6f),
-        };
 
         [MenuItem("Tools/Dream Duel Arena/Spike/Create Spike Scene")]
         public static void CreateSpikeScene()
@@ -121,25 +107,6 @@ namespace DreamDuelArena.Editor
 
             HudTools.CreateHud();
             HudTools.CreateEventSystem();
-            PlaygroundTools.ApplyLighting();
-            PlaygroundTools.CreateObstacles();
-            PickupTools.PlaceSpikePickups();
-            CreateCapturePoint();
-        }
-
-        private static Transform[] CreateSpawnPoints(Transform parent)
-        {
-            Transform[] points = new Transform[SpawnPositions.Length];
-
-            for (int i = 0; i < points.Length; i++)
-            {
-                GameObject point = new GameObject("Spawn" + i);
-                point.transform.SetParent(parent, false);
-                point.transform.position = SpawnPositions[i];
-                points[i] = point.transform;
-            }
-
-            return points;
         }
 
         private static void CreateNetworkObjects(GameObject prefab)
@@ -184,6 +151,7 @@ namespace DreamDuelArena.Editor
             conditionSettings.FindProperty("profiles").objectReferenceValue = NetworkProfileTools.LoadOrCreate();
             conditionSettings.ApplyModifiedPropertiesWithoutUndo();
             network.AddComponent<NetworkMetricsComponent>();
+            AddMapLoading(network);
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)
@@ -195,7 +163,7 @@ namespace DreamDuelArena.Editor
 
             PlayerSpawner spawner = network.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(prefab.GetComponent<NetworkObject>());
-            spawner.Spawns = CreateSpawnPoints(network.transform);
+            spawner.Spawns = new Transform[0]; // the map brings its spawns (MapLoadCoordinatorComponent)
 
             GameObject spikes = new GameObject("Spike", typeof(SpikeProbe), typeof(SpikeLauncher));
             Debug.Log("Spike: created " + spikes.name);
@@ -217,18 +185,26 @@ namespace DreamDuelArena.Editor
             predictionSettings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // A flat disc without a collider marks the zone; the zone itself is CapturePointComponent's cylinder.
-        private static void CreateCapturePoint()
+        /// <summary>
+        /// Maps come from Addressables through Fish-Net's scene manager (one processor for both), and the
+        /// coordinator picks the map from the catalog and checks that every client has the same one.
+        /// </summary>
+        private static void AddMapLoading(GameObject network)
         {
-            GameObject point = new GameObject("CapturePoint", typeof(CapturePointComponent));
-            point.transform.position = CapturePointPosition;
+            AddressableSceneProcessor processor = network.AddComponent<AddressableSceneProcessor>();
+            FishNet.Managing.Scened.SceneManager scenes = network.GetComponent<FishNet.Managing.Scened.SceneManager>();
 
-            GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.DestroyImmediate(disc.GetComponent<Collider>());
-            disc.name = "Zone";
-            disc.transform.SetParent(point.transform, false);
-            disc.transform.localScale = new Vector3(CaptureDiscDiameter, CaptureDiscThickness, CaptureDiscDiameter);
-            disc.GetComponent<Renderer>().sharedMaterial = PlaygroundTools.ColorMaterial("CapturePoint", CaptureColor);
+            if (scenes == null)
+                scenes = network.AddComponent<FishNet.Managing.Scened.SceneManager>();
+
+            SerializedObject sceneSettings = new SerializedObject(scenes);
+            sceneSettings.FindProperty("_sceneProcessor").objectReferenceValue = processor;
+            sceneSettings.ApplyModifiedPropertiesWithoutUndo();
+
+            MapLoadCoordinatorComponent maps = network.AddComponent<MapLoadCoordinatorComponent>();
+            SerializedObject mapSettings = new SerializedObject(maps);
+            mapSettings.FindProperty("catalog").objectReferenceValue = MapTools.LoadOrCreateCatalog();
+            mapSettings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void AddProjectileViews(GameObject network)
@@ -258,6 +234,10 @@ namespace DreamDuelArena.Editor
                 Debug.LogError("Spike: create the scene first (Create Spike Scene).");
                 return;
             }
+
+            // The map scenes travel as Addressables content, not as build scenes.
+            if (!MapTools.BuildContent())
+                return;
 
             StandaloneBuildSubtarget previousSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
             EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;

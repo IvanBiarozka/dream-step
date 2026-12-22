@@ -105,8 +105,13 @@ namespace DreamDuelArena.Network
             manager.ClientManager.StartConnection();
         }
 
-        public void Host(ushort port)
+        public void Host(ushort port, string mapId)
         {
+            MapLoadCoordinatorComponent maps = GetComponent<MapLoadCoordinatorComponent>();
+
+            if (maps != null)
+                maps.RequestedMapId = mapId;
+
             isHosting = true;
             manager.TransportManager.Transport.SetPort(port);
             manager.ServerManager.StartConnection();

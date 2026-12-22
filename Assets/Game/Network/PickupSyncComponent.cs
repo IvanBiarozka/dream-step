@@ -54,6 +54,14 @@ namespace DreamDuelArena.Network
             return found;
         }
 
+        /// <summary>A new map was loaded: its item points replace whatever was known before.</summary>
+        public void UseMap()
+        {
+            points = null;
+            states.Clear();
+            CollectPoints();
+        }
+
         /// <summary>Server: shows the new counts here and on every client.</summary>
         public void Publish()
         {

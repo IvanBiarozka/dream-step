@@ -3,6 +3,7 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using DreamDuelArena.Diagnostics;
+using DreamDuelArena.Gameplay.Maps;
 using DreamDuelArena.Gameplay.Pickups;
 using FishNet;
 using FishNet.Component.Spawning;
@@ -19,7 +20,8 @@ namespace DreamDuelArena.Network
     /// -spike-rematch (client: ask for a rematch when the match ends)  -spike-jitter 15 (extra random delay, ms)
     /// -spike-strafe (duel: the second bot strafes with its block up)  -lag-probe DIR (see LagProbeComponent)
     /// -lag-policy current (server: judge swords against the present, the T12a baseline)  -lag-rewind-ms 250
-    /// -net-profile NAME (a profile of NetworkProfiles.asset, for every process)  -net-stats FILE (client CSV).
+    /// -net-profile NAME (a profile of NetworkProfiles.asset, for every process)  -net-stats FILE (client CSV)
+    /// -map ID (server: which map of the catalog to load).
     /// Opened alone in the Editor without arguments it hosts. Loaded by the game from the menu (over Bootstrap) it
     /// starts nothing: ClientSessionComponent connects.
     /// </summary>
@@ -43,6 +45,8 @@ namespace DreamDuelArena.Network
         private string lagProbeDirectory;
         private string profileName;
         private string netStatsPath;
+        private string mapId;
+        private MapLoadCoordinatorComponent maps;
         private bool isCurrentTickPolicy;
         private int rewindLimitMs = -1;
         private double loss;
@@ -80,7 +84,15 @@ namespace DreamDuelArena.Network
 
             GetComponent<SpikeProbe>()?.Configure(role);
 
-            if (PlayerBotInput.IsDuel)
+            maps = manager.GetComponent<MapLoadCoordinatorComponent>();
+
+            if (maps != null)
+                maps.RequestedMapId = mapId;
+
+            // Duel spots are set on the map, so they wait for it (or apply at once in a scene without a loader).
+            if (PlayerBotInput.IsDuel && maps != null)
+                maps.MapBound += OnMapBound;
+            else if (PlayerBotInput.IsDuel)
                 PlaceDuelSpawns(manager);
 
             ServerLifecycleComponent lifecycle = manager.GetComponent<ServerLifecycleComponent>();
@@ -148,6 +160,14 @@ namespace DreamDuelArena.Network
                 }
             }
         }
+
+        private void OnDestroy()
+        {
+            if (maps != null)
+                maps.MapBound -= OnMapBound;
+        }
+
+        private void OnMapBound(MapComponent map) => PlaceDuelSpawns(InstanceFinder.NetworkManager);
 
         // Two players two metres apart, facing each other, so a swing reaches.
         private void PlaceDuelSpawns(NetworkManager manager)
@@ -252,6 +272,9 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-jitter":
                         int.TryParse(next, out jitterMs);
+                        break;
+                    case "-map":
+                        mapId = next;
                         break;
                     case "-net-profile":
                         profileName = next;

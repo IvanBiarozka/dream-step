@@ -136,3 +136,7 @@ secrets/
 !/Tools/CompileChecks/UnityCompile.csproj
 /Tools/**/bin/
 /Tools/**/obj/
+
+# Addressables: content state is rewritten by every content build (only needed for content updates)
+Assets/AddressableAssetsData/*/addressables_content_state.bin
+Assets/AddressableAssetsData/*/addressables_content_state.bin.meta
