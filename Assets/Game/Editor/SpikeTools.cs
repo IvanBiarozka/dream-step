@@ -101,6 +101,7 @@ namespace DreamDuelArena.Editor
             predictionSettings.FindProperty("_enableStateForwarding").boolValue = true;
             predictionSettings.ApplyModifiedPropertiesWithoutUndo();
 
+            player.AddComponent<RemoteInterpolationComponent>();
             player.AddComponent<PlayerNetworkAdapter>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(player, PrefabPath);
@@ -176,6 +177,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ClientSessionComponent>();
             network.AddComponent<ClientCameraComponent>();
             network.AddComponent<ClientControlComponent>();
+            network.AddComponent<LagProbeComponent>();
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)

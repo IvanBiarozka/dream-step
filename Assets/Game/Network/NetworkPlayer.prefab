@@ -61,6 +61,9 @@ PrefabInstance:
       addedObject: {fileID: 5120128926984059110}
     - targetCorrespondingSourceObject: {fileID: 3812839684662472735, guid: 58507b04240ae4177853d1785c8a17d2, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 3350349323617464146}
+    - targetCorrespondingSourceObject: {fileID: 3812839684662472735, guid: 58507b04240ae4177853d1785c8a17d2, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 3761018174987739425}
   m_SourcePrefab: {fileID: 100100000, guid: 58507b04240ae4177853d1785c8a17d2, type: 3}
 --- !u!1 &2872379010238602293 stripped
@@ -125,6 +128,20 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!114 &3350349323617464146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2872379010238602293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fab0655ff10248beada6498f1aeafad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DreamDuelArena.Network.FishNet::DreamDuelArena.Network.RemoteInterpolationComponent
+  delayTicks: 3
+  maxExtrapolationTicks: 2
 --- !u!114 &3761018174987739425
 MonoBehaviour:
   m_ObjectHideFlags: 0

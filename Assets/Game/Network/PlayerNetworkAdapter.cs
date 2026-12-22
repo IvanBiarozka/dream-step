@@ -41,6 +41,7 @@ namespace DreamDuelArena.Network
         private ClientProjectileComponent projectileView;
         private MatchNetworkComponent match;
         private ActionHudComponent actionHud;
+        private RemoteInterpolationComponent interpolation;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -74,6 +75,7 @@ namespace DreamDuelArena.Network
             move = GetComponent<PlayerMoveComponent>();
             action = GetComponent<PlayerActionComponent>();
             combat = GetComponent<PlayerCombatComponent>();
+            interpolation = GetComponent<RemoteInterpolationComponent>();
             damageTaken.OnChange += OnDamageTakenChanged;
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
@@ -101,7 +103,15 @@ namespace DreamDuelArena.Network
                 projectileView = NetworkManager.GetComponent<ClientProjectileComponent>();
             }
 
+            // The other player is drawn from server snapshots; a host already has the true state of everyone.
+            if (IsClientStarted && !local && !IsServerStarted && interpolation != null)
+                interpolation.Activate(TimeManager);
+
             match = NetworkManager.GetComponent<MatchNetworkComponent>();
+            LagProbeComponent probe = NetworkManager.GetComponent<LagProbeComponent>();
+
+            if (probe != null)
+                probe.Register(this);
 
             if (IsServerStarted)
                 lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
@@ -213,7 +223,10 @@ namespace DreamDuelArena.Network
             uint tick = TimeManager.LocalTick;
 
             if (Bot)
-                return new PlayerReplicateData(PlayerBotInput.Build(tick, OwnerId));
+            {
+                PlayerMoveState state = move.State;
+                return new PlayerReplicateData(PlayerBotInput.Build(tick, OwnerId, state.Position, state.Yaw));
+            }
 
             // A dead player stands still; the server plays neutral input for it too.
             if (!combat.IsAlive)
@@ -272,6 +285,9 @@ namespace DreamDuelArena.Network
 
             if (IsOwner && !IsServerStarted)
                 RecordPredictionError(rd);
+
+            if (!IsOwner && interpolation != null && interpolation.IsActive)
+                interpolation.Push(rd.GetTick(), rd.Move);
 
             PlayerSnapshot snapshot = rd.ToSnapshot();
             move.Restore(snapshot);

@@ -16,7 +16,8 @@ namespace DreamDuelArena.Network
     /// Starts the spike from command-line arguments so server and clients run as separate processes:
     /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1
     /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60  -spike-free-play (server: no match rounds)
-    /// -spike-rematch (client: ask for a rematch when the match ends).
+    /// -spike-rematch (client: ask for a rematch when the match ends)  -spike-jitter 15 (extra random delay, ms)
+    /// -spike-strafe (duel: the second bot strafes with its block up)  -lag-probe DIR (see LagProbeComponent).
     /// Opened alone in the Editor without arguments it hosts. Loaded by the game from the menu (over Bootstrap) it
     /// starts nothing: ClientSessionComponent connects.
     /// </summary>
@@ -35,11 +36,15 @@ namespace DreamDuelArena.Network
         private string role = Application.isEditor ? HostRole : ClientRole;
         private string address = HostAddress;
         private long latencyMs;
+        private int jitterMs;
+        private string lagProbeDirectory;
         private double loss;
         private float seconds;
         private bool exitOnFinish;
         private bool isFreePlay;
         private bool hasRole;
+        private System.Random jitterRandom;
+        private LatencySimulator simulator;
 
         public static bool BotRequested { get; private set; }
 
@@ -78,6 +83,7 @@ namespace DreamDuelArena.Network
                 match.IsMatchEnabled = !isFreePlay;
 
             ConfigureLatencySimulator(manager);
+            EnableLagProbe(manager);
             StartConnections(manager);
 
             Debug.Log($"[Spike] role={role} address={address} latency={latencyMs}ms loss={loss} bot={BotRequested}");
@@ -164,15 +170,25 @@ namespace DreamDuelArena.Network
             }
         }
 
+        /// <summary>
+        /// Fish-Net delays only what this process sends, so a profile is applied to the server and both clients.
+        /// Jitter: every tick the delay of new packets is drawn again between latency and latency + jitter.
+        /// </summary>
         private void ConfigureLatencySimulator(NetworkManager manager)
         {
-            if (latencyMs <= 0 && loss <= 0d)
+            if (latencyMs <= 0 && loss <= 0d && jitterMs <= 0)
                 return;
 
-            LatencySimulator simulator = manager.TransportManager.LatencySimulator;
+            simulator = manager.TransportManager.LatencySimulator;
             simulator.SetEnabled(true);
             simulator.SetLatency(latencyMs);
             simulator.SetPacketLoss(loss);
+
+            if (jitterMs > 0)
+            {
+                jitterRandom = new System.Random(Environment.TickCount);
+                manager.TimeManager.OnTick += DrawJitter;
+            }
 
             if (!Debug.isDebugBuild && !Application.isEditor)
                 Debug.LogWarning("Latency simulator only works in the Editor and development builds.");
@@ -207,6 +223,15 @@ namespace DreamDuelArena.Network
                     case "-spike-latency":
                         long.TryParse(next, out latencyMs);
                         break;
+                    case "-spike-jitter":
+                        int.TryParse(next, out jitterMs);
+                        break;
+                    case "-lag-probe":
+                        lagProbeDirectory = next;
+                        break;
+                    case "-spike-strafe":
+                        PlayerBotInput.IsStrafe = true;
+                        break;
                     case "-spike-loss":
                         double.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out loss);
                         break;
@@ -234,6 +259,16 @@ namespace DreamDuelArena.Network
                 }
             }
         }
+
+        private void EnableLagProbe(NetworkManager manager)
+        {
+            LagProbeComponent probe = manager.GetComponent<LagProbeComponent>();
+
+            if (probe != null && !string.IsNullOrEmpty(lagProbeDirectory))
+                probe.Enable(lagProbeDirectory, role);
+        }
+
+        private void DrawJitter() => simulator.SetLatency(latencyMs + jitterRandom.Next(0, jitterMs + 1));
 
         private void Quit()
         {

@@ -24,6 +24,9 @@ namespace DreamDuelArena.Gameplay.Player
 
         public Vector3 LeanAxis { get; private set; } = Vector3.forward;
 
+        /// <summary>The visible body under the root; presentation may move it, the simulation never reads it.</summary>
+        public Transform Body => body;
+
         public void Initialize(Vector3 position, float yaw)
         {
             state = new PlayerMoveState { Position = position, Yaw = yaw };

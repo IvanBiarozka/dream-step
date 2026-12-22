@@ -32,15 +32,26 @@ namespace DreamDuelArena.Network
         private const uint DuelFirstSwingOffset = 10;
         private const uint DuelSecondSwingOffset = 30;
         private const uint DuelBlockUntilTick = 400;
+        private const float StrafeHalfWidth = 1.5f;
+        private const uint StrafeSwingChance = 20; // one tick in 20 on average
+        private const uint StrafeThrowChance = 60;
 
         // In the swing recovery of the first bot: two land on the raised block, the last one on an open target.
         private static readonly uint[] DuelThrowTicks = { 150, 270, 510 };
         private const float TurnAroundLookCounts = 1800f; // 180 degrees at the look scale
 
+        private static float strafeSide = 1f;
+
         /// <summary>
         /// Duel bots face each other: owner 0 swings and throws shurikens, owner 1 blocks first and then swings back.
         /// </summary>
         public static bool IsDuel { get; set; }
+
+        /// <summary>
+        /// Duel variant for lag measurements: the second bot strafes left and right with its block up, so swings and
+        /// shurikens meet a moving target and nobody dies.
+        /// </summary>
+        public static bool IsStrafe { get; set; }
 
         /// <summary>A hostile bot sends NaN movement after a while: the server must reject it and drop it.</summary>
         public static bool IsHostile { get; set; }
@@ -50,7 +61,8 @@ namespace DreamDuelArena.Network
 
         public static void Stop() => IsStopped = true;
 
-        public static PlayerInputFrame Build(uint tick, int ownerId)
+        /// <param name="position">Where the bot stands now; only the strafer steers by it (and by its yaw).</param>
+        public static PlayerInputFrame Build(uint tick, int ownerId, Vector3 position, float yaw)
         {
             if (IsStopped)
                 return new PlayerInputFrame(tick, 1, tick, 0f, 0f, 0f, 0f, 0, 0, 0);
@@ -59,14 +71,18 @@ namespace DreamDuelArena.Network
                 return new PlayerInputFrame(tick, 1, tick, float.NaN, 1f, 0f, 0f, 0, 0, 0);
 
             if (IsDuel)
-                return Duel(tick, ownerId);
+                return Duel(tick, ownerId, position, yaw);
 
             return ownerId % 2 == 0 ? Circle(tick) : WallHop(tick);
         }
 
-        private static PlayerInputFrame Duel(uint tick, int ownerId)
+        private static PlayerInputFrame Duel(uint tick, int ownerId, Vector3 position, float yaw)
         {
             bool isFirst = ownerId % 2 == 0;
+
+            if (IsStrafe)
+                return isFirst ? StrafeAttacker(tick) : Strafer(tick, position, yaw);
+
             bool isBlocking = !isFirst && tick < DuelBlockUntilTick;
             uint offset = isFirst ? DuelFirstSwingOffset : DuelSecondSwingOffset;
             bool isSwinging = !isBlocking && tick % DuelSwingPeriodTicks == offset;
@@ -86,6 +102,49 @@ namespace DreamDuelArena.Network
                 isBlocking ? InputButtons.Block : InputButtons.None,
                 pressed,
                 InputButtons.None);
+        }
+
+        /// <summary>
+        /// Swings and throws on scattered ticks: at a fixed period they would always meet the strafer at the same
+        /// point of its run, and the measurement would show the phase, not the lag.
+        /// </summary>
+        private static PlayerInputFrame StrafeAttacker(uint tick)
+        {
+            InputButtons pressed = InputButtons.None;
+            uint scattered = Scatter(tick);
+
+            if (scattered % StrafeSwingChance == 0)
+                pressed |= InputButtons.Attack;
+
+            if (scattered % StrafeThrowChance == 1)
+                pressed |= InputButtons.Throw;
+
+            return new PlayerInputFrame(tick, 1, tick, 0f, 0f, 0f, 0f, InputButtons.None, pressed, InputButtons.None);
+        }
+
+        private static uint Scatter(uint tick)
+        {
+            uint hash = unchecked(tick * 2654435761u);
+
+            return hash ^ (hash >> 15);
+        }
+
+        /// <summary>
+        /// Runs across the attacker's line (x = 0, the duel spots) and turns beyond StrafeHalfWidth on either side,
+        /// so it keeps crossing the reach of the sword whatever tick it started on.
+        /// </summary>
+        private static PlayerInputFrame Strafer(uint tick, Vector3 position, float yaw)
+        {
+            if (position.x > StrafeHalfWidth)
+                strafeSide = -1f;
+            else if (position.x < -StrafeHalfWidth)
+                strafeSide = 1f;
+
+            // strafeSide is along world x; the move axis is along the bot's own right, which turns with its yaw.
+            float rightAlongX = Mathf.Cos(yaw * Mathf.Deg2Rad);
+            float moveX = rightAlongX >= 0f ? strafeSide : -strafeSide;
+
+            return new PlayerInputFrame(tick, 1, tick, moveX, 0f, 0f, 0f, InputButtons.Block, 0, 0);
         }
 
         private static PlayerInputFrame Circle(uint tick)

@@ -180,7 +180,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Depends:** T07. **Interfaces:** NetworkMetrics (RTT, jitter, loss, correction distance, reconcile count/s, input queue depth, tick backlog) только read-only для UI; профиль задержки задаётся конфигом, не кодом gameplay.
 
 - [ ] Метрики собираются без аллокаций в тике; оверлей включается клавишей/настройкой и отсутствует на сервере.
-- [ ] Профили плохой сети (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%, burst-loss) переключаются без пересборки; применяются только в Editor/Development build.
+- [ ] Профили плохой сети (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%, burst-loss) переключаются без пересборки; применяются только в Editor/Development build. Частично (T12a, 2026-12-22): RTT/jitter/loss — флаги запуска для сервера и клиентов; burst-loss нет; профиль одной настройкой (конфигом) не задаётся.
 - [ ] Записать числа correction distance в CSV/лог для сравнений в T12a.
 - [ ] **Готово:** по оверлею и логу видно, когда клиент расходится с сервером; вся матрица T12a воспроизводится одной настройкой.
 
@@ -247,12 +247,12 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T12a 🔴 P0 — Интерполяция и измеренный baseline
 
-**Files:** Network/RemotePlayerInterpolation.cs; Tests/Network/BaselineTests.cs; docs/decisions/lag-baseline.md.
+**Files:** Network/RemotePlayerInterpolation.cs; Tests/Network/BaselineTests.cs; docs/decisions/lag-baseline.md. **Факт:** Presentation/Players/{SnapshotInterpolation,RemoteSnapshot,RemoteVisualSystem}.cs; Network/{RemoteInterpolationComponent,LagProbeComponent}.cs; Tests/EditMode/SnapshotInterpolationTests.cs; Tools/{run_lag_baseline.sh,lag_baseline.py}.
 **Depends:** T07b (интерполяция); бой для baseline-измерений — после T09.
 
-- [ ] Реализовать interpolation buffer 2–3 снимка с ограниченной экстраполяцией и smoothing только visual root; камера и оружие не трогают gameplay root.
-- [ ] После T09 измерить baseline current-tick melee/projectiles по матрице RTT/jitter/loss (профили T07b) и записать таблицу.
-- [ ] **Готово:** в docs есть таблица измерений; интерполяция не меняет simulation state.
+- [x] Реализовать interpolation buffer 2–3 снимка с ограниченной экстраполяцией и smoothing только visual root; камера и оружие не трогают gameplay root. Сделано 2026-12-22: `Presentation/Players/SnapshotInterpolation` (буфер серверных снимков, показ на 3 тика позади свежего, экстраполяция не дальше 2 тиков, телепорт не размазывается) и `Network/RemoteInterpolationComponent` (снимки из reconcile соперника, двигает только дочерний `Visual` на поздней кадровой фазе Fish-Net). 9 EditMode тестов, в том числе «состояние мотора и корень не меняются». Глазами не проверялось.
+- [x] После T09 измерить baseline current-tick melee/projectiles по матрице RTT/jitter/loss (профили T07b) и записать таблицу. Таблица и выводы — [lag-baseline](../../decisions/lag-baseline.md): 7 профилей (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%), стрейф-дуэль ботов; удар мечом совпадает на экране и на сервере в 53% при RTT 0 и в 15–30% при RTT 100–150. Профили — флаги запуска (`-spike-latency/-spike-jitter/-spike-loss`), прогон `Tools/run_lag_baseline.sh`, разбор `Tools/lag_baseline.py`.
+- [x] **Готово:** в docs есть таблица измерений; интерполяция не меняет simulation state.
 
 ### T12 🟠 P1 — Историческая политика задержки
 
