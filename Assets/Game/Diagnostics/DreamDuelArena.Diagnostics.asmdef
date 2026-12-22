@@ -2,7 +2,8 @@
   "name": "DreamDuelArena.Diagnostics",
   "rootNamespace": "DreamDuelArena.Diagnostics",
   "references": [
-    "DreamDuelArena.Loop"
+    "DreamDuelArena.Loop",
+    "UnityEngine.UI"
   ],
   "autoReferenced": false,
   "noEngineReferences": false

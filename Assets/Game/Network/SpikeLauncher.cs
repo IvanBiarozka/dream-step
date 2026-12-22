@@ -2,11 +2,11 @@ using System;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DreamDuelArena.Diagnostics;
 using DreamDuelArena.Gameplay.Pickups;
 using FishNet;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
-using FishNet.Managing.Transporting;
 
 namespace DreamDuelArena.Network
 {
@@ -18,7 +18,8 @@ namespace DreamDuelArena.Network
     /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60  -spike-free-play (server: no match rounds)
     /// -spike-rematch (client: ask for a rematch when the match ends)  -spike-jitter 15 (extra random delay, ms)
     /// -spike-strafe (duel: the second bot strafes with its block up)  -lag-probe DIR (see LagProbeComponent)
-    /// -lag-policy current (server: judge swords against the present, the T12a baseline)  -lag-rewind-ms 250.
+    /// -lag-policy current (server: judge swords against the present, the T12a baseline)  -lag-rewind-ms 250
+    /// -net-profile NAME (a profile of NetworkProfiles.asset, for every process)  -net-stats FILE (client CSV).
     /// Opened alone in the Editor without arguments it hosts. Loaded by the game from the menu (over Bootstrap) it
     /// starts nothing: ClientSessionComponent connects.
     /// </summary>
@@ -32,6 +33,7 @@ namespace DreamDuelArena.Network
         private const float DuelItemHeight = 0.5f;
         private const float BotStopBeforeEndSeconds = 10f;
         private const float ClientFinalLogBeforeEndSeconds = 2f;
+        private const double PercentScale = 100d;
         private const float ServerFinalLogBeforeEndSeconds = 6f;
 
         private string role = Application.isEditor ? HostRole : ClientRole;
@@ -39,6 +41,8 @@ namespace DreamDuelArena.Network
         private long latencyMs;
         private int jitterMs;
         private string lagProbeDirectory;
+        private string profileName;
+        private string netStatsPath;
         private bool isCurrentTickPolicy;
         private int rewindLimitMs = -1;
         private double loss;
@@ -46,8 +50,6 @@ namespace DreamDuelArena.Network
         private bool exitOnFinish;
         private bool isFreePlay;
         private bool hasRole;
-        private System.Random jitterRandom;
-        private LatencySimulator simulator;
 
         public static bool BotRequested { get; private set; }
 
@@ -58,11 +60,17 @@ namespace DreamDuelArena.Network
         {
             ParseArguments();
 
-            // Loaded by the game over Bootstrap: the menu's session connects, the launcher only keeps the bot flags.
-            if (SceneManager.sceneCount > 1 && !hasRole)
-                return;
-
             NetworkManager manager = InstanceFinder.NetworkManager;
+
+            // Loaded by the game over Bootstrap: the menu's session connects; the launcher keeps the bot flags
+            // and the network conditions, so the real game can be tried on a bad link too.
+            if (SceneManager.sceneCount > 1 && !hasRole)
+            {
+                if (manager != null)
+                    ApplyNetworkConditions(manager);
+
+                return;
+            }
 
             if (manager == null)
             {
@@ -93,7 +101,7 @@ namespace DreamDuelArena.Network
             if (combat != null && rewindLimitMs >= 0)
                 combat.MaxRewindSeconds = rewindLimitMs / 1000f;
 
-            ConfigureLatencySimulator(manager);
+            ApplyNetworkConditions(manager);
             EnableLagProbe(manager);
             StartConnections(manager);
 
@@ -182,27 +190,35 @@ namespace DreamDuelArena.Network
         }
 
         /// <summary>
-        /// Fish-Net delays only what this process sends, so a profile is applied to the server and both clients.
-        /// Jitter: every tick the delay of new packets is drawn again between latency and latency + jitter.
+        /// A named profile (-net-profile) or one built from -spike-latency (one way), -spike-jitter and
+        /// -spike-loss; either is applied to this process's outgoing packets, so runs give every process the same.
         /// </summary>
-        private void ConfigureLatencySimulator(NetworkManager manager)
+        private void ApplyNetworkConditions(NetworkManager manager)
         {
-            if (latencyMs <= 0 && loss <= 0d && jitterMs <= 0)
+            NetworkProfileComponent conditions = manager.GetComponent<NetworkProfileComponent>();
+            NetworkMetricsComponent metrics = manager.GetComponent<NetworkMetricsComponent>();
+
+            if (metrics != null && !string.IsNullOrEmpty(netStatsPath))
+                metrics.WriteCsvTo(netStatsPath);
+
+            if (conditions == null)
                 return;
 
-            simulator = manager.TransportManager.LatencySimulator;
-            simulator.SetEnabled(true);
-            simulator.SetLatency(latencyMs);
-            simulator.SetPacketLoss(loss);
-
-            if (jitterMs > 0)
+            if (!string.IsNullOrEmpty(profileName))
             {
-                jitterRandom = new System.Random(Environment.TickCount);
-                manager.TimeManager.OnTick += DrawJitter;
+                conditions.TryApply(profileName);
+                return;
             }
 
-            if (!Debug.isDebugBuild && !Application.isEditor)
-                Debug.LogWarning("Latency simulator only works in the Editor and development builds.");
+            NetworkProfile custom = new NetworkProfile
+            {
+                Name = "custom",
+                RttMs = (int)latencyMs * 2,
+                JitterMs = jitterMs,
+                LossPercent = (float)(loss * PercentScale),
+            };
+
+            conditions.Apply(custom);
         }
 
         private void StartConnections(NetworkManager manager)
@@ -236,6 +252,12 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-jitter":
                         int.TryParse(next, out jitterMs);
+                        break;
+                    case "-net-profile":
+                        profileName = next;
+                        break;
+                    case "-net-stats":
+                        netStatsPath = next;
                         break;
                     case "-lag-policy":
                         isCurrentTickPolicy = next == "current";
@@ -284,8 +306,6 @@ namespace DreamDuelArena.Network
             if (probe != null && !string.IsNullOrEmpty(lagProbeDirectory))
                 probe.Enable(lagProbeDirectory, role);
         }
-
-        private void DrawJitter() => simulator.SetLatency(latencyMs + jitterRandom.Next(0, jitterMs + 1));
 
         private void Quit()
         {

@@ -3,6 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using DreamDuelArena.Diagnostics;
 using DreamDuelArena.Presentation;
 using UnityEditor;
 
@@ -33,6 +34,9 @@ namespace DreamDuelArena.Editor
         private const float KeyColumn = 330f;
         private const float KeyStep = 76f;
         private const float SliderWidth = 420f;
+        private const float OverlayWidth = 760f;
+        private const float OverlayHeight = 190f;
+        private const float OverlayPadding = 12f;
         private const float SliderHeight = 24f;
         private const float HandleSize = 36f;
         private const string ControlsPath = "Assets/Game/Gameplay/Player/Input/PlayerControls.inputactions";
@@ -65,6 +69,7 @@ namespace DreamDuelArena.Editor
             CreateConnection(canvas);
             CreatePause(canvas);
             CreateSettings(canvas);
+            CreateNetworkOverlay(canvas);
 
             return canvas.gameObject;
         }
@@ -87,6 +92,9 @@ namespace DreamDuelArena.Editor
 
         public static SettingsComponent CreateSettingsHud() =>
             CreateHud().GetComponentInChildren<SettingsComponent>(true);
+
+        public static NetworkOverlayComponent CreateNetworkOverlay() =>
+            CreateHud().GetComponentInChildren<NetworkOverlayComponent>(true);
 
         public static PauseHudComponent CreatePauseHud() =>
             CreateHud().GetComponentInChildren<PauseHudComponent>(true);
@@ -472,6 +480,29 @@ namespace DreamDuelArena.Editor
             fields.ApplyModifiedPropertiesWithoutUndo();
 
             return component;
+        }
+
+        // Top left under nothing else; hidden until F3. Development diagnostics, so plain and small.
+        private static void CreateNetworkOverlay(Transform canvas)
+        {
+            RectTransform root = CreateRect("NetworkOverlay", canvas);
+            Stretch(root);
+
+            RectTransform panel = CreatePanel("Panel", root, BackColor);
+            Vector2 size = new Vector2(OverlayWidth, OverlayHeight);
+            Place(panel, new Vector2(0f, 1f), new Vector2(Margin * 0.5f, -Margin * 0.5f), size);
+
+            Text text = CreateLabel("Text", panel, CaptionFontSize);
+            text.alignment = TextAnchor.UpperLeft;
+            text.rectTransform.offsetMin = new Vector2(OverlayPadding, OverlayPadding);
+            text.rectTransform.offsetMax = new Vector2(-OverlayPadding, -OverlayPadding);
+            panel.gameObject.SetActive(false);
+
+            NetworkOverlayComponent overlay = root.gameObject.AddComponent<NetworkOverlayComponent>();
+            SerializedObject fields = new SerializedObject(overlay);
+            fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
+            fields.FindProperty("text").objectReferenceValue = text;
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // Two thin bars under the phase line: own progress above, the opponent's below.

@@ -43,6 +43,7 @@ namespace DreamDuelArena.Network
         private ActionHudComponent actionHud;
         private RemoteInterpolationComponent interpolation;
         private OpponentViewComponent opponentView;
+        private NetworkMetricsComponent networkMetrics;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -110,6 +111,9 @@ namespace DreamDuelArena.Network
             // The other player is drawn from server snapshots; a host already has the true state of everyone.
             if (IsClientStarted)
                 opponentView = NetworkManager.GetComponent<OpponentViewComponent>();
+
+            if (local && !IsServerStarted)
+                networkMetrics = NetworkManager.GetComponent<NetworkMetricsComponent>();
 
             if (IsClientStarted && !local && !IsServerStarted && interpolation != null)
             {
@@ -503,10 +507,20 @@ namespace DreamDuelArena.Network
         {
             uint slot = rd.GetTick() % HistorySize;
 
-            if (historyTicks[slot] == rd.GetTick())
-                Metrics.Record(Vector3.Distance(history[slot], rd.Move.Position));
-            else
+            if (networkMetrics != null)
+                networkMetrics.RecordReconcile(rd.GetTick());
+
+            if (historyTicks[slot] != rd.GetTick())
+            {
                 Metrics.RecordMissingHistory();
+                return;
+            }
+
+            float correction = Vector3.Distance(history[slot], rd.Move.Position);
+            Metrics.Record(correction);
+
+            if (networkMetrics != null)
+                networkMetrics.RecordCorrection(correction);
         }
     }
 }

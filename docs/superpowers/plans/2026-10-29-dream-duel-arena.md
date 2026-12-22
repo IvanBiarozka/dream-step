@@ -176,13 +176,13 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07b 🔴 P0 — Сетевой оверлей и симуляция плохой сети
 
-**Files:** Diagnostics/{NetworkOverlay,NetworkMetrics}.cs; Network/LatencySimulatorSettings.cs; Tests/Network/MetricsTests.cs.
+**Files:** Diagnostics/{NetworkOverlay,NetworkMetrics}.cs; Network/LatencySimulatorSettings.cs; Tests/Network/MetricsTests.cs. **Факт:** Diagnostics/Network/{NetworkMetrics,NetworkMetricsSnapshot,NetworkProfile,NetworkProfileSet,NetworkOverlayComponent}.cs; Network/{NetworkMetricsComponent,NetworkProfileComponent}.cs, Network/NetworkProfiles.asset; Editor/NetworkProfileTools.cs; Tests/EditMode/NetworkMetricsTests.cs.
 **Depends:** T07. **Interfaces:** NetworkMetrics (RTT, jitter, loss, correction distance, reconcile count/s, input queue depth, tick backlog) только read-only для UI; профиль задержки задаётся конфигом, не кодом gameplay.
 
-- [ ] Метрики собираются без аллокаций в тике; оверлей включается клавишей/настройкой и отсутствует на сервере.
-- [ ] Профили плохой сети (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%, burst-loss) переключаются без пересборки; применяются только в Editor/Development build. Частично (T12a, 2026-12-22): RTT/jitter/loss — флаги запуска для сервера и клиентов; burst-loss нет; профиль одной настройкой (конфигом) не задаётся.
-- [ ] Записать числа correction distance в CSV/лог для сравнений в T12a.
-- [ ] **Готово:** по оверлею и логу видно, когда клиент расходится с сервером; вся матрица T12a воспроизводится одной настройкой.
+- [x] Метрики собираются без аллокаций в тике; оверлей включается клавишей/настройкой и отсутствует на сервере. Сделано 2026-12-22: `NetworkMetrics` — RTT и разброс (сглаживание как в RFC 3550), потери по пропускам тиков reconcile, поправки предсказания (среднее, максимум, сколько больше 1 см), reconcile в секунду, тиков за кадр, «ввод → ответ сервера» в тиках; окно 5 с по секундным корзинам, запись без аллокаций (тест `RecordingDoesNotAllocate`). Оверлей — F3, только у клиента (`NetworkOverlayComponent` в HUD). Очереди ввода на сервере Fish-Net Public наружу не отдаёт; её видно через «ввод → ответ сервера».
+- [x] Профили плохой сети (RTT 0/50/100/150, jitter 0/10/30, loss 0/1/3%, burst-loss) переключаются без пересборки; применяются только в Editor/Development build. Ассет `Network/NetworkProfiles.asset`: вся сетка как `rtt{R}-j{J}-l{L}`, имена профилей T12a и `rtt50-burst`/`rtt100-burst` (300 мс полной потери каждые 5 с). Выбор — флаг `-net-profile ИМЯ` для каждого процесса (Fish-Net задерживает только исходящее), работает и в сборке игры через меню; в release-сборке игнорируется с предупреждением.
+- [x] Записать числа correction distance в CSV/лог для сравнений в T12a. Клиент пишет строку `[NetStats]` в журнал каждые 5 с, с `-net-stats ФАЙЛ` — CSV по секундам; `run_lag_baseline.sh` сохраняет его для каждого профиля.
+- [x] **Готово:** по оверлею и логу видно, когда клиент расходится с сервером; вся матрица T12a воспроизводится одной настройкой. `Tools/run_lag_baseline.sh` принимает имена профилей. Вживую: rtt100 — RTT по Fish-Net около 150 мс (включает обработку тиков), потери 0,4–1,9%; rtt100-burst — потери 7–9% (ожидаемо около 7%); поправки в среднем 0,02 см, максимум 5–7 см; «ввод → ответ сервера» 9 тиков без задержки и 15 тиков при rtt100 — очередь ввода на сервере около 8 тиков (см. lag-policy). Глазами оверлей не проверялся.
 
 ### T07c 🔴 P0 — CI и воспроизводимые сборки
 

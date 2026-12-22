@@ -8,7 +8,8 @@
     "DreamDuelArena.Presentation",
     "DreamDuelArena.Server",
     "FishNet.Runtime",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "DreamDuelArena.Diagnostics"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,

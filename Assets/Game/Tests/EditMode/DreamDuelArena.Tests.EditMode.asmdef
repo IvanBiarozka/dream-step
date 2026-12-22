@@ -11,7 +11,8 @@
     "Unity.InputSystem",
     "DreamDuelArena.Bootstrap",
     "UniTask",
-    "VContainer"
+    "VContainer",
+    "DreamDuelArena.Diagnostics"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,

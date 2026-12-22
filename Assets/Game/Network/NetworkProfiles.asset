@@ -1,0 +1,285 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b402fef8997514c4aa5ef4acd8609705, type: 3}
+  m_Name: NetworkProfiles
+  m_EditorClassIdentifier: DreamDuelArena.Diagnostics::DreamDuelArena.Diagnostics.NetworkProfileSet
+  profiles:
+  - Name: rtt0
+    RttMs: 0
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50
+    RttMs: 50
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150
+    RttMs: 150
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-clean
+    RttMs: 100
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-jitter30
+    RttMs: 100
+    JitterMs: 30
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-loss3
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j0-l0
+    RttMs: 0
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j0-l1
+    RttMs: 0
+    JitterMs: 0
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j0-l3
+    RttMs: 0
+    JitterMs: 0
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j10-l0
+    RttMs: 0
+    JitterMs: 10
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j10-l1
+    RttMs: 0
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j10-l3
+    RttMs: 0
+    JitterMs: 10
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j30-l0
+    RttMs: 0
+    JitterMs: 30
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j30-l1
+    RttMs: 0
+    JitterMs: 30
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt0-j30-l3
+    RttMs: 0
+    JitterMs: 30
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j0-l0
+    RttMs: 50
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j0-l1
+    RttMs: 50
+    JitterMs: 0
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j0-l3
+    RttMs: 50
+    JitterMs: 0
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j10-l0
+    RttMs: 50
+    JitterMs: 10
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j10-l1
+    RttMs: 50
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j10-l3
+    RttMs: 50
+    JitterMs: 10
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j30-l0
+    RttMs: 50
+    JitterMs: 30
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j30-l1
+    RttMs: 50
+    JitterMs: 30
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-j30-l3
+    RttMs: 50
+    JitterMs: 30
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j0-l0
+    RttMs: 100
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j0-l1
+    RttMs: 100
+    JitterMs: 0
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j0-l3
+    RttMs: 100
+    JitterMs: 0
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j10-l0
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j10-l1
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j10-l3
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j30-l0
+    RttMs: 100
+    JitterMs: 30
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j30-l1
+    RttMs: 100
+    JitterMs: 30
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt100-j30-l3
+    RttMs: 100
+    JitterMs: 30
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j0-l0
+    RttMs: 150
+    JitterMs: 0
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j0-l1
+    RttMs: 150
+    JitterMs: 0
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j0-l3
+    RttMs: 150
+    JitterMs: 0
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j10-l0
+    RttMs: 150
+    JitterMs: 10
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j10-l1
+    RttMs: 150
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j10-l3
+    RttMs: 150
+    JitterMs: 10
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j30-l0
+    RttMs: 150
+    JitterMs: 30
+    LossPercent: 0
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j30-l1
+    RttMs: 150
+    JitterMs: 30
+    LossPercent: 1
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt150-j30-l3
+    RttMs: 150
+    JitterMs: 30
+    LossPercent: 3
+    BurstPeriodSeconds: 0
+    BurstSeconds: 0
+  - Name: rtt50-burst
+    RttMs: 50
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 5
+    BurstSeconds: 0.3
+  - Name: rtt100-burst
+    RttMs: 100
+    JitterMs: 10
+    LossPercent: 1
+    BurstPeriodSeconds: 5
+    BurstSeconds: 0.3

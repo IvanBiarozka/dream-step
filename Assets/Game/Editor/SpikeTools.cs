@@ -179,6 +179,11 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ClientControlComponent>();
             network.AddComponent<LagProbeComponent>();
             network.AddComponent<OpponentViewComponent>();
+            NetworkProfileComponent conditions = network.AddComponent<NetworkProfileComponent>();
+            SerializedObject conditionSettings = new SerializedObject(conditions);
+            conditionSettings.FindProperty("profiles").objectReferenceValue = NetworkProfileTools.LoadOrCreate();
+            conditionSettings.ApplyModifiedPropertiesWithoutUndo();
+            network.AddComponent<NetworkMetricsComponent>();
             ServerManager server = network.GetComponent<ServerManager>();
 
             if (server == null)
