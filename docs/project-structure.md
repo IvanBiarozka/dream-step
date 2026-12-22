@@ -24,7 +24,7 @@ dream-duel-arena/
 │   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, HandshakeAuthenticator, ServerLifecycleComponent, ClientHeartbeatComponent, ServerCombatComponent, ClientProjectileComponent, PickupSyncComponent, MatchNetworkComponent
 │   ├── Server/                      # Чистая серверная логика без Fish-Net: InputValidator, ClientWatchdog, ServerLifecycle, HandshakeChecker; Result collector/outbox позже
 │   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend
-│   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: полоса здоровья; Projectiles/: вид сюрикенов)
+│   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: здоровье своё и соперника, сюрикены и рывок, счёт/время/захват и баннер фаз матча; Projectiles/: вид сюрикенов)
 │   ├── Diagnostics/                 # Profiler markers, network overlay, метрики
 │   ├── Scenes/                      # Bootstrap, Menu, карты, Training
 │   ├── Editor/                      # Editor-only validators/build tooling

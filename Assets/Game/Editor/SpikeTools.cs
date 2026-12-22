@@ -6,6 +6,7 @@ using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Network;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
+using FishNet.Managing.Predicting;
 using FishNet.Managing.Server;
 using FishNet.Managing.Timing;
 using FishNet.Object;
@@ -117,7 +118,7 @@ namespace DreamDuelArena.Editor
             };
             cameraObject.transform.SetPositionAndRotation(new Vector3(8f, 26f, -22f), Quaternion.Euler(50f, 0f, 0f));
 
-            HudTools.CreateHealthHud();
+            HudTools.CreateHud();
             PlaygroundTools.ApplyLighting();
             PlaygroundTools.CreateObstacles();
             PickupTools.PlaceSpikePickups();
@@ -157,6 +158,7 @@ namespace DreamDuelArena.Editor
             SerializedObject timeSettings = new SerializedObject(time);
             timeSettings.FindProperty("_tickRate").intValue = TickRate;
             timeSettings.ApplyModifiedPropertiesWithoutUndo();
+            DisableLocalReconcileStates(network);
 
             network.AddComponent<ServerLifecycleComponent>();
             network.AddComponent<ClientHeartbeatComponent>();
@@ -180,6 +182,22 @@ namespace DreamDuelArena.Editor
 
             GameObject spikes = new GameObject("Spike", typeof(SpikeProbe), typeof(SpikeLauncher));
             Debug.Log("Spike: created " + spikes.name);
+        }
+
+        /// <summary>
+        /// Without a server state for a tick Fish-Net would reconcile to the client's own old prediction, which
+        /// knows nothing of server-only changes (a pickup) and keeps undoing them for a round trip.
+        /// </summary>
+        private static void DisableLocalReconcileStates(GameObject network)
+        {
+            PredictionManager prediction = network.GetComponent<PredictionManager>();
+
+            if (prediction == null)
+                prediction = network.AddComponent<PredictionManager>();
+
+            SerializedObject predictionSettings = new SerializedObject(prediction);
+            predictionSettings.FindProperty("_createLocalStates").boolValue = false;
+            predictionSettings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // A flat disc without a collider marks the zone; the zone itself is CapturePointComponent's cylinder.

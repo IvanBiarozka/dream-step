@@ -5,7 +5,10 @@ using UnityEngine.UI;
 
 namespace DreamDuelArena.Editor
 {
-    /// <summary>Builds the screen-space HUD objects that scenes share.</summary>
+    /// <summary>
+    /// Builds the screen-space HUD that scenes share: own health bottom left, shurikens and dash bottom right,
+    /// the opponent's health top right, score, clock and capture top centre, the banner in the middle.
+    /// </summary>
     public static class HudTools
     {
         private const float ReferenceWidth = 1920f;
@@ -13,11 +16,45 @@ namespace DreamDuelArena.Editor
         private const float Margin = 40f;
         private const float BarWidth = 480f;
         private const float BarHeight = 48f;
+        private const float SmallBarWidth = 360f;
+        private const float SmallBarHeight = 28f;
+        private const float CaptureBarHeight = 16f;
+        private const float BannerWidth = 1000f;
+        private const float BannerHeight = 240f;
+        private const float LineHeight = 1.4f; // label height per font size unit
         private const int LabelFontSize = 32;
+        private const int CaptionFontSize = 24;
+        private const int ScoreFontSize = 64;
+        private const int ClockFontSize = 40;
+        private const int TitleFontSize = 96;
+        private const int DetailFontSize = 36;
 
         private static readonly Color BackColor = new Color(0f, 0f, 0f, 0.55f);
+        private static readonly Color LocalCaptureColor = new Color(0.3f, 0.75f, 1f);
+        private static readonly Color EnemyCaptureColor = new Color(1f, 0.35f, 0.3f);
 
-        public static HealthHudComponent CreateHealthHud()
+        /// <summary>The whole HUD under one canvas; returns the canvas object.</summary>
+        public static GameObject CreateHud()
+        {
+            Transform canvas = CreateCanvas();
+            CreateHealthBar(canvas, false);
+            CreateHealthBar(canvas, true);
+            CreateActionHud(canvas);
+            CreateMatchHud(canvas);
+
+            return canvas.gameObject;
+        }
+
+        /// <summary>The whole HUD; returns the local player's health bar.</summary>
+        public static HealthHudComponent CreateHealthHud() => FindHealth(CreateHud(), false);
+
+        public static HealthHudComponent CreateOpponentHealthHud() => FindHealth(CreateHud(), true);
+
+        public static ActionHudComponent CreateActionHud() => CreateHud().GetComponentInChildren<ActionHudComponent>();
+
+        public static MatchHudComponent CreateMatchHud() => CreateHud().GetComponentInChildren<MatchHudComponent>();
+
+        private static Transform CreateCanvas()
         {
             GameObject canvasObject = new GameObject(
                 "Hud",
@@ -32,29 +69,163 @@ namespace DreamDuelArena.Editor
             scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
             scaler.matchWidthOrHeight = 0.5f;
 
-            RectTransform back = CreatePanel("HealthBar", canvasObject.transform, BackColor);
-            back.anchorMin = Vector2.zero;
-            back.anchorMax = Vector2.zero;
-            back.pivot = Vector2.zero;
-            back.anchoredPosition = new Vector2(Margin, Margin);
-            back.sizeDelta = new Vector2(BarWidth, BarHeight);
+            return canvasObject.transform;
+        }
 
-            RectTransform fill = CreatePanel("Fill", back, HealthHudSystem.FullColor);
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = Vector2.one;
-            fill.offsetMin = Vector2.zero;
-            fill.offsetMax = Vector2.zero;
+        private static void CreateHealthBar(Transform canvas, bool isOpponent)
+        {
+            RectTransform back = CreatePanel(isOpponent ? "OpponentHealthBar" : "HealthBar", canvas, BackColor);
 
-            Text label = CreateLabel(back);
+            if (isOpponent)
+                Place(back, Vector2.one, new Vector2(-Margin, -Margin), new Vector2(BarWidth, BarHeight));
+            else
+                Place(back, Vector2.zero, new Vector2(Margin, Margin), new Vector2(BarWidth, BarHeight));
+
+            RectTransform fill = CreateFill(back, HealthHudSystem.FullColor);
+            Text label = CreateLabel("Label", back, LabelFontSize);
+
+            if (isOpponent)
+                CreateCaption("Caption", back, "Соперник", -BarHeight);
 
             HealthHudComponent hud = back.gameObject.AddComponent<HealthHudComponent>();
             SerializedObject fields = new SerializedObject(hud);
             fields.FindProperty("fill").objectReferenceValue = fill;
             fields.FindProperty("fillImage").objectReferenceValue = fill.GetComponent<Image>();
             fields.FindProperty("label").objectReferenceValue = label;
+            fields.FindProperty("isOpponent").boolValue = isOpponent;
             fields.ApplyModifiedPropertiesWithoutUndo();
+        }
 
-            return hud;
+        private static void CreateActionHud(Transform canvas)
+        {
+            RectTransform root = CreateRect("Actions", canvas);
+            Place(root, new Vector2(1f, 0f), new Vector2(-Margin, Margin), new Vector2(SmallBarWidth, BarHeight * 3f));
+
+            Text ammo = CreateLabel("Ammo", root, LabelFontSize);
+            Place(ammo.rectTransform, Vector2.zero, Vector2.zero, new Vector2(SmallBarWidth, BarHeight));
+            ammo.alignment = TextAnchor.MiddleRight;
+
+            RectTransform dashBack = CreatePanel("DashBar", root, BackColor);
+            Vector2 aboveAmmo = new Vector2(0f, BarHeight * 1.5f);
+            Place(dashBack, Vector2.zero, aboveAmmo, new Vector2(SmallBarWidth, SmallBarHeight));
+            RectTransform dashFill = CreateFill(dashBack, ActionHudSystem.DashReadyColor);
+            Text dashLabel = CreateLabel("Label", dashBack, CaptionFontSize);
+
+            ActionHudComponent hud = root.gameObject.AddComponent<ActionHudComponent>();
+            SerializedObject fields = new SerializedObject(hud);
+            fields.FindProperty("ammo").objectReferenceValue = ammo;
+            fields.FindProperty("dashFill").objectReferenceValue = dashFill;
+            fields.FindProperty("dashImage").objectReferenceValue = dashFill.GetComponent<Image>();
+            fields.FindProperty("dashLabel").objectReferenceValue = dashLabel;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreateMatchHud(Transform canvas)
+        {
+            RectTransform root = CreateRect("Match", canvas);
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = Vector2.zero;
+            root.offsetMax = Vector2.zero;
+
+            Text score = CreateTopLabel("Score", root, ScoreFontSize, Margin * 0.5f);
+            Text clock = CreateTopLabel("Clock", root, ClockFontSize, Margin * 2.5f);
+            Text phase = CreateTopLabel("Phase", root, CaptionFontSize, Margin * 3.75f);
+            RectTransform capture = CreateCapture(root, out RectTransform localFill, out RectTransform enemyFill);
+            RectTransform banner = CreateBanner(root, out Text title, out Text detail);
+
+            score.gameObject.SetActive(false);
+            clock.gameObject.SetActive(false);
+            capture.gameObject.SetActive(false);
+            banner.gameObject.SetActive(false);
+
+            MatchHudComponent hud = root.gameObject.AddComponent<MatchHudComponent>();
+            SerializedObject fields = new SerializedObject(hud);
+            fields.FindProperty("score").objectReferenceValue = score;
+            fields.FindProperty("clock").objectReferenceValue = clock;
+            fields.FindProperty("phase").objectReferenceValue = phase;
+            fields.FindProperty("banner").objectReferenceValue = banner.gameObject;
+            fields.FindProperty("bannerTitle").objectReferenceValue = title;
+            fields.FindProperty("bannerDetail").objectReferenceValue = detail;
+            fields.FindProperty("capture").objectReferenceValue = capture.gameObject;
+            fields.FindProperty("localCaptureFill").objectReferenceValue = localFill;
+            fields.FindProperty("enemyCaptureFill").objectReferenceValue = enemyFill;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Two thin bars under the phase line: own progress above, the opponent's below.
+        private static RectTransform CreateCapture(
+            RectTransform parent,
+            out RectTransform localFill,
+            out RectTransform enemyFill)
+        {
+            RectTransform root = CreateRect("Capture", parent);
+            Place(root, new Vector2(0.5f, 1f), new Vector2(0f, -Margin * 5f), new Vector2(SmallBarWidth, BarHeight));
+
+            RectTransform localBack = CreatePanel("Local", root, BackColor);
+            Place(localBack, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(SmallBarWidth, CaptureBarHeight));
+            localFill = CreateFill(localBack, LocalCaptureColor);
+
+            RectTransform enemyBack = CreatePanel("Enemy", root, BackColor);
+            Vector2 below = new Vector2(0f, -CaptureBarHeight * 1.5f);
+            Place(enemyBack, new Vector2(0.5f, 1f), below, new Vector2(SmallBarWidth, CaptureBarHeight));
+            enemyFill = CreateFill(enemyBack, EnemyCaptureColor);
+
+            localFill.anchorMax = new Vector2(0f, 1f);
+            enemyFill.anchorMax = new Vector2(0f, 1f);
+
+            return root;
+        }
+
+        private static RectTransform CreateBanner(RectTransform parent, out Text title, out Text detail)
+        {
+            RectTransform banner = CreatePanel("Banner", parent, BackColor);
+            Place(banner, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BannerWidth, BannerHeight));
+            banner.GetComponent<Image>().raycastTarget = false;
+
+            title = CreateLabel("Title", banner, TitleFontSize);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.35f);
+
+            detail = CreateLabel("Detail", banner, DetailFontSize);
+            detail.rectTransform.anchorMax = new Vector2(1f, 0.35f);
+
+            return banner;
+        }
+
+        private static Text CreateTopLabel(string name, RectTransform parent, int fontSize, float fromTop)
+        {
+            Text text = CreateLabel(name, parent, fontSize);
+            Vector2 size = new Vector2(BannerWidth, fontSize * LineHeight);
+            Place(text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -fromTop), size);
+
+            return text;
+        }
+
+        private static void CreateCaption(string name, RectTransform bar, string caption, float offset)
+        {
+            Text text = CreateLabel(name, bar, CaptionFontSize);
+            text.text = caption;
+            text.alignment = TextAnchor.MiddleRight;
+            text.rectTransform.offsetMin = new Vector2(0f, offset);
+            text.rectTransform.offsetMax = new Vector2(0f, offset);
+        }
+
+        /// <summary>Anchors the rectangle at one point of its parent; the pivot sits at the same point.</summary>
+        private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+
+        private static RectTransform CreateRect(string name, Transform parent)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+
+            return go.GetComponent<RectTransform>();
         }
 
         private static RectTransform CreatePanel(string name, Transform parent, Color color)
@@ -66,25 +237,49 @@ namespace DreamDuelArena.Editor
             return go.GetComponent<RectTransform>();
         }
 
-        private static Text CreateLabel(Transform parent)
+        // A bar fill grows to the right: its right anchor is the share shown.
+        private static RectTransform CreateFill(RectTransform back, Color color)
         {
-            GameObject go = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
+            RectTransform fill = CreatePanel("Fill", back, color);
+            Stretch(fill);
 
-            RectTransform rect = go.GetComponent<RectTransform>();
+            return fill;
+        }
+
+        private static Text CreateLabel(string name, Transform parent, int fontSize)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            Stretch(go.GetComponent<RectTransform>());
+
+            Text text = go.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = fontSize;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            return text;
+        }
+
+        private static void Stretch(RectTransform rect)
+        {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
 
-            Text text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = LabelFontSize;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
-            text.raycastTarget = false;
+        private static HealthHudComponent FindHealth(GameObject canvas, bool isOpponent)
+        {
+            foreach (HealthHudComponent hud in canvas.GetComponentsInChildren<HealthHudComponent>())
+            {
+                if (hud.IsOpponent == isOpponent)
+                    return hud;
+            }
 
-            return text;
+            return null;
         }
     }
 }

@@ -40,6 +40,7 @@ namespace DreamDuelArena.Network
         private ServerCombatComponent serverCombat;
         private ClientProjectileComponent projectileView;
         private MatchNetworkComponent match;
+        private ActionHudComponent actionHud;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -94,11 +95,11 @@ namespace DreamDuelArena.Network
             input.Initialize(new EntityId(OwnerId), local && !Bot);
             combat.Initialize(OwnerId, move.Settings);
 
-            if (local)
-                BindHud();
-
             if (IsClientStarted)
+            {
+                BindHud(local);
                 projectileView = NetworkManager.GetComponent<ClientProjectileComponent>();
+            }
 
             match = NetworkManager.GetComponent<MatchNetworkComponent>();
 
@@ -109,12 +110,22 @@ namespace DreamDuelArena.Network
                 input.RequestContext(InputContext.Gameplay);
         }
 
-        private void BindHud()
+        /// <summary>The local player feeds its own bars; on a client the other player feeds the opponent bar.</summary>
+        private void BindHud(bool local)
         {
-            HealthHudComponent hud = FindFirstObjectByType<HealthHudComponent>();
+            HealthHudComponent[] bars = FindObjectsByType<HealthHudComponent>();
 
-            if (hud != null)
-                hud.Bind(combat);
+            foreach (HealthHudComponent bar in bars)
+            {
+                if (bar.IsOpponent != local)
+                    bar.Bind(combat);
+            }
+
+            if (!local)
+                return;
+
+            actionHud = FindAnyObjectByType<ActionHudComponent>();
+            ShowActions();
         }
 
         public override void OnStartServer()
@@ -227,6 +238,10 @@ namespace DreamDuelArena.Network
             if (action.State.ThrowId != throwBefore)
                 PreviewThrow(state);
 
+            // A replay would show the past for a moment; the live tick shows the newest predicted state.
+            if (state.ContainsTicked() && !state.ContainsReplayed())
+                ShowActions();
+
             if (state.ContainsTicked())
                 CountCoverage();
 
@@ -293,6 +308,23 @@ namespace DreamDuelArena.Network
         }
 
         private bool CanAct => match == null || match.CanAct;
+
+        private void ShowActions()
+        {
+            if (actionHud == null)
+                return;
+
+            string before = actionHud.DisplayedAmmo;
+            actionHud.Show(ActionHudSystem.Create(move.State, action.State, move.Settings));
+
+            // The text is rewritten only when the stock changes; a headless client logs what the HUD would say.
+            if (!ReferenceEquals(before, actionHud.DisplayedAmmo))
+            {
+                Debug.Log(
+                    $"[Hud] owner={OwnerId} tick={TimeManager.LocalTick} throw={action.State.ThrowId} " +
+                    $"\"{actionHud.DisplayedAmmo}\" \"{actionHud.DisplayedDash}\"");
+            }
+        }
 
         private PlayerReplicateData FreezeOutsideRound(PlayerReplicateData rd) => CanAct ? rd : Dead(rd);
 

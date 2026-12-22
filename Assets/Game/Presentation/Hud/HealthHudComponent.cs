@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace DreamDuelArena.Presentation
 {
     /// <summary>
-    /// The health bar of the local player. It redraws only when the player's health changes (event), so it
-    /// needs no Update. The bar is a rectangle whose right anchor follows the share of health.
+    /// The health bar of the local player or of the opponent. It redraws only when the health changes (event), so
+    /// it needs no Update. The bar is a rectangle whose right anchor follows the share of health.
     /// </summary>
     public sealed class HealthHudComponent : MonoBehaviour
     {
@@ -14,8 +14,12 @@ namespace DreamDuelArena.Presentation
         [SerializeField] private Image fillImage;
         [SerializeField] private Text label;
 
+        [Tooltip("Shows the opponent's health instead of the local player's.")]
+        [SerializeField] private bool isOpponent;
+
         private PlayerCombatComponent bound;
 
+        public bool IsOpponent => isOpponent;
         public float FillShare { get; private set; }
         public string DisplayedText => label != null ? label.text : string.Empty;
 

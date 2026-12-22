@@ -37,5 +37,5 @@ esac
 wait
 for f in "$OUT"/*.log; do
   echo "=== $f"
-  grep -E "handshake|\[Server\]|\[Combat\]|\[Pickup\]|\[Match\]|match phase|lifecycle|guard role" "$f" || true
+  grep -E "handshake|\[Server\]|\[Combat\]|\[Pickup\]|\[Match\]|match phase|\[Hud\]|lifecycle|guard role" "$f" || true
 done

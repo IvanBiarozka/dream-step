@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using DreamDuelArena.Gameplay.Match;
+using DreamDuelArena.Presentation;
 using DreamDuelArena.Server;
 using FishNet;
 using FishNet.Component.Spawning;
@@ -35,6 +36,7 @@ namespace DreamDuelArena.Network
         private ServerLifecycleComponent lifecycle;
         private CapturePointComponent capturePoint;
         private PlayerSpawner spawner;
+        private MatchHudComponent hud;
         private MatchStateBroadcast sent;
         private uint revision;
         private uint clientRevision;
@@ -46,7 +48,7 @@ namespace DreamDuelArena.Network
         /// </summary>
         public bool IsMatchEnabled { get; set; } = true;
 
-        /// <summary>The last match state a client received; the HUD reads it (T16).</summary>
+        /// <summary>The last match state a client received.</summary>
         public MatchStateBroadcast ClientState { get; private set; }
 
         /// <summary>Whether players may move and attack: the server's phase, or the last one a client heard.</summary>
@@ -66,6 +68,7 @@ namespace DreamDuelArena.Network
             lifecycle = GetComponent<ServerLifecycleComponent>();
             spawner = GetComponent<PlayerSpawner>();
             capturePoint = FindFirstObjectByType<CapturePointComponent>();
+            hud = FindAnyObjectByType<MatchHudComponent>();
 
             if (manager != null)
                 manager.ClientManager.RegisterBroadcast<MatchStateBroadcast>(OnMatchState);
@@ -282,12 +285,47 @@ namespace DreamDuelArena.Network
             clientPhase = phase;
             ClientState = message;
 
+            if (hud != null)
+                hud.Show(ToHud(message));
+
             if (isPhaseChanged)
             {
                 Debug.Log(
                     $"[Net] match phase={phase} round={message.Round} score={message.FirstWins}:{message.SecondWins} " +
                     $"lastWinner={message.LastWinnerOwnerId} matchWinner={message.MatchWinnerOwnerId}");
             }
+
+            // A headless client draws nothing, so the run log proves what the HUD would say.
+            if (isPhaseChanged && hud != null)
+                LogHud();
+        }
+
+        private void LogHud()
+        {
+            string banner = hud.IsBannerShown ? $"{hud.DisplayedBannerTitle} / {hud.DisplayedBannerDetail}" : "-";
+            Debug.Log($"[Hud] score=\"{hud.DisplayedScore}\" phase=\"{hud.DisplayedPhase}\" banner=\"{banner}\"");
+        }
+
+        /// <summary>The message from the local player's side: its own wins and capture first.</summary>
+        private MatchHudSnapshot ToHud(in MatchStateBroadcast message)
+        {
+            int local = manager.ClientManager.Connection.ClientId;
+            bool isSecond = MatchHudSystem.LocalSlot(message.FirstOwnerId, message.SecondOwnerId, local) == 1;
+            MatchPhase phase = (MatchPhase)message.Phase;
+            RoundEndReason reason = (RoundEndReason)message.LastReason;
+            bool isRoundDecided = message.Round > 0 && reason != RoundEndReason.None;
+
+            return new MatchHudSnapshot(
+                phase,
+                message.Round,
+                isSecond ? message.SecondWins : message.FirstWins,
+                isSecond ? message.FirstWins : message.SecondWins,
+                message.SecondsLeft,
+                isSecond ? message.SecondCapturePercent : message.FirstCapturePercent,
+                isSecond ? message.FirstCapturePercent : message.SecondCapturePercent,
+                MatchHudSystem.Outcome(isRoundDecided, message.LastWinnerOwnerId, local),
+                reason,
+                MatchHudSystem.Outcome(phase == MatchPhase.Finished, message.MatchWinnerOwnerId, local));
         }
 
         private int SlotOf(int ownerId)
