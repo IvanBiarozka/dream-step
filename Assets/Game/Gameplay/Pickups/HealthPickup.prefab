@@ -48,6 +48,7 @@ MonoBehaviour:
   kind: 0
   items:
   - {fileID: 6422781729386662725}
+  healAmount: 40
 --- !u!1 &6422781729386662725
 GameObject:
   m_ObjectHideFlags: 0

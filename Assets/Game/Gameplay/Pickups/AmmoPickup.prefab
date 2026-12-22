@@ -50,6 +50,7 @@ MonoBehaviour:
   items:
   - {fileID: 2043414224044982418}
   - {fileID: 7609841804642739881}
+  healAmount: 40
 --- !u!1001 &2761666668517124195
 PrefabInstance:
   m_ObjectHideFlags: 0

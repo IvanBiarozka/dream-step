@@ -93,7 +93,7 @@ namespace DreamDuelArena.Gameplay.Pickups
 
             if (pickup.Kind == PickupKind.Medkit)
             {
-                amount = Mathf.Min(settings.MedkitHealAmount, taker.MaxHealth - taker.Health);
+                amount = Mathf.Min(pickup.HealAmount, taker.MaxHealth - taker.Health);
                 taker.Health += amount;
                 pickups[pickupIndex] = pickup.WithRemaining(pickup.Remaining - 1);
             }

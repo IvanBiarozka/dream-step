@@ -12,10 +12,15 @@ namespace DreamDuelArena.Gameplay.Pickups
         [SerializeField] private PickupKind kind;
         [SerializeField] private GameObject[] items = new GameObject[0];
 
+        [Tooltip("Medkit only: health this medkit restores, never above the player's maximum.")]
+        [Min(0)]
+        [SerializeField] private int healAmount = 40;
+
         public PickupKind Kind => kind;
         public int Count => items.Length;
+        public int HealAmount => healAmount;
 
-        public PickupState ToState() => new PickupState(kind, transform.position, Count, Count);
+        public PickupState ToState() => new PickupState(kind, transform.position, Count, Count, healAmount);
 
         public void ShowRemaining(int remaining)
         {

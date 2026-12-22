@@ -55,6 +55,17 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
+        public void EachMedkitRestoresTheAmountSetOnIt()
+        {
+            pickups.Add(Medkit(25));
+            takers.Add(Player(1, OnItem, 50, 3));
+
+            system.Resolve(pickups, takers, taken);
+
+            Assert.That(takers[0].Health, Is.EqualTo(75));
+        }
+
+        [Test]
         public void AtFullHealthTheMedkitStaysOnTheMap()
         {
             pickups.Add(Medkit());
@@ -213,7 +224,8 @@ namespace DreamDuelArena.Tests.EditMode
             Assert.That(takers[0].Health, Is.EqualTo(60), "one medkit, once");
         }
 
-        private static PickupState Medkit() => new PickupState(PickupKind.Medkit, Item, 1, 1);
+        private static PickupState Medkit(int healAmount = 40) =>
+            new PickupState(PickupKind.Medkit, Item, 1, 1, healAmount);
 
         private static PickupState Shurikens() => new PickupState(PickupKind.Shurikens, Item, 2, 2);
 

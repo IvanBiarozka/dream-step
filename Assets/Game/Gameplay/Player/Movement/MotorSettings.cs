@@ -105,9 +105,6 @@ namespace DreamDuelArena.Gameplay.Player
         public ushort ThrowIntervalTicks = 20;
 
         [Header("Pickups")]
-        [Tooltip("Health one medkit restores, never above the maximum.")]
-        public int MedkitHealAmount = 40;
-
         [Tooltip("A player picks an item up when its body comes this close to the item, in metres.")]
         public float PickupRadius = 0.5f;
 
