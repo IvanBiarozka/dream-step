@@ -226,13 +226,13 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T10 🟠 P1 — Конечные pickups
 
-**Files:** Gameplay/Pickups/{PickupComponent,PickupSystem,PickupState}.cs; Gameplay/Pickups/{HealthPickup,AmmoPickup}.prefab; Tests/EditMode/PickupTests.cs.
-**Depends:** T09. **Interfaces:** PickupSystem.ResolveTick(...) применяет server-only подбора к CombatState/PickupState; ResetRound(uint epoch) восстанавливает карту.
+**Files (факт):** Gameplay/Pickups/{PickupComponent,PickupSystem,PickupState,PickupTaker,PickupEvent,PickupKind}.cs; Gameplay/Pickups/{HealthPickup,AmmoPickup}.prefab; Network/{PickupSyncComponent,PickupStateBroadcast}.cs; Editor/PickupTools.cs; Tests/EditMode/PickupTests.cs.
+**Depends:** T09. **Interfaces (факт):** `PickupSystem.Resolve(pickups, takers, taken)` — чистая логика без Fish-Net; `ServerCombatComponent` вызывает её в post-tick после урона и применяет события (`PlayerCombatComponent.Heal`, `PlayerActionComponent.AddShurikens`); `PickupSystem.ResetRound(pickups)` возвращает все предметы (epoch и вызов из раунда — T11).
 
-- [ ] Тесты: +40 с cap100, full HP не забирает аптечку; ammo partial pickup оставляет второй при одном свободном слоте; full ammo не забирает.
-- [ ] Разместить 2 аптечки и 2–3 точки по 2 сюрикена; без восстановления внутри раунда.
-- [ ] Определить стабильный tie-break двух одновременных подборов; закрепить смерть до подбора тестом.
-- [ ] **Готово:** клиентские запросы не дублируют предметы, ресурс сбрасывается только на новом раунде.
+- [x] Тесты: +40 с cap100, full HP не забирает аптечку; ammo partial pickup оставляет второй при одном свободном слоте; full ammo не забирает. 14 EditMode (`PickupTests`), в том числе касание по высоте, мёртвый не подбирает, пустой запас берёт оба.
+- [x] Разместить 2 аптечки и 2–3 точки по 2 сюрикена; без восстановления внутри раунда. В сцене Spike: 2 аптечки и 3 точки по 2 (`PickupTools.PlaceSpikePickups`, вне спавнов и стен); подобранное возвращается только через `ResetRound`. Подбор — касание: горизонтально ближе `Radius + PickupRadius` (0,4 + 0,5 м), по высоте предмет в пределах капсулы ±0,5 м. Параметры `MedkitHealAmount` 40 и `PickupRadius` в `MotorSettings` (блок Pickups); число сюрикенов на точке = число видимых предметов в префабе.
+- [x] Определить стабильный tie-break двух одновременных подборов; закрепить смерть до подбора тестом. Правило: точки по порядку, к точке первым ближний по горизонтали, при равенстве — меньший id; остаток точки достаётся следующему (два игрока с одним свободным местом делят точку). Порядок тика сервера: сюрикены, меч, урон, затем подбор живыми (тест `APlayerKilledThisTickDoesNotReachTheMedkit` проверяет правило на `DamageSystem` + `PickupSystem`; сам порядок вызовов в `ServerCombatComponent` тестом не закреплён — он в сетевой сборке, проверен прогоном).
+- [x] **Готово:** клиентские запросы не дублируют предметы, ресурс сбрасывается только на новом раунде. Клиент не может запросить подбор: его решает только сервер по позициям; клиенты получают остатки всех точек broadcast-сообщением (при изменении и новому игроку при входе), точки сортируются по позиции и виду одинаково во всех процессах. Запас сюрикенов — предсказываемое состояние: сервер меняет его, и следующий reconcile приносит владельцу новое значение (сам владелец подбор не предсказывает). Вживую `run_t07d.sh duel` дважды: частичный подбор 2→1→0 на точке под метателем, две аптечки по +20 до потолка 100, оба клиента получили ту же последовательность остатков, что и сервер; исключений нет; `run_spike.sh 37 0.01 60` PASS. Глазами предметы не проверялись. Сброс на новом раунде есть только как метод: раундов ещё нет (T11).
 
 ### T11 🟠 P1 — Полный матч, точка и reset
 

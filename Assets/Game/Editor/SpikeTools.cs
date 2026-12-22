@@ -113,6 +113,7 @@ namespace DreamDuelArena.Editor
             HudTools.CreateHealthHud();
             PlaygroundTools.ApplyLighting();
             PlaygroundTools.CreateObstacles();
+            PickupTools.PlaceSpikePickups();
         }
 
         private static Transform[] CreateSpawnPoints(Transform parent)
@@ -153,6 +154,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ClientHeartbeatComponent>();
             network.AddComponent<ServerCombatComponent>();
             AddProjectileViews(network);
+            network.AddComponent<PickupSyncComponent>();
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
             ServerManager server = network.GetComponent<ServerManager>();
 
@@ -175,7 +177,7 @@ namespace DreamDuelArena.Editor
         {
             ClientProjectileComponent views = network.AddComponent<ClientProjectileComponent>();
             SerializedObject fields = new SerializedObject(views);
-            fields.FindProperty("shurikenPrefab").objectReferenceValue = ProjectileTools.CreateShurikenPrefab();
+            fields.FindProperty("shurikenPrefab").objectReferenceValue = ProjectileTools.LoadOrCreateShurikenPrefab();
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 

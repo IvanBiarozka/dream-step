@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using DreamDuelArena.Gameplay.Pickups;
 using FishNet;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
@@ -22,6 +23,7 @@ namespace DreamDuelArena.Network
         private const string HostRole = "host";
         private const string HostAddress = "127.0.0.1";
         private const float DuelSpawnHeight = 0.03f;
+        private const float DuelItemHeight = 0.5f;
         private const float BotStopBeforeEndSeconds = 10f;
         private const float ClientFinalLogBeforeEndSeconds = 2f;
         private const float ServerFinalLogBeforeEndSeconds = 6f;
@@ -116,6 +118,32 @@ namespace DreamDuelArena.Network
             Vector3 second = new Vector3(0f, DuelSpawnHeight, -2f);
             spawner.Spawns[0].SetPositionAndRotation(first, Quaternion.identity);
             spawner.Spawns[1].SetPositionAndRotation(second, Quaternion.Euler(0f, 180f, 0f));
+            PlaceDuelPickups(first, second);
+        }
+
+        // A medkit and a shuriken point under each duel spot: whichever bot gets which spot, the hurt one heals
+        // and the thrower refills its stock one at a time (a partial pickup). Every process picks the same items.
+        private static void PlaceDuelPickups(Vector3 first, Vector3 second)
+        {
+            Vector3[] spots = { first, second };
+            int medkits = 0;
+            int ammo = 0;
+
+            foreach (PickupComponent pickup in PickupSyncComponent.FindSorted())
+            {
+                bool isMedkit = pickup.Kind == PickupKind.Medkit;
+                int placed = isMedkit ? medkits : ammo;
+
+                if (placed >= spots.Length)
+                    continue;
+
+                pickup.transform.position = new Vector3(spots[placed].x, DuelItemHeight, spots[placed].z);
+
+                if (isMedkit)
+                    medkits++;
+                else
+                    ammo++;
+            }
         }
 
         private void ConfigureLatencySimulator(NetworkManager manager)

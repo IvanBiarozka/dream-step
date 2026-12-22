@@ -33,6 +33,8 @@ namespace DreamDuelArena.Gameplay.Combat
 
         public void ApplyDamage(int amount) => ChangeHealth(Mathf.Max(0, Health - amount));
 
+        public void Heal(int amount) => ChangeHealth(Mathf.Min(MaxHealth, Health + amount));
+
         /// <summary>Health as the server published it; clients use this instead of ApplyDamage.</summary>
         public void SetHealth(int value) => ChangeHealth(Mathf.Clamp(value, 0, MaxHealth));
 

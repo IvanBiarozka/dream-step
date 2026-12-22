@@ -14,6 +14,14 @@ namespace DreamDuelArena.Editor
         private const float Thickness = 0.015f;
         private const float BladeAngle = 45f;
 
+        /// <summary>The saved prefab, built only when missing, so regenerating a scene leaves it unchanged.</summary>
+        public static GameObject LoadOrCreateShurikenPrefab()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ShurikenPrefabPath);
+
+            return prefab != null ? prefab : CreateShurikenPrefab();
+        }
+
         [MenuItem("Tools/Dream Duel Arena/Create Shuriken Prefab")]
         public static GameObject CreateShurikenPrefab()
         {

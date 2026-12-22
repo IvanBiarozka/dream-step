@@ -190,6 +190,16 @@ namespace DreamDuelArena.Editor
             DynamicGI.UpdateEnvironment();
         }
 
+        public static Material ColorMaterial(string name, Color color)
+        {
+            Material material = LoadOrCreate($"{MaterialFolder}/{name}.mat", "Universal Render Pipeline/Lit");
+            material.color = color;
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", MaterialSmoothness);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         private static Material LoadOrCreate(string path, string shaderName)
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -199,16 +209,6 @@ namespace DreamDuelArena.Editor
 
             material = new Material(Shader.Find(shaderName));
             AssetDatabase.CreateAsset(material, path);
-            return material;
-        }
-
-        private static Material ColorMaterial(string name, Color color)
-        {
-            Material material = LoadOrCreate($"{MaterialFolder}/{name}.mat", "Universal Render Pipeline/Lit");
-            material.color = color;
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", MaterialSmoothness);
-            EditorUtility.SetDirty(material);
             return material;
         }
 

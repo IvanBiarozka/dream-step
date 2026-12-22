@@ -104,6 +104,13 @@ namespace DreamDuelArena.Gameplay.Player
         [Tooltip("Ticks between two throws (60 ticks = 1 s).")]
         public ushort ThrowIntervalTicks = 20;
 
+        [Header("Pickups")]
+        [Tooltip("Health one medkit restores, never above the maximum.")]
+        public int MedkitHealAmount = 40;
+
+        [Tooltip("A player picks an item up when its body comes this close to the item, in metres.")]
+        public float PickupRadius = 0.5f;
+
         [Header("Presentation")]
         public float WallRunTiltDegrees = 30f;
         public float TiltDegreesPerSecond = 240f;

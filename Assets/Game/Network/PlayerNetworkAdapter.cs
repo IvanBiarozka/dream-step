@@ -1,5 +1,6 @@
 using UnityEngine;
 using DreamDuelArena.Gameplay.Combat;
+using DreamDuelArena.Gameplay.Pickups;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Presentation;
 using DreamDuelArena.Server;
@@ -119,6 +120,11 @@ namespace DreamDuelArena.Network
 
             if (serverCombat != null)
                 serverCombat.Register(this);
+
+            PickupSyncComponent pickups = NetworkManager.GetComponent<PickupSyncComponent>();
+
+            if (pickups != null)
+                pickups.SendTo(Owner);
         }
 
         public override void OnStopServer()
@@ -129,6 +135,16 @@ namespace DreamDuelArena.Network
 
         /// <summary>Server only: sends the current health to the clients.</summary>
         public void PublishHealth() => damageTaken.Value = combat.MaxHealth - combat.Health;
+
+        public PickupTaker ToPickupTaker() =>
+            new PickupTaker(
+                OwnerId,
+                move.State.Position,
+                combat.IsAlive,
+                combat.Health,
+                combat.MaxHealth,
+                action.State.Shurikens,
+                move.Settings.ShurikenMaxCount);
 
         /// <summary>Server only: tells the clients a shuriken of this player started at the given tick.</summary>
         public void PublishProjectileSpawned(in ProjectileState projectile, uint tick) =>

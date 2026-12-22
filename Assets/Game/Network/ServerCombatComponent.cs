@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DreamDuelArena.Gameplay.Combat;
+using DreamDuelArena.Gameplay.Pickups;
 using DreamDuelArena.Gameplay.Player;
 using FishNet;
 using FishNet.Managing;
@@ -9,8 +10,8 @@ namespace DreamDuelArena.Network
 {
     /// <summary>
     /// Server only: once every player has stepped this tick, spawns the new shurikens, moves the flying ones,
-    /// resolves the sword hits of all players together, applies all the damage at once and publishes the health.
-    /// There is no Update; it rides the network post-tick.
+    /// resolves the sword hits of all players together, applies all the damage at once, then lets the survivors take
+    /// items and publishes the health. There is no Update; it rides the network post-tick.
     /// </summary>
     public sealed class ServerCombatComponent : MonoBehaviour
     {
@@ -19,13 +20,19 @@ namespace DreamDuelArena.Network
         private readonly List<Combatant> combatants = new List<Combatant>();
         private readonly List<DamageEvent> events = new List<DamageEvent>();
         private readonly List<ProjectileEnd> ended = new List<ProjectileEnd>();
+        private readonly List<PickupTaker> takers = new List<PickupTaker>();
+        private readonly List<PickupEvent> taken = new List<PickupEvent>();
         private NetworkManager manager;
         private MeleeSystem melee;
         private ProjectileSystem projectiles;
+        private PickupSystem pickupRules;
+        private PickupSyncComponent pickups;
 
         private void Start()
         {
             manager = InstanceFinder.NetworkManager;
+
+            pickups = GetComponent<PickupSyncComponent>();
 
             if (manager != null)
                 manager.TimeManager.OnPostTick += OnPostTick;
@@ -74,6 +81,10 @@ namespace DreamDuelArena.Network
 
             if (events.Count > 0)
                 Apply();
+
+            // Damage first: a player killed this tick takes nothing.
+            if (pickups != null)
+                ResolvePickups();
         }
 
         private void CreateSystems(MotorSettings settings)
@@ -81,6 +92,46 @@ namespace DreamDuelArena.Network
             PhysicsScene physics = gameObject.scene.GetPhysicsScene();
             melee = new MeleeSystem(settings, physics);
             projectiles = new ProjectileSystem(settings, physics);
+            pickupRules = new PickupSystem(settings);
+        }
+
+        private void ResolvePickups()
+        {
+            takers.Clear();
+            taken.Clear();
+
+            for (int i = 0; i < adapters.Count; i++)
+                takers.Add(adapters[i].ToPickupTaker());
+
+            pickupRules.Resolve(pickups.States, takers, taken);
+
+            if (taken.Count == 0)
+                return;
+
+            for (int i = 0; i < taken.Count; i++)
+                GiveItem(taken[i]);
+
+            pickups.Publish();
+        }
+
+        private void GiveItem(in PickupEvent item)
+        {
+            PlayerNetworkAdapter taker = Find(item.TakerId);
+
+            if (item.Kind == PickupKind.Medkit)
+            {
+                taker.Combat.Heal(item.Amount);
+                taker.PublishHealth();
+            }
+            else
+            {
+                taker.Action.AddShurikens(item.Amount);
+            }
+
+            Debug.Log(
+                $"[Pickup] {item.Kind} point={item.PickupIndex} owner={item.TakerId} amount={item.Amount} " +
+                $"health={taker.Combat.Health} shurikens={taker.Action.State.Shurikens} " +
+                $"left={pickups.States[item.PickupIndex].Remaining}");
         }
 
         private void SpawnThrows()
