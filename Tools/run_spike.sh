@@ -10,7 +10,7 @@ APP=$(ls -d "$PWD"/Builds/Spike/mac/spike.app/Contents/MacOS/* | head -1)
 OUT="$PWD/Logs/spike/lat${LATENCY}-loss${LOSS}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 COMMON=(-batchmode -nographics)
-"$APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -spike-free-play -spike-seconds $((SECONDS_TO_RUN + 8)) >/dev/null 2>&1 &
+"$APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -map spike -spike-free-play -spike-seconds $((SECONDS_TO_RUN + 8)) >/dev/null 2>&1 &
 sleep 4
 for n in 1 2; do
   "$APP" "${COMMON[@]}" -logFile "$OUT/client$n.log" -spike-role client -spike-bot \

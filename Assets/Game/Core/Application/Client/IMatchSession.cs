@@ -15,5 +15,8 @@ namespace DreamDuelArena.Application
 
         /// <summary>Runs the server in this process and joins it; the opponent connects to this machine.</summary>
         void Host(ushort port, string mapId);
+
+        /// <summary>Runs a closed local server without a match and joins it alone, for training.</summary>
+        void Train(string mapId);
     }
 }

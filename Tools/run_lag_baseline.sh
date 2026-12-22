@@ -18,7 +18,7 @@ for name in "${PROFILES[@]}"; do
   NET=(-net-profile "$name" -lag-probe "$OUT")
   DUEL=(-spike-duel -spike-strafe)
   echo "== $name"
-  "$APP" -batchmode -nographics -logFile "$OUT/server.log" -spike-role server -spike-free-play -spike-seconds 75 \
+  "$APP" -batchmode -nographics -logFile "$OUT/server.log" -spike-role server -map spike -spike-free-play -spike-seconds 75 \
     "${DUEL[@]}" "${NET[@]}" ${SERVER_EXTRA[@]+"${SERVER_EXTRA[@]}"} >/dev/null 2>&1 &
   SERVER=$!
   sleep 4

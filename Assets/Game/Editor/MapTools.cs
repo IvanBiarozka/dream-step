@@ -14,28 +14,25 @@ namespace DreamDuelArena.Editor
 {
     /// <summary>
     /// Map scenes and their delivery: each map is its own scene with a MapComponent root (spawns, boundary) and
-    /// its geometry, items and capture point under it, registered in the Addressables group "Maps" under its
-    /// scene name. Two greybox stand-ins exist until the real maps are built: the spike test ground and a flat
-    /// box. The catalog lists them; content is built before every player build.
+    /// its geometry, items, capture point and test routes under it, registered in the Addressables group "Maps"
+    /// under its scene name. The duel maps "Кольцо" and "Каньоны" and the training room are greybox built by
+    /// DuelMapLayouts; "Полигон" is the old test ground the scripted network runs use. Content is built before
+    /// every player build.
     /// </summary>
     public static class MapTools
     {
         public const string MapFolder = "Assets/Game/Scenes/Maps";
         public const string CatalogPath = MapFolder + "/MapCatalog.asset";
+        public const string RingId = "ring";
+        public const string CanyonsId = "canyons";
+        public const string TrainingId = "training";
+        public const string SpikeId = "spike";
 
         private const string GroupName = "Maps";
         private const string MapLabel = "map";
-        private const string SpikeId = "spike";
-        private const string SpikeScene = "MapSpike";
-        private const string FlatId = "flat";
-        private const string FlatScene = "MapFlat";
         private const float SpawnHeight = 0.03f;
-        private const float ItemHeight = 0.5f;
-        private const float CaptureDiscDiameter = 5f; // twice the default zone radius
         private const float CaptureDiscThickness = 0.02f;
-        private const float FlatHalfSize = 20f;
-        private const float FlatWallHeight = 4f;
-        private const float FlatWallThickness = 0.4f;
+        private const float SpikeCaptureRadius = 2.5f;
 
         // Next to the wall-run wall for odd owner ids (the wall bot of the prediction run) and in open floor.
         private static readonly Vector3[] SpikeSpawns =
@@ -45,19 +42,26 @@ namespace DreamDuelArena.Editor
         };
 
         private static readonly Vector3 SpikeCapturePoint = new Vector3(4f, 0.01f, -10f);
-        private static readonly Vector3 FlatSpawn = new Vector3(0f, SpawnHeight, -14f);
         private static readonly Color CaptureColor = new Color(0.95f, 0.85f, 0.2f);
-        private static readonly Color FlatFloorColor = new Color(0.4f, 0.4f, 0.45f);
-        private static readonly Color FlatWallColor = new Color(0.55f, 0.5f, 0.45f);
+
+        private static readonly MapDefinition[] Definitions =
+        {
+            Definition(RingId, "Кольцо", "MapRing"),
+            Definition(CanyonsId, "Каньоны", "MapCanyons"),
+            Definition(TrainingId, "Тренировочная комната", "MapTraining"),
+            Definition(SpikeId, "Полигон (тест)", "MapSpike"),
+        };
 
         [MenuItem("Tools/Dream Duel Arena/Maps/Create Map Scenes")]
         public static void CreateMaps()
         {
+            CreateLaidOutMap(RingId, DuelMapLayouts.BuildRing);
+            CreateLaidOutMap(CanyonsId, DuelMapLayouts.BuildCanyons);
+            CreateLaidOutMap(TrainingId, DuelMapLayouts.BuildTraining);
             CreateSpikeMap();
-            CreateFlatMap();
-            LoadOrCreateCatalog();
+            WriteCatalog();
             RegisterInAddressables();
-            Debug.Log("Maps: created " + SpikeScene + " and " + FlatScene);
+            Debug.Log($"Maps: created {Definitions.Length} map scenes");
         }
 
         /// <summary>Builds the Addressables content players load maps from; every player build needs it.</summary>
@@ -81,61 +85,61 @@ namespace DreamDuelArena.Editor
         {
             MapCatalog existing = AssetDatabase.LoadAssetAtPath<MapCatalog>(CatalogPath);
 
-            if (existing != null)
-                return existing;
+            return existing != null ? existing : WriteCatalog();
+        }
 
-            MapCatalog catalog = ScriptableObject.CreateInstance<MapCatalog>();
-            catalog.Replace(new[]
+        /// <summary>The catalog is generated: the order sets the default (first) and the menu's cycle.</summary>
+        private static MapCatalog WriteCatalog()
+        {
+            MapCatalog catalog = AssetDatabase.LoadAssetAtPath<MapCatalog>(CatalogPath);
+
+            if (catalog == null)
             {
-                Definition(SpikeId, "Полигон", SpikeScene),
-                Definition(FlatId, "Заготовка", FlatScene),
-            });
-            AssetDatabase.CreateAsset(catalog, CatalogPath);
+                catalog = ScriptableObject.CreateInstance<MapCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+
+            catalog.Replace(Definitions);
+            EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
 
             return catalog;
         }
 
+        private static void CreateLaidOutMap(string id, System.Func<GreyboxBuilder, MapLayout> build)
+        {
+            MapDefinition map = Find(id);
+            Scene scene = NewMapScene();
+            PlaygroundTools.ApplyLighting();
+            Transform geometry = new GameObject("Geometry").transform;
+            MapLayout layout = build(new GreyboxBuilder(geometry, "Map" + id));
+            PickupTools.PlaceItems(layout.Medkits, layout.Ammo);
+            CreateCapturePoint(layout.CapturePoint, DuelMapLayouts.CaptureRadius);
+            Transform[] spawns = CreateSpawns(layout.Spawns, layout.SpawnYaws);
+            SaveMap(scene, map.Id, map.SceneAddress, spawns, new Vector3(0f, 10f, 0f), layout.BoundsSize);
+        }
+
         private static void CreateSpikeMap()
         {
+            MapDefinition map = Find(SpikeId);
             Scene scene = NewMapScene();
             PlaygroundTools.ApplyLighting();
             PlaygroundTools.CreateObstacles();
             PickupTools.PlaceSpikePickups();
-            CreateCapturePoint(SpikeCapturePoint);
+            CreateCapturePoint(SpikeCapturePoint, SpikeCaptureRadius);
             Transform[] spawns = CreateSpawns(SpikeSpawns, new[] { 0f, 0f });
-            SaveMap(scene, SpikeId, SpikeScene, spawns, new Vector3(0f, 10f, 0f), new Vector3(60f, 40f, 60f));
+            SaveMap(scene, map.Id, map.SceneAddress, spawns, new Vector3(0f, 10f, 0f), new Vector3(60f, 40f, 60f));
         }
 
-        // A closed 40 x 40 m box with the point in the middle: proves that a second map loads and plays.
-        private static void CreateFlatMap()
+        private static MapDefinition Find(string id)
         {
-            Scene scene = NewMapScene();
-            PlaygroundTools.ApplyLighting();
-            float size = FlatHalfSize * 2f;
-            Vector3 floorSize = new Vector3(size, 1f, size);
-            PlaygroundTools.Block("FlatFloor", new Vector3(0f, -0.5f, 0f), floorSize, 0f, FlatFloorColor);
-            CreateFlatWalls(size);
-            PickupTools.PlaceItems(
-                new[] { new Vector3(-12f, ItemHeight, 0f), new Vector3(12f, ItemHeight, 0f) },
-                new[] { new Vector3(0f, ItemHeight, -8f), new Vector3(0f, ItemHeight, 8f) });
-            CreateCapturePoint(new Vector3(0f, 0.01f, 0f));
-            Vector3 opposite = new Vector3(FlatSpawn.x, FlatSpawn.y, -FlatSpawn.z);
-            Transform[] spawns = CreateSpawns(new[] { FlatSpawn, opposite }, new[] { 0f, 180f });
-            Vector3 boundary = new Vector3(size + 4f, 40f, size + 4f);
-            SaveMap(scene, FlatId, FlatScene, spawns, new Vector3(0f, 10f, 0f), boundary);
-        }
+            foreach (MapDefinition map in Definitions)
+            {
+                if (map.Id == id)
+                    return map;
+            }
 
-        private static void CreateFlatWalls(float size)
-        {
-            float half = size * 0.5f;
-            float y = FlatWallHeight * 0.5f;
-            Vector3 alongX = new Vector3(size, FlatWallHeight, FlatWallThickness);
-            Vector3 alongZ = new Vector3(FlatWallThickness, FlatWallHeight, size);
-            PlaygroundTools.Block("WallNorth", new Vector3(0f, y, half), alongX, 0f, FlatWallColor, isWallRun: true);
-            PlaygroundTools.Block("WallSouth", new Vector3(0f, y, -half), alongX, 0f, FlatWallColor, isWallRun: true);
-            PlaygroundTools.Block("WallEast", new Vector3(half, y, 0f), alongZ, 0f, FlatWallColor, isWallRun: true);
-            PlaygroundTools.Block("WallWest", new Vector3(-half, y, 0f), alongZ, 0f, FlatWallColor, isWallRun: true);
+            throw new System.ArgumentException("Unknown map " + id);
         }
 
         private static Scene NewMapScene()
@@ -194,16 +198,19 @@ namespace DreamDuelArena.Editor
         }
 
         // A flat disc without a collider marks the zone; the zone itself is CapturePointComponent's cylinder.
-        private static void CreateCapturePoint(Vector3 position)
+        private static void CreateCapturePoint(Vector3 position, float radius)
         {
             GameObject point = new GameObject("CapturePoint", typeof(CapturePointComponent));
             point.transform.position = position;
+            SerializedObject fields = new SerializedObject(point.GetComponent<CapturePointComponent>());
+            fields.FindProperty("radius").floatValue = radius;
+            fields.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.DestroyImmediate(disc.GetComponent<Collider>());
             disc.name = "Zone";
             disc.transform.SetParent(point.transform, false);
-            disc.transform.localScale = new Vector3(CaptureDiscDiameter, CaptureDiscThickness, CaptureDiscDiameter);
+            disc.transform.localScale = new Vector3(radius * 2f, CaptureDiscThickness, radius * 2f);
             disc.GetComponent<Renderer>().sharedMaterial = PlaygroundTools.ColorMaterial("CapturePoint", CaptureColor);
         }
 

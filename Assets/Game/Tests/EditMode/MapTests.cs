@@ -35,7 +35,7 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
-        public void TheCatalogHasTwoMapsAndCyclesThroughThem()
+        public void TheCatalogStartsWithTheRingAndCyclesThroughEveryMap()
         {
             MapCatalog catalog = MapTools.LoadOrCreateCatalog();
             List<string> seen = new List<string>();
@@ -50,8 +50,9 @@ namespace DreamDuelArena.Tests.EditMode
             Assert.That(catalog.Maps.Count, Is.GreaterThanOrEqualTo(2));
             Assert.That(seen, Is.Unique);
             Assert.That(id, Is.EqualTo(catalog.Default.Id));
-            Assert.That(catalog.TryFind("flat", out MapDefinition flat), Is.True);
-            Assert.That(flat.SceneAddress, Is.EqualTo("MapFlat"));
+            Assert.That(catalog.Default.Id, Is.EqualTo(MapTools.RingId));
+            Assert.That(catalog.TryFind(MapTools.CanyonsId, out MapDefinition canyons), Is.True);
+            Assert.That(canyons.SceneAddress, Is.EqualTo("MapCanyons"));
             Assert.That(catalog.TryFind("nowhere", out MapDefinition _), Is.False);
         }
 

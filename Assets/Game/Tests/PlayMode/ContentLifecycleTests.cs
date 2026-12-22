@@ -15,7 +15,7 @@ namespace DreamDuelArena.Tests
     /// <summary>Map scenes from Addressables: lease, cancel midway, failure and retry, repeated reloads.</summary>
     public sealed class ContentLifecycleTests
     {
-        private const string MapScene = "MapFlat";
+        private const string MapScene = "MapCanyons";
         private const string MissingScene = "NoSuchMap";
         private const int MaxWaitFrames = 120;
         private const int Cycles = 10;

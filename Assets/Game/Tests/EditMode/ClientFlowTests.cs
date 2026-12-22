@@ -86,6 +86,27 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
+        public void TrainingRunsAClosedSessionOnTheChosenMap()
+        {
+            Start(default);
+
+            scenes.Menu.Train("training");
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Arena));
+            Assert.That(scenes.Session.TrainedMap, Is.EqualTo("training"));
+            Assert.That(scenes.Session.HostedPort, Is.Zero);
+        }
+
+        [Test]
+        public void TheTrainArgumentStartsTrainingOnThatMap()
+        {
+            Start(ClientLaunch.Parse(new[] { "game", "-train", "canyons" }));
+
+            Assert.That(flow.State, Is.EqualTo(ClientFlowState.Arena));
+            Assert.That(scenes.Session.TrainedMap, Is.EqualTo("canyons"));
+        }
+
+        [Test]
         public void TheConnectArgumentSkipsTheMenuOnce()
         {
             Start(ClientLaunch.Parse(new[] { "game", "-connect", "127.0.0.1:7770" }));
@@ -232,6 +253,7 @@ namespace DreamDuelArena.Tests.EditMode
 
             public event Action<string> PlayRequested;
             public event Action<string> HostRequested;
+            public event Action<string> TrainingRequested;
             public event Action QuitRequested;
 
             public string LastAddress { get; private set; }
@@ -249,6 +271,8 @@ namespace DreamDuelArena.Tests.EditMode
 
             public void Host(string mapId) => HostRequested?.Invoke(mapId);
 
+            public void Train(string mapId) => TrainingRequested?.Invoke(mapId);
+
             public void Quit() => QuitRequested?.Invoke();
         }
 
@@ -265,6 +289,9 @@ namespace DreamDuelArena.Tests.EditMode
             public void Connect(ServerAddress address) => ConnectedTo = address;
 
             public string HostedMap { get; private set; }
+            public string TrainedMap { get; private set; }
+
+            public void Train(string mapId) => TrainedMap = mapId;
 
             public void Host(ushort port, string mapId)
             {

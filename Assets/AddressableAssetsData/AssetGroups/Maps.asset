@@ -15,14 +15,26 @@ MonoBehaviour:
   m_GroupName: Maps
   m_GUID: cb81dabddb195411c93a4c6c4f625ded
   m_SerializeEntries:
-  - m_GUID: 2aa797f0e19594d7397dea1eb148da23
-    m_Address: MapFlat
+  - m_GUID: 02258305a8b374477ad5b0da43a7d8c6
+    m_Address: MapCanyons
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - map
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ad7e53284e2249e89e75951fff91885
+    m_Address: MapTraining
     m_ReadOnly: 0
     m_SerializedLabels:
     - map
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5329b2741850845ec8c049a6940d65e2
     m_Address: MapSpike
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - map
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7e157a05e99142dbbe839d69fbac80a
+    m_Address: MapRing
     m_ReadOnly: 0
     m_SerializedLabels:
     - map

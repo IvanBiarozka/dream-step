@@ -7,8 +7,8 @@ using DreamDuelArena.Gameplay.Maps;
 namespace DreamDuelArena.Presentation
 {
     /// <summary>
-    /// The main menu: server address, Play, the map to host and Host, Settings and Quit, and the reason the
-    /// player came back. It
+    /// The main menu: server address, Play, the map to host or train on, Host, Training, Settings and Quit, and the
+    /// reason the player came back. It
     /// reports the clicks; the client flow decides what happens. The settings screen is its own component.
     /// </summary>
     public sealed class MenuComponent : MonoBehaviour, IMenuView
@@ -19,6 +19,7 @@ namespace DreamDuelArena.Presentation
         [SerializeField] private InputField address;
         [SerializeField] private Button play;
         [SerializeField] private Button host;
+        [SerializeField] private Button training;
         [SerializeField] private Button settings;
         [SerializeField] private Button quit;
         [SerializeField] private Text notice;
@@ -31,6 +32,7 @@ namespace DreamDuelArena.Presentation
 
         public event Action<string> PlayRequested;
         public event Action<string> HostRequested;
+        public event Action<string> TrainingRequested;
         public event Action QuitRequested;
 
         public string DisplayedAddress => address.text;
@@ -43,6 +45,7 @@ namespace DreamDuelArena.Presentation
             ShowMap(maps != null ? maps.Default : null);
             play.onClick.AddListener(OnPlayClicked);
             host.onClick.AddListener(OnHostClicked);
+            training.onClick.AddListener(OnTrainingClicked);
             settings.onClick.AddListener(settingsScreen.Open);
             quit.onClick.AddListener(OnQuitClicked);
         }
@@ -52,6 +55,7 @@ namespace DreamDuelArena.Presentation
             mapChoice.onClick.RemoveListener(NextMap);
             play.onClick.RemoveListener(OnPlayClicked);
             host.onClick.RemoveListener(OnHostClicked);
+            training.onClick.RemoveListener(OnTrainingClicked);
             settings.onClick.RemoveListener(settingsScreen.Open);
             quit.onClick.RemoveListener(OnQuitClicked);
         }
@@ -69,6 +73,8 @@ namespace DreamDuelArena.Presentation
         private void OnPlayClicked() => PlayRequested?.Invoke(address.text);
 
         private void OnHostClicked() => HostRequested?.Invoke(ChosenMapId);
+
+        private void OnTrainingClicked() => TrainingRequested?.Invoke(ChosenMapId);
 
         private void NextMap()
         {

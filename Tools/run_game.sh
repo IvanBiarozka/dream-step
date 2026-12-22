@@ -10,7 +10,7 @@ GAME_APP=$(ls -d "$PWD"/Builds/Game/mac/DreamDuelArena.app/Contents/MacOS/* | he
 OUT="$PWD/Logs/game"
 rm -rf "$OUT"; mkdir -p "$OUT"
 COMMON=(-batchmode -nographics)
-"$SERVER_APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -exit-on-finish -spike-duel \
+"$SERVER_APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -map spike -exit-on-finish -spike-duel \
   -spike-seconds 110 >/dev/null 2>&1 &
 SERVER=$!
 sleep 4

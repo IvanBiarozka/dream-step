@@ -16,6 +16,9 @@ namespace DreamDuelArena.Network
     [RequireComponent(typeof(NetworkManager))]
     public sealed class ClientSessionComponent : MonoBehaviour, IMatchSession
     {
+        // Training listens on loopback only and on its own port, so nobody joins and a real server is not hit.
+        private const ushort TrainingPort = 7790;
+
         private NetworkManager manager;
         private HandshakeAuthenticator authenticator;
         private MatchNetworkComponent match;
@@ -26,6 +29,7 @@ namespace DreamDuelArena.Network
         private bool isStarted;
         private bool isAccepted;
         private bool isHosting;
+        private bool isTraining;
         private bool isLeaving;
         private bool hasEnded;
 
@@ -119,6 +123,18 @@ namespace DreamDuelArena.Network
             manager.ClientManager.StartConnection(ServerAddress.LocalHost);
         }
 
+        public void Train(string mapId)
+        {
+            isTraining = true;
+            MatchNetworkComponent rules = GetComponent<MatchNetworkComponent>();
+
+            if (rules != null)
+                rules.IsMatchEnabled = false;
+
+            manager.TransportManager.Transport.SetServerBindAddress(ServerAddress.LocalHost, IPAddressType.IPv4);
+            Host(TrainingPort, mapId);
+        }
+
         /// <summary>Leaves the server on purpose: from the connecting, pause or results screen.</summary>
         public void Leave()
         {
@@ -133,7 +149,7 @@ namespace DreamDuelArena.Network
         private void Begin(string address)
         {
             isStarted = true;
-            Debug.Log($"[Session] connecting to {address} host={isHosting}");
+            Debug.Log($"[Session] connecting to {address} host={isHosting} training={isTraining}");
 
             if (connectionHud != null)
                 connectionHud.ShowConnecting(address);
@@ -150,13 +166,16 @@ namespace DreamDuelArena.Network
             isAccepted = true;
             bool isRunning = match != null && match.ClientPhase != MatchPhase.Waiting;
 
-            if (connectionHud != null && !isRunning)
+            // Training has no opponent to wait for: the arena opens at once.
+            if (connectionHud != null && isTraining)
+                connectionHud.Hide();
+            else if (connectionHud != null && !isRunning)
                 connectionHud.ShowWaiting();
         }
 
         private void OnPhaseChanged(MatchPhase phase)
         {
-            if (connectionHud == null)
+            if (connectionHud == null || isTraining)
                 return;
 
             if (phase == MatchPhase.Waiting)

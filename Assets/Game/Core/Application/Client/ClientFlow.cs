@@ -36,6 +36,8 @@ namespace DreamDuelArena.Application
 
             if (launch.HasConnect)
                 Play(launch.ConnectTo);
+            else if (launch.HasTraining)
+                OnTrainingRequested(launch.TrainOn);
         }
 
         public void Dispose()
@@ -66,7 +68,7 @@ namespace DreamDuelArena.Application
             }
 
             address = text.Trim();
-            EnterArenaAsync(target, false, null).Forget();
+            EnterArenaAsync(target, ArenaMode.Join, null).Forget();
         }
 
         private void OnPlayRequested(string text) => Play(text);
@@ -77,14 +79,22 @@ namespace DreamDuelArena.Application
                 return;
 
             ServerAddress local = new ServerAddress(ServerAddress.LocalHost, ServerAddress.DefaultPort);
-            EnterArenaAsync(local, true, mapId).Forget();
+            EnterArenaAsync(local, ArenaMode.Host, mapId).Forget();
+        }
+
+        private void OnTrainingRequested(string mapId)
+        {
+            if (isBusy || isDisposed)
+                return;
+
+            EnterArenaAsync(default, ArenaMode.Training, mapId).Forget();
         }
 
         private void OnQuitRequested() => scenes.Quit();
 
         private void OnSessionEnded(ClientNotice notice) => ReturnToMenuAsync(notice).Forget();
 
-        private async UniTaskVoid EnterArenaAsync(ServerAddress target, bool isHost, string mapId)
+        private async UniTaskVoid EnterArenaAsync(ServerAddress target, ArenaMode mode, string mapId)
         {
             isBusy = true;
             State = ClientFlowState.Loading;
@@ -101,8 +111,10 @@ namespace DreamDuelArena.Application
             State = ClientFlowState.Arena;
             isBusy = false;
 
-            if (isHost)
+            if (mode == ArenaMode.Host)
                 session.Host(target.Port, mapId);
+            else if (mode == ArenaMode.Training)
+                session.Train(mapId);
             else
                 session.Connect(target);
         }
@@ -130,6 +142,7 @@ namespace DreamDuelArena.Application
             menu = loaded;
             menu.PlayRequested += OnPlayRequested;
             menu.HostRequested += OnHostRequested;
+            menu.TrainingRequested += OnTrainingRequested;
             menu.QuitRequested += OnQuitRequested;
             menu.UseSettings(settings);
             LastNotice = notice;
@@ -144,6 +157,7 @@ namespace DreamDuelArena.Application
 
             menu.PlayRequested -= OnPlayRequested;
             menu.HostRequested -= OnHostRequested;
+            menu.TrainingRequested -= OnTrainingRequested;
             menu.QuitRequested -= OnQuitRequested;
             menu = null;
         }

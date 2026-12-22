@@ -26,7 +26,7 @@ dream-duel-arena/
 │   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend; UnityClientScenes грузит меню и арену поверх Bootstrap; ContentLoader — аренда сцены карты вне сети
 │   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: здоровье своё и соперника, сюрикены и рывок, счёт/время/захват и баннер фаз матча; Projectiles/: вид сюрикенов; Menu/: главное меню, тексты причин возврата; Settings/: экран настроек — чувствительность, FOV, клавиши; Players/: интерполяция тела соперника по серверным снимкам)
 │   ├── Diagnostics/                 # Profiler markers, network overlay, метрики
-│   ├── Scenes/                      # Bootstrap, Menu, Spike (оболочка арены: сеть, HUD, камера), Maps/ (сцены карт из Addressables и MapCatalog), Training
+│   ├── Scenes/                      # Bootstrap, Menu, Spike (оболочка арены: сеть, HUD, камера), Maps/ (сцены карт из Addressables и MapCatalog: Кольцо, Каньоны, Тренировочная комната, Полигон для скриптов), Training
 │   ├── Editor/                      # Editor-only validators/build tooling
 │   └── Tests/{EditMode,PlayMode,Network}/
 ├── Packages/                        # Embedded packages + manifest + настоящий UPM lock

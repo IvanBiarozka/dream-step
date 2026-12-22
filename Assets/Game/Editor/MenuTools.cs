@@ -113,7 +113,10 @@ namespace DreamDuelArena.Editor
             Vector2 right = new Vector2(Row * 1.7f, -Row);
             Button map = HudTools.CreateButton("Map", root, string.Empty, centre, right);
             Button settings = HudTools.CreateButton("Settings", root, "Настройки", centre, left);
-            Button quit = HudTools.CreateButton("Quit", root, "Выход", centre, new Vector2(0f, -Row * 2f));
+            Vector2 lowLeft = new Vector2(-Row * 1.7f, -Row * 2f);
+            Vector2 lowRight = new Vector2(Row * 1.7f, -Row * 2f);
+            Button training = HudTools.CreateButton("Training", root, "Тренировка", centre, lowLeft);
+            Button quit = HudTools.CreateButton("Quit", root, "Выход", centre, lowRight);
             Text notice = HudTools.CreateText("Notice", root, NoticeFontSize, new Vector2(0f, -Row * 3f), NoticeWidth);
             SettingsComponent settingsScreen = HudTools.CreateSettings(canvas);
 
@@ -122,6 +125,7 @@ namespace DreamDuelArena.Editor
             fields.FindProperty("address").objectReferenceValue = address;
             fields.FindProperty("play").objectReferenceValue = play;
             fields.FindProperty("host").objectReferenceValue = host;
+            fields.FindProperty("training").objectReferenceValue = training;
             fields.FindProperty("settings").objectReferenceValue = settings;
             fields.FindProperty("settingsScreen").objectReferenceValue = settingsScreen;
             fields.FindProperty("quit").objectReferenceValue = quit;
