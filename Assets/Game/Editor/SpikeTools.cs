@@ -110,6 +110,7 @@ namespace DreamDuelArena.Editor
             };
             cameraObject.transform.SetPositionAndRotation(new Vector3(8f, 26f, -22f), Quaternion.Euler(50f, 0f, 0f));
 
+            HudTools.CreateHealthHud();
             PlaygroundTools.ApplyLighting();
             PlaygroundTools.CreateObstacles();
         }

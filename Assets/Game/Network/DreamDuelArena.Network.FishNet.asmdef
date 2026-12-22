@@ -4,6 +4,7 @@
   "references": [
     "DreamDuelArena.Gameplay",
     "DreamDuelArena.Loop",
+    "DreamDuelArena.Presentation",
     "DreamDuelArena.Server",
     "FishNet.Runtime",
     "Unity.InputSystem"

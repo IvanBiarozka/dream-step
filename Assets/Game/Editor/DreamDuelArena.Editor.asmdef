@@ -6,6 +6,8 @@
     "UnityEditor.TestRunner",
     "DreamDuelArena.Gameplay",
     "DreamDuelArena.Network.FishNet",
+    "DreamDuelArena.Presentation",
+    "UnityEngine.UI",
     "FishNet.Runtime",
     "Unity.InputSystem"
   ],

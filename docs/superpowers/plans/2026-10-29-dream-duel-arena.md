@@ -298,7 +298,7 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 **Files:** Presentation/{HudComponent,HudSystem,MenuSystem,ResultsSystem,CameraSystem}.cs; Presentation/*.prefab.
 **Depends:** T11, T15. **Interfaces:** read-only presentation snapshot, UI commands в Application; frames через AppLoop.
 
-- [ ] Показать HP/ammo/dash/time/score/capture, Ready, search/cancel, results/rematch и ошибки подключения.
+- [ ] Показать HP/ammo/dash/time/score/capture, Ready, search/cancel, results/rematch и ошибки подключения. Сделано раньше срока: полоса здоровья локального игрока (`Presentation/Hud/HealthHudComponent` + `HealthHudSystem`, перерисовка по событию `PlayerCombatComponent.HealthChanged`, без Update; сборка Canvas — `Editor/HudTools`; привязка из `PlayerNetworkAdapter` для локального владельца; только в сцене Spike, в Playground нет противника). 11 EditMode тестов. Глазами не проверялось: окно клиента в этой среде не запустилось; сеть и события здоровья проверены по журналам. Не сделано: здоровье противника, ammo/dash/время/счёт, экран смерти.
 - [ ] Экран настроек: rebinding клавиш Input System, FOV, sensitivity; поведение при потере фокуса окна (отпустить held, показать курсор).
 - [ ] DOTween только на UI; stopping/recycling при закрытии; FOV/sensitivity, отключение shake/tilt.
 - [ ] Проверить controller отсутствует в обязательном объёме; камеры без своего LateUpdate; UI после replay не дублирует effects.

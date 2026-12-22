@@ -1,6 +1,7 @@
 using UnityEngine;
 using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Player;
+using DreamDuelArena.Presentation;
 using DreamDuelArena.Server;
 using FishNet.Object.Prediction;
 using FishNet.Object.Synchronizing;
@@ -89,11 +90,22 @@ namespace DreamDuelArena.Network
             input.Initialize(new EntityId(OwnerId), local && !Bot);
             combat.Initialize(OwnerId, move.Settings);
 
+            if (local)
+                BindHud();
+
             if (IsServerStarted)
                 lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
 
             if (local && !Bot)
                 input.RequestContext(InputContext.Gameplay);
+        }
+
+        private void BindHud()
+        {
+            HealthHudComponent hud = FindFirstObjectByType<HealthHudComponent>();
+
+            if (hud != null)
+                hud.Bind(combat);
         }
 
         public override void OnStartServer()
