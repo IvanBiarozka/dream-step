@@ -33,6 +33,14 @@ namespace DreamDuelArena.Gameplay.Player
             ApplyTransform();
         }
 
+        /// <summary>Server only: a fresh motor state at a round spawn; the reconcile sends it to the owner.</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            state = new PlayerMoveState { Position = position, Yaw = yaw };
+            renderFrom = position;
+            ApplyTransform();
+        }
+
         public void Step(in PlayerInputFrame input, in TickContext tick) => Step(input, tick, default);
 
         public void Step(in PlayerInputFrame input, in TickContext tick, in PlayerActionState actions)

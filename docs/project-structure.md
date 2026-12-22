@@ -19,9 +19,9 @@ dream-duel-arena/
 │   │   │   ├── Actions/             # ActionKind/Rules (таблица допустимости), AttackPhase, PlayerAction State/System/Component
 │   │   │   └── Movement/            # PlayerMove*/Snapshot, KinematicMotor, MotorSettings, MovementConfig.asset, Dash/Slide/WallRunSystem, LocalSimulationSystem, PlayerCameraSystem
 │   │   ├── Combat/                  # Меч, блок, урон, здоровье (T08), сюрикены (T09)
-│   │   ├── Match/                   # MatchTickPipeline (один тик игрока); (T12) раунды, счёт, точка захвата
+│   │   ├── Match/                   # MatchTickPipeline (один тик игрока); MatchSystem/State/Settings — раунды, счёт, захват (T11); CapturePointComponent
 │   │   └── Pickups/                 # Аптечки и точки сюрикенов (T10): PickupSystem/State/Taker/Event, PickupComponent, HealthPickup/AmmoPickup.prefab
-│   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, HandshakeAuthenticator, ServerLifecycleComponent, ClientHeartbeatComponent, ServerCombatComponent, ClientProjectileComponent, PickupSyncComponent
+│   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, HandshakeAuthenticator, ServerLifecycleComponent, ClientHeartbeatComponent, ServerCombatComponent, ClientProjectileComponent, PickupSyncComponent, MatchNetworkComponent
 │   ├── Server/                      # Чистая серверная логика без Fish-Net: InputValidator, ClientWatchdog, ServerLifecycle, HandshakeChecker; Result collector/outbox позже
 │   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend
 │   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: полоса здоровья; Projectiles/: вид сюрикенов)

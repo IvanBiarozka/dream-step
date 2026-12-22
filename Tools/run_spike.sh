@@ -2,6 +2,7 @@
 # T07a: one server and two bot clients as separate processes of the macOS spike player.
 # Usage: Tools/run_spike.sh [one-way-latency-ms] [one-way-loss 0..1] [seconds]
 # RTT is roughly 2x latency; loss applies in each direction on each client. Reports land in Logs/spike/.
+# The server runs free play (no match rounds): the bots need the spawn they got, and resets would move them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LATENCY=${1:-50}; LOSS=${2:-0.005}; SECONDS_TO_RUN=${3:-60}
@@ -9,7 +10,7 @@ APP=$(ls -d "$PWD"/Builds/Spike/mac/spike.app/Contents/MacOS/* | head -1)
 OUT="$PWD/Logs/spike/lat${LATENCY}-loss${LOSS}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 COMMON=(-batchmode -nographics)
-"$APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -spike-seconds $((SECONDS_TO_RUN + 8)) >/dev/null 2>&1 &
+"$APP" "${COMMON[@]}" -logFile "$OUT/server.log" -spike-role server -spike-free-play -spike-seconds $((SECONDS_TO_RUN + 8)) >/dev/null 2>&1 &
 sleep 4
 for n in 1 2; do
   "$APP" "${COMMON[@]}" -logFile "$OUT/client$n.log" -spike-role client -spike-bot \

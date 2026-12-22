@@ -64,6 +64,14 @@ namespace DreamDuelArena.Network
                 manager.ServerManager.Broadcast(CreateMessage());
         }
 
+        /// <summary>Server: a new round puts every item back and shows it.</summary>
+        public void ResetRound()
+        {
+            CollectPoints();
+            PickupSystem.ResetRound(states);
+            Publish();
+        }
+
         /// <summary>Server: brings a client that has just joined up to date.</summary>
         public void SendTo(NetworkConnection connection)
         {

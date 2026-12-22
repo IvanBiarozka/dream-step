@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DreamDuelArena.Gameplay.Match;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Network;
 using FishNet.Component.Spawning;
@@ -28,6 +29,12 @@ namespace DreamDuelArena.Editor
         private const int BytesPerMegabyte = 1048576;
         private const ushort TickRate = 60;
         private const float SpawnHeight = 0.03f;
+        private const float CaptureDiscDiameter = 5f; // twice the default zone radius
+        private const float CaptureDiscThickness = 0.02f;
+
+        // Between the spawns, clear of the dash barrier and the items.
+        private static readonly Vector3 CapturePointPosition = new Vector3(4f, 0.01f, -10f);
+        private static readonly Color CaptureColor = new Color(0.95f, 0.85f, 0.2f);
 
         // Next to the wall-run wall for odd owner ids (the wall bot) and in open floor for even ones.
         private static readonly Vector3[] SpawnPositions =
@@ -114,6 +121,7 @@ namespace DreamDuelArena.Editor
             PlaygroundTools.ApplyLighting();
             PlaygroundTools.CreateObstacles();
             PickupTools.PlaceSpikePickups();
+            CreateCapturePoint();
         }
 
         private static Transform[] CreateSpawnPoints(Transform parent)
@@ -155,6 +163,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ServerCombatComponent>();
             AddProjectileViews(network);
             network.AddComponent<PickupSyncComponent>();
+            network.AddComponent<MatchNetworkComponent>();
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
             ServerManager server = network.GetComponent<ServerManager>();
 
@@ -171,6 +180,20 @@ namespace DreamDuelArena.Editor
 
             GameObject spikes = new GameObject("Spike", typeof(SpikeProbe), typeof(SpikeLauncher));
             Debug.Log("Spike: created " + spikes.name);
+        }
+
+        // A flat disc without a collider marks the zone; the zone itself is CapturePointComponent's cylinder.
+        private static void CreateCapturePoint()
+        {
+            GameObject point = new GameObject("CapturePoint", typeof(CapturePointComponent));
+            point.transform.position = CapturePointPosition;
+
+            GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.DestroyImmediate(disc.GetComponent<Collider>());
+            disc.name = "Zone";
+            disc.transform.SetParent(point.transform, false);
+            disc.transform.localScale = new Vector3(CaptureDiscDiameter, CaptureDiscThickness, CaptureDiscDiameter);
+            disc.GetComponent<Renderer>().sharedMaterial = PlaygroundTools.ColorMaterial("CapturePoint", CaptureColor);
         }
 
         private static void AddProjectileViews(GameObject network)

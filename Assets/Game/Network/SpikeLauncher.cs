@@ -13,7 +13,7 @@ namespace DreamDuelArena.Network
     /// <summary>
     /// Starts the spike from command-line arguments so server and clients run as separate processes:
     /// -spike-role server|client|host (host is the default in the Editor)  -spike-address 127.0.0.1
-    /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60.
+    /// -spike-latency 50  -spike-loss 0.01  -spike-bot  -spike-seconds 60  -spike-free-play (server: no match rounds).
     /// In the Editor without arguments it connects as a human client to localhost.
     /// </summary>
     public sealed class SpikeLauncher : MonoBehaviour
@@ -34,6 +34,7 @@ namespace DreamDuelArena.Network
         private double loss;
         private float seconds;
         private bool exitOnFinish;
+        private bool isFreePlay;
 
         public static bool BotRequested { get; private set; }
 
@@ -58,6 +59,11 @@ namespace DreamDuelArena.Network
 
             if (lifecycle != null)
                 lifecycle.QuitOnExit = exitOnFinish;
+
+            MatchNetworkComponent match = manager.GetComponent<MatchNetworkComponent>();
+
+            if (match != null)
+                match.IsMatchEnabled = !isFreePlay;
 
             ConfigureLatencySimulator(manager);
             StartConnections(manager);
@@ -202,6 +208,9 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-hostile":
                         PlayerBotInput.IsHostile = true;
+                        break;
+                    case "-spike-free-play":
+                        isFreePlay = true;
                         break;
                     case "-exit-on-finish":
                         exitOnFinish = true;

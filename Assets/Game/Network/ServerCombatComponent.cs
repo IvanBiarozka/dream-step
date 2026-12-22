@@ -27,12 +27,14 @@ namespace DreamDuelArena.Network
         private ProjectileSystem projectiles;
         private PickupSystem pickupRules;
         private PickupSyncComponent pickups;
+        private MatchNetworkComponent match;
 
         private void Start()
         {
             manager = InstanceFinder.NetworkManager;
 
             pickups = GetComponent<PickupSyncComponent>();
+            match = GetComponent<MatchNetworkComponent>();
 
             if (manager != null)
                 manager.TimeManager.OnPostTick += OnPostTick;
@@ -82,9 +84,34 @@ namespace DreamDuelArena.Network
             if (events.Count > 0)
                 Apply();
 
-            // Damage first: a player killed this tick takes nothing.
+            // Damage first: a player killed this tick takes nothing, and the match sees deaths before a capture.
             if (pickups != null)
                 ResolvePickups();
+
+            if (match != null)
+                match.Step(adapters, this);
+        }
+
+        /// <summary>A new round: shurikens still flying from the last one vanish and the items come back.</summary>
+        public void ResetRound()
+        {
+            if (projectiles != null)
+            {
+                for (int i = 0; i < projectiles.Projectiles.Count; i++)
+                {
+                    ProjectileState flying = projectiles.Projectiles[i];
+                    ProjectileEnd end = new ProjectileEnd(flying, flying.Position, ProjectileEndReason.Expired);
+                    PlayerNetworkAdapter owner = Find(flying.OwnerId);
+
+                    if (owner != null)
+                        owner.PublishProjectileEnded(end);
+                }
+
+                projectiles.Clear();
+            }
+
+            if (pickups != null)
+                pickups.ResetRound();
         }
 
         private void CreateSystems(MotorSettings settings)

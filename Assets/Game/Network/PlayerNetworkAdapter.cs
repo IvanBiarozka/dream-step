@@ -39,6 +39,7 @@ namespace DreamDuelArena.Network
         private PlayerCombatComponent combat;
         private ServerCombatComponent serverCombat;
         private ClientProjectileComponent projectileView;
+        private MatchNetworkComponent match;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -99,6 +100,8 @@ namespace DreamDuelArena.Network
             if (IsClientStarted)
                 projectileView = NetworkManager.GetComponent<ClientProjectileComponent>();
 
+            match = NetworkManager.GetComponent<MatchNetworkComponent>();
+
             if (IsServerStarted)
                 lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
 
@@ -125,6 +128,21 @@ namespace DreamDuelArena.Network
 
             if (pickups != null)
                 pickups.SendTo(Owner);
+
+            if (match != null)
+                match.SendTo(Owner);
+        }
+
+        /// <summary>
+        /// Server only: a new round puts the player on its spawn with full health, stock and dash; the reconcile
+        /// carries the new state to the owner and the health goes out through the SyncVar.
+        /// </summary>
+        public void ResetForRound(Vector3 position, float yaw)
+        {
+            move.Teleport(position, yaw);
+            action.Initialize(move.Settings);
+            combat.Initialize(OwnerId, move.Settings);
+            PublishHealth();
         }
 
         public override void OnStopServer()
@@ -165,6 +183,10 @@ namespace DreamDuelArena.Network
             if (!IsOwner)
                 return default;
 
+            // During a countdown or a round result nobody moves; the server ignores such input anyway.
+            if (!CanAct)
+                return default;
+
             uint tick = TimeManager.LocalTick;
 
             if (Bot)
@@ -186,7 +208,7 @@ namespace DreamDuelArena.Network
             Channel channel = Channel.Unreliable)
         {
             if (IsServerStarted)
-                rd = GuardServerInput(rd, state);
+                rd = FreezeOutsideRound(GuardServerInput(rd, state));
             else if (!IsOwner)
                 rd = PredictRemote(rd, state);
 
@@ -269,6 +291,10 @@ namespace DreamDuelArena.Network
 
             return Neutral(rd);
         }
+
+        private bool CanAct => match == null || match.CanAct;
+
+        private PlayerReplicateData FreezeOutsideRound(PlayerReplicateData rd) => CanAct ? rd : Dead(rd);
 
         // Fish-Net sends no idle input, so a standing client is known to be alive only by its heartbeat.
         private bool IsHeard() =>
