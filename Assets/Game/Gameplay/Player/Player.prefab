@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: 8737489223568843954}
   - component: {fileID: 3199377874441696738}
   - component: {fileID: 3258178531842921140}
+  - component: {fileID: 8284904746396093943}
   - component: {fileID: 4287629958875083021}
   m_Layer: 0
   m_Name: Player
@@ -151,6 +152,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13d665b1b58424f9db15e058041c7a96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DreamDuelArena.Gameplay::DreamDuelArena.Gameplay.Player.PlayerActionComponent
+--- !u!114 &8284904746396093943
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3812839684662472735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae66914afc064b3c86e588475839ff1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DreamDuelArena.Gameplay::DreamDuelArena.Gameplay.Combat.PlayerCombatComponent
 --- !u!114 &4287629958875083021
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -150,6 +150,7 @@ namespace DreamDuelArena.Editor
 
             network.AddComponent<ServerLifecycleComponent>();
             network.AddComponent<ClientHeartbeatComponent>();
+            network.AddComponent<ServerCombatComponent>();
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
             ServerManager server = network.GetComponent<ServerManager>();
 

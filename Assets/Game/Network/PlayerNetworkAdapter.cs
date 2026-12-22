@@ -1,7 +1,9 @@
 using UnityEngine;
+using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Server;
 using FishNet.Object.Prediction;
+using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
 using EntityId = DreamDuelArena.Gameplay.Player.EntityId;
@@ -16,6 +18,7 @@ namespace DreamDuelArena.Network
     [RequireComponent(typeof(PlayerInputComponent))]
     [RequireComponent(typeof(PlayerMoveComponent))]
     [RequireComponent(typeof(PlayerActionComponent))]
+    [RequireComponent(typeof(PlayerCombatComponent))]
     public sealed class PlayerNetworkAdapter : TickNetworkBehaviour
     {
         private const int HistorySize = 128;
@@ -23,10 +26,15 @@ namespace DreamDuelArena.Network
 
         private readonly Vector3[] history = new Vector3[HistorySize];
         private readonly uint[] historyTicks = new uint[HistorySize];
+
+        // Health the server published, as damage taken so that the default (0) means unhurt on a fresh client.
+        private readonly SyncVar<int> damageTaken = new SyncVar<int>();
+        private readonly ClientWatchdog watchdog = new ClientWatchdog();
         private PlayerInputComponent input;
         private PlayerMoveComponent move;
         private PlayerActionComponent action;
-        private readonly ClientWatchdog watchdog = new ClientWatchdog();
+        private PlayerCombatComponent combat;
+        private ServerCombatComponent serverCombat;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -36,6 +44,8 @@ namespace DreamDuelArena.Network
         public SpikeMetrics Metrics { get; } = new SpikeMetrics();
         public bool Bot { get; set; }
         public PlayerMoveComponent Move => move;
+        public PlayerActionComponent Action => action;
+        public PlayerCombatComponent Combat => combat;
         public int ReplicateCalls { get; private set; }
         public int TickedReplicates { get; private set; }
         public int ReconcileCalls { get; private set; }
@@ -57,6 +67,8 @@ namespace DreamDuelArena.Network
             input = GetComponent<PlayerInputComponent>();
             move = GetComponent<PlayerMoveComponent>();
             action = GetComponent<PlayerActionComponent>();
+            combat = GetComponent<PlayerCombatComponent>();
+            damageTaken.OnChange += OnDamageTakenChanged;
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
 
@@ -75,6 +87,7 @@ namespace DreamDuelArena.Network
             move.Initialize(transform.position, transform.eulerAngles.y);
             action.Initialize(move.Settings);
             input.Initialize(new EntityId(OwnerId), local && !Bot);
+            combat.Initialize(OwnerId, move.Settings);
 
             if (IsServerStarted)
                 lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
@@ -82,6 +95,23 @@ namespace DreamDuelArena.Network
             if (local && !Bot)
                 input.RequestContext(InputContext.Gameplay);
         }
+
+        public override void OnStartServer()
+        {
+            serverCombat = NetworkManager.GetComponent<ServerCombatComponent>();
+
+            if (serverCombat != null)
+                serverCombat.Register(this);
+        }
+
+        public override void OnStopServer()
+        {
+            if (serverCombat != null)
+                serverCombat.Unregister(this);
+        }
+
+        /// <summary>Server only: sends the current health to the clients.</summary>
+        public void PublishHealth() => damageTaken.Value = combat.MaxHealth - combat.Health;
 
         public override void CreateReconcile() =>
             PerformReconcile(new PlayerReconcileData(move.State, action.State));
@@ -99,6 +129,10 @@ namespace DreamDuelArena.Network
 
             if (Bot)
                 return new PlayerReplicateData(PlayerBotInput.Build(tick, OwnerId));
+
+            // A dead player stands still; the server plays neutral input for it too.
+            if (!combat.IsAlive)
+                return default;
 
             input.ApplyContext();
 
@@ -160,6 +194,10 @@ namespace DreamDuelArena.Network
         {
             // Ticked alone is data Fish-Net made up for a missing tick; Created means the client really sent it.
             bool received = state.IsTickedCreated();
+
+            if (!combat.IsAlive)
+                return Dead(rd);
+
             WatchdogState dog = watchdog.Observe(received || IsHeard());
 
             if (dog == WatchdogState.TimedOut && !isTimeoutReported)
@@ -195,9 +233,23 @@ namespace DreamDuelArena.Network
         private PlayerReplicateData Neutral(PlayerReplicateData rd)
         {
             SilentTicksPlayedNeutral++;
+            return Dead(rd);
+        }
+
+        private static PlayerReplicateData Dead(PlayerReplicateData rd)
+        {
             PlayerReplicateData neutral = default;
             neutral.SetTick(rd.GetTick());
             return neutral;
+        }
+
+        private void OnDamageTakenChanged(int previous, int next, bool asServer)
+        {
+            if (asServer)
+                return;
+
+            combat.SetHealth(combat.MaxHealth - next);
+            Debug.Log($"[Net] health owner={OwnerId} now={combat.Health}");
         }
 
         private void ReportTimeout()

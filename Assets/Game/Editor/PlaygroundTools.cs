@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using DreamDuelArena.Bootstrap;
+using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Player;
 
 namespace DreamDuelArena.Editor
@@ -60,9 +61,8 @@ namespace DreamDuelArena.Editor
             PlayerMoveComponent move = root.AddComponent<PlayerMoveComponent>();
             SerializedObject moveFields = new SerializedObject(move);
             moveFields.FindProperty("config").objectReferenceValue = LoadOrCreateConfig();
-
-
             root.AddComponent<PlayerActionComponent>();
+            root.AddComponent<PlayerCombatComponent>();
 
             PlayerInputComponent input = root.AddComponent<PlayerInputComponent>();
             SerializedObject serialized = new SerializedObject(input);

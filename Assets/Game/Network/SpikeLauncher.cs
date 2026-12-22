@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using UnityEngine;
 using FishNet;
+using FishNet.Component.Spawning;
 using FishNet.Managing;
 using FishNet.Managing.Transporting;
 using Application = UnityEngine.Application;
@@ -20,6 +21,7 @@ namespace DreamDuelArena.Network
         private const string ClientRole = "client";
         private const string HostRole = "host";
         private const string HostAddress = "127.0.0.1";
+        private const float DuelSpawnHeight = 0.03f;
         private const float BotStopBeforeEndSeconds = 10f;
         private const float ClientFinalLogBeforeEndSeconds = 2f;
         private const float ServerFinalLogBeforeEndSeconds = 6f;
@@ -46,6 +48,9 @@ namespace DreamDuelArena.Network
             }
 
             GetComponent<SpikeProbe>()?.Configure(role);
+
+            if (PlayerBotInput.IsDuel)
+                PlaceDuelSpawns(manager);
 
             ServerLifecycleComponent lifecycle = manager.GetComponent<ServerLifecycleComponent>();
 
@@ -99,6 +104,20 @@ namespace DreamDuelArena.Network
             }
         }
 
+        // Two players two metres apart, facing each other, so a swing reaches.
+        private void PlaceDuelSpawns(NetworkManager manager)
+        {
+            PlayerSpawner spawner = manager.GetComponent<PlayerSpawner>();
+
+            if (spawner == null || spawner.Spawns.Length < 2)
+                return;
+
+            Vector3 first = new Vector3(0f, DuelSpawnHeight, -4f);
+            Vector3 second = new Vector3(0f, DuelSpawnHeight, -2f);
+            spawner.Spawns[0].SetPositionAndRotation(first, Quaternion.identity);
+            spawner.Spawns[1].SetPositionAndRotation(second, Quaternion.Euler(0f, 180f, 0f));
+        }
+
         private void ConfigureLatencySimulator(NetworkManager manager)
         {
             if (latencyMs <= 0 && loss <= 0d)
@@ -149,6 +168,9 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-bot":
                         BotRequested = true;
+                        break;
+                    case "-spike-duel":
+                        PlayerBotInput.IsDuel = true;
                         break;
                     case "-spike-hostile":
                         PlayerBotInput.IsHostile = true;

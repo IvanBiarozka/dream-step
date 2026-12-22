@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using DreamDuelArena.Application;
+using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Loop;
 using VContainer;
@@ -68,6 +69,7 @@ namespace DreamDuelArena.Bootstrap
             PlayerMoveComponent move = player.GameObject.GetComponent<PlayerMoveComponent>();
             move.Initialize(spawnPoint.position, spawnPoint.eulerAngles.y);
             player.GameObject.GetComponent<PlayerActionComponent>().Initialize(move.Settings);
+            player.GameObject.GetComponent<PlayerCombatComponent>().Initialize(LocalPlayerId, move.Settings);
         }
     }
 }

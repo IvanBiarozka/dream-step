@@ -207,12 +207,12 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T08 🟠 P1 — Меч, блок и серверный урон
 
-**Files:** Gameplay/Combat/PlayerCombatComponent.cs; Gameplay/Combat/{MeleeSystem,BlockSystem,DamageSystem}.cs; Gameplay/Combat/DamageEvent.cs; Tests/EditMode/CombatRulesTests.cs.
+**Files (факт):** Gameplay/Combat/{PlayerCombatComponent,Combatant,MeleeGeometry,MeleeSystem,BlockSystem,DamageSystem,DamageEvent}.cs; Network/ServerCombatComponent.cs (серверная обвязка на post-tick); Tests/EditMode/CombatRulesTests.cs, Tests/PlayMode/CombatTests.cs; `Tools/run_t07d.sh duel`.
 **Depends:** T07. **Interfaces:** MeleeSystem собирает DamageEvent; DamageSystem.ResolveTick(...) применяет набор одновременно; BlockSystem.IsBlocked(...) проверяет горизонтальный угол.
 
-- [ ] Тесты: пять ударов по 20 убивают 100 HP; одна цель получает урон один раз/attack ID; ±60° блок, сверху блокирует, сзади нет.
-- [ ] Реализовать active sweeps/occlusion, interval 0,5 секунды как начальный баланс и независимую анимацию меча.
-- [ ] Проверить взаимную смерть и отсутствие stun/knockback. **Готово:** порядок обхода игроков не меняет урон; базовый удерживаемый блок остаётся без пробития.
+- [x] Тесты: пять ударов по 20 убивают 100 HP; одна цель получает урон один раз/attack ID; ±60° блок, сверху блокирует, сзади нет. 34 EditMode теста (`CombatRulesTests`) и 4 PlayMode (`CombatTests`: стена, низкое препятствие, скользящая цель).
+- [x] Реализовать active sweeps/occlusion, interval 0,5 секунды как начальный баланс. Удар: сфера радиуса `MeleeRadius` вдоль прицела на `MeleeRange` от глаз (1,6 м) против капсулы цели (в подкате низкой), ближайшая цель без стены между ними; каждый тик active-фазы; результат (попадание или блок) закрывает взмах (`AttackId`). Дальность 2,5 м, радиус 0,3 м, урон 20, здоровье 100, полуугол блока 60° — поля `MotorSettings` в `MovementConfig` (подсказки в инспекторе), геймдизайнер меняет без кода. Дальность и радиус — стартовые значения (GDD: «уточняются прототипом»). Независимая анимация меча не делалась (нет анимаций).
+- [x] Проверить взаимную смерть и отсутствие stun/knockback. **Готово:** порядок обхода игроков не меняет урон (тесты на перестановку игроков и событий, взаимная смерть в одном тике); базовый удерживаемый блок без пробития. Вживую `run_t07d.sh duel` (RTT ~60 мс): 9 заблокированных ударов, затем 5 попаданий по 20, `death owner=1`, мёртвый игрок получает нейтральный ввод, клиенты видят здоровье (SyncVar). Ограничения: попадание считается по текущим позициям сервера без отката (lag compensation — T12); здоровье не в reconcile-снимке, клиент не предсказывает ни урон, ни смерть; смерть пока только останавливает игрока (раунд и сброс — T11); смерть мёртвого от падения/границы нет.
 
 ### T09 🟠 P1 — Сюрикены и визуальное предсказание
 

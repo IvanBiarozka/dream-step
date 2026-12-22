@@ -9,6 +9,9 @@ namespace DreamDuelArena.Gameplay.Player
         public AttackPhase AttackPhase;
         public ushort AttackPhaseTicksLeft;
 
+        // Numbers the swings of one player from 1, so a swing can be told apart from the next one.
+        public ushort AttackId;
+
         // Counted from the start of a swing, so it also spaces swings apart.
         public ushort AttackCooldownTicks;
 

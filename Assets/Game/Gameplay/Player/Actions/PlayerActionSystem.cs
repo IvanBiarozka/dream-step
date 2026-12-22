@@ -2,7 +2,7 @@ namespace DreamDuelArena.Gameplay.Player
 {
     /// <summary>
     /// Advances the attack phases and the held block of one player. It runs before the motor each tick and asks
-    /// ActionRules whether a press may start. The hit itself (the Active phase) belongs to the melee task.
+    /// ActionRules whether a press may start. The hit itself (the Active phase) is resolved by MeleeSystem.
     /// </summary>
     public sealed class PlayerActionSystem
     {
@@ -54,6 +54,7 @@ namespace DreamDuelArena.Gameplay.Player
         {
             SetPhase(ref state, AttackPhase.Windup, settings.AttackWindupTicks);
             state.AttackCooldownTicks = settings.AttackIntervalTicks;
+            state.AttackId = (ushort)(state.AttackId % ushort.MaxValue + 1);
         }
 
         /// <summary>A held block starts only where the table allows it and then lasts while the key is held.</summary>

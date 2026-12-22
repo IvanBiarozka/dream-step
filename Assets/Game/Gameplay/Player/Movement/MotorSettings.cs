@@ -66,6 +66,22 @@ namespace DreamDuelArena.Gameplay.Player
         public ushort AttackIntervalTicks = 30; // 0.5 s between the starts of two swings
         public float BlockSpeedFactor = 0.5f;
 
+        [Header("Melee and health")]
+        [Tooltip("Sword reach in metres, measured from the eyes along the aim.")]
+        public float MeleeRange = 2.5f;
+
+        [Tooltip("Thickness of the sword hit area in metres (radius of the swept sphere). Larger forgives aim.")]
+        public float MeleeRadius = 0.3f;
+
+        [Tooltip("Health lost by one unblocked sword hit.")]
+        public int MeleeDamage = 20;
+
+        public int MaxHealth = 100;
+
+        [Tooltip("Half of the blocked sector in degrees; 60 blocks the 120 degrees in front of the player.")]
+        [Range(0f, 180f)]
+        public float BlockHalfAngleDegrees = 60f;
+
         [Header("Presentation")]
         public float WallRunTiltDegrees = 30f;
         public float TiltDegreesPerSecond = 240f;

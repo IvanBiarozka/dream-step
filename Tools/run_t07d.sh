@@ -5,6 +5,7 @@
 #   freeze-long   a client is frozen for 9 s: technical loss, lifecycle Finished
 #   third-client  a third client is refused by the handshake (server full)
 #   hostile       a client sends NaN input: rejected, then disconnected
+#   duel          bots face each other 2 m apart: blocked swings, then hits and a death (T08)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCENARIO=${1:?scenario}
@@ -17,13 +18,15 @@ start() { # name, seconds, extra args...
   "$APP" "${COMMON[@]}" -logFile "$OUT/$name.log" -spike-seconds "$secs" "$@" >/dev/null 2>&1 &
   PID=$!
 }
-start server 50 -spike-role server -exit-on-finish; SERVER=$PID
+DUEL=()
+if [ "$SCENARIO" = duel ]; then DUEL=(-spike-duel); fi
+start server 50 -spike-role server -exit-on-finish "${DUEL[@]}"; SERVER=$PID
 sleep 4
-start client1 40 -spike-role client -spike-bot -spike-latency 30; C1=$PID
+start client1 40 -spike-role client -spike-bot -spike-latency 30 "${DUEL[@]}"; C1=$PID
 if [ "$SCENARIO" = hostile ]; then
   start client2 40 -spike-role client -spike-bot -spike-hostile -spike-latency 30; C2=$PID
 else
-  start client2 40 -spike-role client -spike-bot -spike-latency 30; C2=$PID
+  start client2 40 -spike-role client -spike-bot -spike-latency 30 "${DUEL[@]}"; C2=$PID
 fi
 case "$SCENARIO" in
   freeze-short) sleep 15; kill -STOP "$C2"; sleep 3; kill -CONT "$C2" ;;
@@ -33,5 +36,5 @@ esac
 wait
 for f in "$OUT"/*.log; do
   echo "=== $f"
-  grep -E "handshake|\[Server\]|lifecycle|guard role" "$f" || true
+  grep -E "handshake|\[Server\]|\[Combat\]|lifecycle|guard role" "$f" || true
 done
