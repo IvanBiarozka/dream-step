@@ -18,13 +18,13 @@ dream-duel-arena/
 │   │   │   ├── Input/               # InputBuffer/Buttons/Context/Frame, PlayerInputComponent, InputCollectSystem, InputSanitizer, PlayerControls.inputactions
 │   │   │   ├── Actions/             # ActionKind/Rules (таблица допустимости), AttackPhase, PlayerAction State/System/Component
 │   │   │   └── Movement/            # PlayerMove*/Snapshot, KinematicMotor, MotorSettings, MovementConfig.asset, Dash/Slide/WallRunSystem, LocalSimulationSystem, PlayerCameraSystem
-│   │   ├── Combat/                  # Меч, блок, урон, здоровье (T08); сюрикены добавит T09
+│   │   ├── Combat/                  # Меч, блок, урон, здоровье (T08), сюрикены (T09)
 │   │   ├── Match/                   # MatchTickPipeline (один тик игрока); (T12) раунды, счёт, точка захвата
 │   │   └── Pickups/                 # (T10) аптечки и сюрикены на карте
 │   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, HandshakeAuthenticator, ServerLifecycleComponent, ClientHeartbeatComponent
 │   ├── Server/                      # Чистая серверная логика без Fish-Net: InputValidator, ClientWatchdog, ServerLifecycle, HandshakeChecker; Result collector/outbox позже
 │   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend
-│   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: полоса здоровья)
+│   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: полоса здоровья; Projectiles/: вид сюрикенов)
 │   ├── Diagnostics/                 # Profiler markers, network overlay, метрики
 │   ├── Scenes/                      # Bootstrap, Menu, карты, Training
 │   ├── Editor/                      # Editor-only validators/build tooling

@@ -1,8 +1,11 @@
+using System;
+
 namespace DreamDuelArena.Gameplay.Player
 {
     /// <summary>
-    /// Advances the attack phases and the held block of one player. It runs before the motor each tick and asks
-    /// ActionRules whether a press may start. The hit itself (the Active phase) is resolved by MeleeSystem.
+    /// Advances the attack phases, the throws and the held block of one player. It runs before the motor each tick
+    /// and asks ActionRules whether a press may start. The hit itself (the Active phase) is resolved by MeleeSystem,
+    /// the flight of a thrown shuriken by ProjectileSystem.
     /// </summary>
     public sealed class PlayerActionSystem
     {
@@ -13,14 +16,44 @@ namespace DreamDuelArena.Gameplay.Player
             this.settings = settings;
         }
 
+        /// <summary>The action state a player starts a round with.</summary>
+        public static PlayerActionState Initial(MotorSettings settings)
+        {
+            PlayerActionState state = default;
+            int count = Math.Min(settings.ShurikenStartCount, settings.ShurikenMaxCount);
+            state.Shurikens = (byte)Math.Clamp(count, 0, byte.MaxValue);
+
+            return state;
+        }
+
         public void Step(ref PlayerActionState state, in PlayerMoveState move, in PlayerInputFrame input)
         {
             AdvanceAttack(ref state);
 
+            if (state.ThrowCooldownTicks > 0)
+                state.ThrowCooldownTicks--;
+
             if (input.WasPressed(InputButtons.Attack) && ActionRules.CanStart(ActionKind.Attack, move, state))
                 StartAttack(ref state);
 
+            if (input.WasPressed(InputButtons.Throw) && CanThrow(state, move))
+                Throw(ref state);
+
             UpdateBlock(ref state, move, input);
+        }
+
+        private static bool CanThrow(in PlayerActionState state, in PlayerMoveState move)
+        {
+            bool isReady = state.Shurikens > 0 && state.ThrowCooldownTicks == 0;
+
+            return isReady && ActionRules.CanStart(ActionKind.Throw, move, state);
+        }
+
+        private void Throw(ref PlayerActionState state)
+        {
+            state.Shurikens--;
+            state.ThrowCooldownTicks = settings.ThrowIntervalTicks;
+            state.ThrowId = (ushort)(state.ThrowId % ushort.MaxValue + 1);
         }
 
         private void AdvanceAttack(ref PlayerActionState state)

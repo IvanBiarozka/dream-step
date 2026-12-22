@@ -1,5 +1,6 @@
-using DreamDuelArena.Gameplay.Player;
+using System;
 using UnityEngine;
+using DreamDuelArena.Gameplay.Player;
 
 namespace DreamDuelArena.Network
 {
@@ -31,9 +32,14 @@ namespace DreamDuelArena.Network
         private const uint DuelFirstSwingOffset = 10;
         private const uint DuelSecondSwingOffset = 30;
         private const uint DuelBlockUntilTick = 400;
+
+        // In the swing recovery of the first bot: two land on the raised block, the last one on an open target.
+        private static readonly uint[] DuelThrowTicks = { 150, 270, 510 };
         private const float TurnAroundLookCounts = 1800f; // 180 degrees at the look scale
 
-        /// <summary>Duel bots face each other: owner 0 swings, owner 1 blocks first and then swings back.</summary>
+        /// <summary>
+        /// Duel bots face each other: owner 0 swings and throws shurikens, owner 1 blocks first and then swings back.
+        /// </summary>
         public static bool IsDuel { get; set; }
 
         /// <summary>A hostile bot sends NaN movement after a while: the server must reject it and drop it.</summary>
@@ -64,6 +70,10 @@ namespace DreamDuelArena.Network
             bool isBlocking = !isFirst && tick < DuelBlockUntilTick;
             uint offset = isFirst ? DuelFirstSwingOffset : DuelSecondSwingOffset;
             bool isSwinging = !isBlocking && tick % DuelSwingPeriodTicks == offset;
+            InputButtons pressed = isSwinging ? InputButtons.Attack : InputButtons.None;
+
+            if (isFirst && Array.IndexOf(DuelThrowTicks, tick) >= 0)
+                pressed |= InputButtons.Throw;
 
             return new PlayerInputFrame(
                 tick,
@@ -74,7 +84,7 @@ namespace DreamDuelArena.Network
                 0f,
                 0f,
                 isBlocking ? InputButtons.Block : InputButtons.None,
-                isSwinging ? InputButtons.Attack : InputButtons.None,
+                pressed,
                 InputButtons.None);
         }
 

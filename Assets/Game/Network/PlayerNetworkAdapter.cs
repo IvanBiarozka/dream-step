@@ -3,6 +3,7 @@ using DreamDuelArena.Gameplay.Combat;
 using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Presentation;
 using DreamDuelArena.Server;
+using FishNet.Object;
 using FishNet.Object.Prediction;
 using FishNet.Object.Synchronizing;
 using FishNet.Transporting;
@@ -36,6 +37,7 @@ namespace DreamDuelArena.Network
         private PlayerActionComponent action;
         private PlayerCombatComponent combat;
         private ServerCombatComponent serverCombat;
+        private ClientProjectileComponent projectileView;
         private ConnectionState connectionState;
         private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
@@ -93,6 +95,9 @@ namespace DreamDuelArena.Network
             if (local)
                 BindHud();
 
+            if (IsClientStarted)
+                projectileView = NetworkManager.GetComponent<ClientProjectileComponent>();
+
             if (IsServerStarted)
                 lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
 
@@ -124,6 +129,13 @@ namespace DreamDuelArena.Network
 
         /// <summary>Server only: sends the current health to the clients.</summary>
         public void PublishHealth() => damageTaken.Value = combat.MaxHealth - combat.Health;
+
+        /// <summary>Server only: tells the clients a shuriken of this player started at the given tick.</summary>
+        public void PublishProjectileSpawned(in ProjectileState projectile, uint tick) =>
+            ObserveProjectileSpawned(projectile.ThrowId, projectile.Position, projectile.Direction, tick);
+
+        /// <summary>Server only: tells the clients a shuriken of this player vanished.</summary>
+        public void PublishProjectileEnded(in ProjectileEnd end) => ObserveProjectileEnded(end.ThrowId);
 
         public override void CreateReconcile() =>
             PerformReconcile(new PlayerReconcileData(move.State, action.State));
@@ -171,7 +183,11 @@ namespace DreamDuelArena.Network
             PlayerInputFrame frame = InputSanitizer.Sanitize(rd.ToFrame(Epoch));
             TickContext tick = new TickContext(rd.GetTick(), Epoch, (float)TimeManager.TickDelta);
 
+            ushort throwBefore = action.State.ThrowId;
             MatchTickPipeline.StepPlayer(move, action, MatchTickPipeline.ScaleLook(frame), tick);
+
+            if (action.State.ThrowId != throwBefore)
+                PreviewThrow(state);
 
             if (state.ContainsTicked())
                 CountCoverage();
@@ -253,6 +269,36 @@ namespace DreamDuelArena.Network
             PlayerReplicateData neutral = default;
             neutral.SetTick(rd.GetTick());
             return neutral;
+        }
+
+        /// <summary>
+        /// The owner shows its own throw at once. Only a live tick does it: a replay of the same tick restores the
+        /// stock from the snapshot and throws again, but must not show a second shuriken.
+        /// </summary>
+        private void PreviewThrow(ReplicateState state)
+        {
+            bool isLive = state.ContainsTicked() && !state.ContainsReplayed();
+
+            if (!IsOwner || IsServerStarted || !isLive || projectileView == null)
+                return;
+
+            Vector3 origin = move.State.Position + Vector3.up * PlayerCameraSystem.EyeHeight;
+            Vector3 direction = MeleeGeometry.Aim(move.State.Yaw, move.State.Pitch);
+            projectileView.ShowPreview(OwnerId, action.State.ThrowId, origin, direction, move.Settings);
+        }
+
+        [ObserversRpc]
+        private void ObserveProjectileSpawned(ushort throwId, Vector3 origin, Vector3 direction, uint tick)
+        {
+            if (projectileView != null)
+                projectileView.ShowConfirmed(OwnerId, throwId, origin, direction, tick, move.Settings);
+        }
+
+        [ObserversRpc]
+        private void ObserveProjectileEnded(ushort throwId)
+        {
+            if (projectileView != null)
+                projectileView.Hide(OwnerId, throwId);
         }
 
         private void OnDamageTakenChanged(int previous, int next, bool asServer)

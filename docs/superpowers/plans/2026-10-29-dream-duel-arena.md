@@ -216,13 +216,13 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T09 🟠 P1 — Сюрикены и визуальное предсказание
 
-**Files:** Gameplay/Combat/ProjectileSystem.cs; Gameplay/Combat/ProjectileState.cs; Presentation/ProjectileViewPool.cs; Gameplay/Combat/Shuriken.prefab; Tests/PlayMode/ProjectileTests.cs.
-**Depends:** T08. **Interfaces:** TryThrow(EntityId owner, uint actionSequence, in TickContext tick) создаёт серверный ProjectileState; visual object связывается по owner/sequence с confirmed ID.
+**Files (факт):** Gameplay/Combat/{ProjectileSystem,ProjectileState,ProjectileEnd,ProjectileEndReason,DamageKind}.cs; Presentation/Projectiles/{ProjectileViewPool.cs,Shuriken.prefab} (вид — Presentation, а не Gameplay: у него нет правил и коллайдеров); Network/ClientProjectileComponent.cs; Editor/ProjectileTools.cs; Tests/PlayMode/ProjectileTests.cs, Tests/EditMode/{ShurikenStockTests,ProjectileViewPoolTests}.cs.
+**Depends:** T08. **Interfaces (факт):** запас и номер броска — в `PlayerActionState` (`Shurikens`, `ThrowId`, `ThrowCooldownTicks`), бросок решает `PlayerActionSystem` по таблице `ActionRules`; сервер в post-tick видит новый `ThrowId` (`PlayerCombatComponent.TakeNewThrow`) и вызывает `ProjectileSystem.TrySpawn`; вид связывается с серверным снарядом по паре (owner, ThrowId).
 
-- [ ] Тесты: старт 3/max 3, урон 10, blocked projectile исчезает, nearest World препятствует попаданию сквозь стену.
-- [ ] Реализовать постоянную скорость без гравитации/рикошета, swept collision и ограниченный lifetime/число снарядов.
-- [ ] Проверить, что replay не списывает ammo/не создаёт FX повторно; rejected throw убирает visual preview.
-- [ ] **Готово:** можно уклониться от видимого снаряда; попадание окончательно решает сервер.
+- [x] Тесты: старт 3/max 3, урон 10, blocked projectile исчезает, nearest World препятствует попаданию сквозь стену. 8 EditMode (`ShurikenStockTests`) и 8 PlayMode (`ProjectileTests`: попадание 10, блок, блок спиной, стена, прямой полёт, время жизни, свой сюрикен не ранит, лимит).
+- [x] Реализовать постоянную скорость без гравитации/рикошета, swept collision и ограниченный lifetime/число снарядов. Каждый тик сфера проходит отрезок шага; ближайшее из противника (капсула) и стены (`SphereCast` по `CollisionMask`) останавливает сюрикен. Настраиваемые параметры в `MotorSettings` (блок Shurikens): старт 3, максимум 3, урон 10, скорость 20 м/с, радиус 0,15 м, жизнь 120 тиков (2 с, 40 м), интервал бросков 20 тиков; жёсткий лимит 32 снаряда на сервер. Блок проверяется по направлению, откуда летит сюрикен (точка в 1 м позади по траектории), тем же сектором ±60°, что и меч.
+- [x] Проверить, что replay не списывает ammo/не создаёт FX повторно; rejected throw убирает visual preview. Запас в reconcile-снимке: повтор тика начинается с восстановленного запаса (тест `AReplayedThrowSpendsTheShurikenOnlyOnce`); предпросмотр показывается только на живом тике (`Ticked` без `Replayed`) и не дублируется по ключу (owner, ThrowId); неподтверждённый сервером за 1 с предпросмотр исчезает (7 EditMode `ProjectileViewPoolTests`).
+- [ ] **Готово (частично):** можно уклониться от видимого снаряда; попадание окончательно решает сервер. Сделано: попадание решает только сервер; вживую `run_t07d.sh duel` — 3 броска (запас 2→1→0), два сюрикена в поднятый блок без урона, третий снял 10 (40→30), клиенты получили здоровье, исключений нет; `run_spike.sh 37 0.01 60` PASS. Не проверено глазами: полёт вида и возможность уклониться (окно клиента в этой среде не запускается; смотреть в Editor, сцена Spike). Чужой сюрикен на клиенте догоняет время полёта по номеру тика сервера (не больше 0,5 с); без lag compensation (T12) уклонение оценивается по серверному времени. Запас на HUD не выводится (T16).
 
 ### T10 🟠 P1 — Конечные pickups
 

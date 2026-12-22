@@ -152,6 +152,7 @@ namespace DreamDuelArena.Editor
             network.AddComponent<ServerLifecycleComponent>();
             network.AddComponent<ClientHeartbeatComponent>();
             network.AddComponent<ServerCombatComponent>();
+            AddProjectileViews(network);
             HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
             ServerManager server = network.GetComponent<ServerManager>();
 
@@ -168,6 +169,14 @@ namespace DreamDuelArena.Editor
 
             GameObject spikes = new GameObject("Spike", typeof(SpikeProbe), typeof(SpikeLauncher));
             Debug.Log("Spike: created " + spikes.name);
+        }
+
+        private static void AddProjectileViews(GameObject network)
+        {
+            ClientProjectileComponent views = network.AddComponent<ClientProjectileComponent>();
+            SerializedObject fields = new SerializedObject(views);
+            fields.FindProperty("shurikenPrefab").objectReferenceValue = ProjectileTools.CreateShurikenPrefab();
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void LogBuildErrors(BuildReport report)

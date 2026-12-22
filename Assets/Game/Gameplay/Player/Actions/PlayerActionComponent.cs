@@ -14,7 +14,7 @@ namespace DreamDuelArena.Gameplay.Player
         public void Initialize(MotorSettings settings)
         {
             system = new PlayerActionSystem(settings);
-            state = default;
+            state = PlayerActionSystem.Initial(settings);
         }
 
         public void Step(in PlayerInputFrame input, in PlayerMoveState move) => system.Step(ref state, move, input);

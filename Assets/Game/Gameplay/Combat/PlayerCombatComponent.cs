@@ -5,13 +5,14 @@ using UnityEngine;
 namespace DreamDuelArena.Gameplay.Combat
 {
     /// <summary>
-    /// Health of one player and the record of the swing that already landed. Only the server changes it;
-    /// clients mirror the health it publishes. It is not part of the replay snapshot: health is never predicted.
+    /// Health of one player, the swing that already landed and the last throw that spawned a shuriken. Only the
+    /// server changes it; clients mirror the health it publishes. It is not in the replay snapshot: never predicted.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerCombatComponent : MonoBehaviour
     {
         private ushort hitAttackId;
+        private ushort spawnedThrowId;
 
         /// <summary>Raised with the new health and the maximum whenever the health changes; the HUD listens.</summary>
         public event Action<int, int> HealthChanged;
@@ -26,6 +27,7 @@ namespace DreamDuelArena.Gameplay.Combat
             Id = id;
             MaxHealth = settings.MaxHealth;
             hitAttackId = 0;
+            spawnedThrowId = 0;
             ChangeHealth(MaxHealth);
         }
 
@@ -38,6 +40,17 @@ namespace DreamDuelArena.Gameplay.Combat
         public bool HasHit(ushort attackId) => attackId != 0 && hitAttackId == attackId;
 
         public void RecordHit(ushort attackId) => hitAttackId = attackId;
+
+        /// <summary>Server: true once for every new throw number, so each throw spawns exactly one shuriken.</summary>
+        public bool TakeNewThrow(ushort throwId)
+        {
+            if (throwId == 0 || throwId == spawnedThrowId)
+                return false;
+
+            spawnedThrowId = throwId;
+
+            return true;
+        }
 
         public Combatant ToCombatant(in PlayerMoveState move, in PlayerActionState actions) =>
             new Combatant(Id, move, actions, IsAlive, HasHit(actions.AttackId));

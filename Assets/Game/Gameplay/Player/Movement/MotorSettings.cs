@@ -82,6 +82,28 @@ namespace DreamDuelArena.Gameplay.Player
         [Range(0f, 180f)]
         public float BlockHalfAngleDegrees = 60f;
 
+        [Header("Shurikens")]
+        [Tooltip("Shurikens a player has at the start of a round.")]
+        public int ShurikenStartCount = 3;
+
+        [Tooltip("Most shurikens a player can carry; pickups stop here.")]
+        public int ShurikenMaxCount = 3;
+
+        [Tooltip("Health lost by one unblocked shuriken.")]
+        public int ShurikenDamage = 10;
+
+        [Tooltip("Flight speed in metres per second; constant, no gravity. Lower leaves more time to dodge.")]
+        public float ShurikenSpeed = 20f;
+
+        [Tooltip("Radius of the shuriken hit sphere in metres.")]
+        public float ShurikenRadius = 0.15f;
+
+        [Tooltip("Ticks a shuriken flies before it vanishes (60 ticks = 1 s).")]
+        public ushort ShurikenLifetimeTicks = 120;
+
+        [Tooltip("Ticks between two throws (60 ticks = 1 s).")]
+        public ushort ThrowIntervalTicks = 20;
+
         [Header("Presentation")]
         public float WallRunTiltDegrees = 30f;
         public float TiltDegreesPerSecond = 240f;
