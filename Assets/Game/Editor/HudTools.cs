@@ -1,7 +1,9 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 using DreamDuelArena.Presentation;
 using UnityEditor;
-using UnityEngine;
-using UnityEngine.UI;
 
 namespace DreamDuelArena.Editor
 {
@@ -21,6 +23,10 @@ namespace DreamDuelArena.Editor
         private const float CaptureBarHeight = 16f;
         private const float BannerWidth = 1000f;
         private const float BannerHeight = 240f;
+        private const float ResultsHeight = 480f;
+        private const float ButtonWidth = 300f;
+        private const float ButtonHeight = 72f;
+        private const float ButtonGap = 40f;
         private const float LineHeight = 1.4f; // label height per font size unit
         private const int LabelFontSize = 32;
         private const int CaptionFontSize = 24;
@@ -32,6 +38,8 @@ namespace DreamDuelArena.Editor
         private static readonly Color BackColor = new Color(0f, 0f, 0f, 0.55f);
         private static readonly Color LocalCaptureColor = new Color(0.3f, 0.75f, 1f);
         private static readonly Color EnemyCaptureColor = new Color(1f, 0.35f, 0.3f);
+        private static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.8f);
+        private static readonly Color ButtonColor = new Color(0.2f, 0.45f, 0.75f);
 
         /// <summary>The whole HUD under one canvas; returns the canvas object.</summary>
         public static GameObject CreateHud()
@@ -41,9 +49,14 @@ namespace DreamDuelArena.Editor
             CreateHealthBar(canvas, true);
             CreateActionHud(canvas);
             CreateMatchHud(canvas);
+            CreateResults(canvas);
 
             return canvas.gameObject;
         }
+
+        /// <summary>Buttons need one EventSystem per scene; it reads the pointer through the Input System.</summary>
+        public static GameObject CreateEventSystem() =>
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
         /// <summary>The whole HUD; returns the local player's health bar.</summary>
         public static HealthHudComponent CreateHealthHud() => FindHealth(CreateHud(), false);
@@ -53,6 +66,9 @@ namespace DreamDuelArena.Editor
         public static ActionHudComponent CreateActionHud() => CreateHud().GetComponentInChildren<ActionHudComponent>();
 
         public static MatchHudComponent CreateMatchHud() => CreateHud().GetComponentInChildren<MatchHudComponent>();
+
+        public static ResultsHudComponent CreateResultsHud() =>
+            CreateHud().GetComponentInChildren<ResultsHudComponent>(true);
 
         private static Transform CreateCanvas()
         {
@@ -151,6 +167,57 @@ namespace DreamDuelArena.Editor
             fields.FindProperty("localCaptureFill").objectReferenceValue = localFill;
             fields.FindProperty("enemyCaptureFill").objectReferenceValue = enemyFill;
             fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // The panel is hidden until the match ends; the component stays active so it can show it again.
+        private static void CreateResults(Transform canvas)
+        {
+            RectTransform root = CreateRect("Results", canvas);
+            Stretch(root);
+
+            RectTransform panel = CreatePanel("Panel", root, PanelColor);
+            Place(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BannerWidth, ResultsHeight));
+
+            Text title = CreateLabel("Title", panel, TitleFontSize);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.65f);
+
+            Text detail = CreateLabel("Detail", panel, DetailFontSize);
+            detail.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            detail.rectTransform.anchorMax = new Vector2(1f, 0.65f);
+
+            Text status = CreateLabel("Status", panel, CaptionFontSize);
+            status.rectTransform.anchorMin = new Vector2(0f, 0.38f);
+            status.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+
+            float offset = (ButtonWidth + ButtonGap) * 0.5f;
+            Button rematch = CreateButton("Rematch", panel, "Реванш", -offset);
+            Button leave = CreateButton("Leave", panel, "В меню", offset);
+            panel.gameObject.SetActive(false);
+
+            ResultsHudComponent results = root.gameObject.AddComponent<ResultsHudComponent>();
+            SerializedObject fields = new SerializedObject(results);
+            fields.FindProperty("panel").objectReferenceValue = panel.gameObject;
+            fields.FindProperty("title").objectReferenceValue = title;
+            fields.FindProperty("detail").objectReferenceValue = detail;
+            fields.FindProperty("status").objectReferenceValue = status;
+            fields.FindProperty("rematch").objectReferenceValue = rematch;
+            fields.FindProperty("leave").objectReferenceValue = leave;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A button in the lower part of a panel, shifted sideways from its centre.</summary>
+        private static Button CreateButton(string name, RectTransform parent, string caption, float x)
+        {
+            RectTransform rect = CreatePanel(name, parent, ButtonColor);
+            Place(rect, new Vector2(0.5f, 0f), new Vector2(x, Margin * 1.5f), new Vector2(ButtonWidth, ButtonHeight));
+
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+
+            Text label = CreateLabel("Label", rect, LabelFontSize);
+            label.text = caption;
+
+            return button;
         }
 
         // Two thin bars under the phase line: own progress above, the opponent's below.

@@ -255,6 +255,61 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
+        public void OneRematchVoteWaitsForTheOther()
+        {
+            FinishMatch();
+
+            MatchEvent first = system.VoteRematch(state, 0);
+            MatchEvent repeated = system.VoteRematch(state, 0);
+
+            Assert.That(first, Is.EqualTo(MatchEvent.RematchVoted));
+            Assert.That(repeated, Is.EqualTo(MatchEvent.None));
+            Assert.That(state.Phase, Is.EqualTo(MatchPhase.Finished));
+        }
+
+        [Test]
+        public void BothVotesStartAFreshMatchInANewEpoch()
+        {
+            FinishMatch();
+            uint oldEpoch = state.Epoch;
+            system.VoteRematch(state, 1);
+
+            MatchEvent started = system.VoteRematch(state, 0);
+
+            Assert.That(started, Is.EqualTo(MatchEvent.RoundStarted));
+            Assert.That(state.Phase, Is.EqualTo(MatchPhase.Countdown));
+            Assert.That(state.Round, Is.EqualTo(1));
+            Assert.That(state.Wins[0] + state.Wins[1], Is.EqualTo(0));
+            Assert.That(state.MatchWinnerSlot, Is.EqualTo(RoundResult.NoWinner));
+            Assert.That(state.RematchVotes[0] || state.RematchVotes[1], Is.False);
+            Assert.That(state.Epoch, Is.GreaterThan(oldEpoch));
+        }
+
+        [Test]
+        public void NobodyVotesForARematchDuringTheMatch()
+        {
+            StartLiveRound();
+
+            MatchEvent voted = system.VoteRematch(state, 0);
+
+            Assert.That(voted, Is.EqualTo(MatchEvent.None));
+            Assert.That(state.RematchVotes[0], Is.False);
+        }
+
+        [Test]
+        public void ALeaverTakesTheWaitingVotesAway()
+        {
+            FinishMatch();
+            system.VoteRematch(state, 0);
+
+            MatchSystem.ClearRematchVotes(state);
+            MatchEvent afterReturn = system.VoteRematch(state, 1);
+
+            Assert.That(afterReturn, Is.EqualTo(MatchEvent.RematchVoted));
+            Assert.That(state.Phase, Is.EqualTo(MatchPhase.Finished));
+        }
+
+        [Test]
         public void TheZoneHoldsFeetInsideItsCylinderOnly()
         {
             Vector3 center = Vector3.zero;
@@ -268,6 +323,14 @@ namespace DreamDuelArena.Tests.EditMode
         {
             system.Begin(state);
             Run(Seconds(3), Alive, Alive);
+        }
+
+        private void FinishMatch()
+        {
+            system.Begin(state);
+
+            for (int round = 0; round < settings.RoundsToWin; round++)
+                PlayRound(Alive, Dead);
         }
 
         private void StartOvertime()

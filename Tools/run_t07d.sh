@@ -5,7 +5,7 @@
 #   freeze-long   a client is frozen for 9 s: technical loss, lifecycle Finished
 #   third-client  a third client is refused by the handshake (server full)
 #   hostile       a client sends NaN input: rejected, then disconnected
-#   duel          bots face each other 2 m apart: blocks, hits, shurikens, pickups and a match to 3 wins (T08-T11)
+#   duel          bots face each other 2 m apart: blocks, hits, shurikens, pickups, a match to 3 wins and a rematch
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCENARIO=${1:?scenario}
@@ -22,6 +22,8 @@ DUEL=(); SERVER_SECS=50; CLIENT_SECS=40
 # A whole match to three wins takes about 35 s of client time, and the bots stop 10 s before the end.
 if [ "$SCENARIO" = duel ]; then DUEL=(-spike-duel); SERVER_SECS=80; CLIENT_SECS=70; fi
 start server "$SERVER_SECS" -spike-role server -exit-on-finish ${DUEL[@]+"${DUEL[@]}"}; SERVER=$PID
+# In the duel both bots also ask for a rematch on the results screen, so a second match starts.
+if [ "$SCENARIO" = duel ]; then DUEL+=(-spike-rematch); fi
 sleep 4
 start client1 "$CLIENT_SECS" -spike-role client -spike-bot -spike-latency 30 ${DUEL[@]+"${DUEL[@]}"}; C1=$PID
 if [ "$SCENARIO" = hostile ]; then

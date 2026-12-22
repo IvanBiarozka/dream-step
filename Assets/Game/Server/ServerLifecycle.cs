@@ -21,13 +21,14 @@ namespace DreamDuelArena.Server
     }
 
     /// <summary>
-    /// One server process serves one match: Idle, WaitingPlayers, InMatch, Finished, Exited. It has no
-    /// engine dependencies; the Fish-Net glue feeds it connections, timeouts and the passing of time.
+    /// One server process serves one match and its rematches: Idle, WaitingPlayers, InMatch, Finished, Exited.
+    /// It has no engine dependencies; the Fish-Net glue feeds it connections, timeouts and the passing of time.
     /// </summary>
     public sealed class ServerLifecycle
     {
         public const int PlayersPerMatch = 2;
-        public const float FinishedLingerSeconds = 5f;
+        // The results screen: the players may ask for a rematch until the process gives up on them.
+        public const float FinishedLingerSeconds = 30f;
         public const int NoPlayer = -1;
 
         private readonly List<int> players = new List<int>(PlayersPerMatch);
@@ -91,6 +92,19 @@ namespace DreamDuelArena.Server
             LoserId = loserId;
             lingerLeft = FinishedLingerSeconds;
             SetState(LifecycleState.Finished);
+        }
+
+        /// <summary>Both players agreed to play again: the finished match turns back into a running one.</summary>
+        public bool TryRematch()
+        {
+            if (State != LifecycleState.Finished || players.Count < PlayersPerMatch)
+                return false;
+
+            Reason = FinishReason.None;
+            LoserId = NoPlayer;
+            SetState(LifecycleState.InMatch);
+
+            return true;
         }
 
         public void Tick(float deltaSeconds)

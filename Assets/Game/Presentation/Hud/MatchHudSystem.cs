@@ -40,8 +40,26 @@ namespace DreamDuelArena.Presentation
 
         public static bool IsCaptureVisible(MatchPhase phase) => phase == MatchPhase.Overtime;
 
+        // The finished match has its own results screen instead of the banner.
         public static bool IsBannerVisible(MatchPhase phase) =>
-            phase == MatchPhase.Countdown || phase == MatchPhase.RoundOver || phase == MatchPhase.Finished;
+            phase == MatchPhase.Countdown || phase == MatchPhase.RoundOver;
+
+        public static bool IsResultsVisible(MatchPhase phase) => phase == MatchPhase.Finished;
+
+        /// <summary>A rematch needs the opponent still connected; asking twice changes nothing.</summary>
+        public static bool CanRequestRematch(in MatchHudSnapshot match) =>
+            match.Phase == MatchPhase.Finished && match.IsEnemyPresent && !match.LocalWantsRematch;
+
+        public static string RematchStatus(in MatchHudSnapshot match)
+        {
+            if (!match.IsEnemyPresent)
+                return "Соперник покинул матч";
+
+            if (match.LocalWantsRematch)
+                return "Ждём ответа соперника…";
+
+            return match.EnemyWantsRematch ? "Соперник хочет реванш" : string.Empty;
+        }
 
         public static float CaptureShare(int percent) => Mathf.Clamp01(percent / PercentScale);
 
@@ -116,7 +134,7 @@ namespace DreamDuelArena.Presentation
                 case RoundEndReason.OvertimeExpired:
                     return "Время вышло";
                 case RoundEndReason.Forfeit:
-                    return isWon ? "Соперник покинул матч" : "Техническое поражение";
+                    return isWon ? "Техническая победа" : "Техническое поражение";
                 default:
                     return string.Empty;
             }

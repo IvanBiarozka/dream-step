@@ -9,5 +9,6 @@ namespace DreamDuelArena.Gameplay.Match
         OvertimeStarted,
         RoundEnded,
         MatchFinished,
+        RematchVoted,
     }
 }

@@ -114,9 +114,10 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
-        public void TheFinishedMatchShowsVictoryAndTheScore()
+        public void TheFinishedMatchShowsVictoryAndTheScoreOnTheResultsScreen()
         {
             MatchHudComponent hud = NewHud();
+            ResultsHudComponent results = hud.transform.root.GetComponentInChildren<ResultsHudComponent>(true);
             MatchHudSnapshot finished = Snapshot(
                 MatchPhase.Finished,
                 localWins: 3,
@@ -125,9 +126,56 @@ namespace DreamDuelArena.Tests.EditMode
                 match: HudOutcome.Won);
 
             hud.Show(finished);
+            results.Show(finished);
 
-            Assert.That(hud.DisplayedBannerTitle, Is.EqualTo("Победа"));
-            Assert.That(hud.DisplayedBannerDetail, Is.EqualTo("Счёт 3 : 2"));
+            Assert.That(hud.IsBannerShown, Is.False);
+            Assert.That(results.IsShown, Is.True);
+            Assert.That(results.DisplayedTitle, Is.EqualTo("Победа"));
+            Assert.That(results.DisplayedDetail, Is.EqualTo("Счёт 3 : 2"));
+            Assert.That(results.CanRequestRematch, Is.True);
+        }
+
+        [Test]
+        public void ResultsStayHiddenDuringTheMatch()
+        {
+            ResultsHudComponent results = NewResults();
+
+            results.Show(Snapshot(MatchPhase.Regular));
+
+            Assert.That(results.IsShown, Is.False);
+        }
+
+        [Test]
+        public void AskingForARematchWaitsForTheOpponent()
+        {
+            ResultsHudComponent results = NewResults();
+
+            results.Show(Finished(localWants: true, enemyWants: false, isEnemyPresent: true));
+
+            Assert.That(results.DisplayedStatus, Is.EqualTo("Ждём ответа соперника…"));
+            Assert.That(results.CanRequestRematch, Is.False);
+        }
+
+        [Test]
+        public void TheOpponentsRequestIsShown()
+        {
+            ResultsHudComponent results = NewResults();
+
+            results.Show(Finished(localWants: false, enemyWants: true, isEnemyPresent: true));
+
+            Assert.That(results.DisplayedStatus, Is.EqualTo("Соперник хочет реванш"));
+            Assert.That(results.CanRequestRematch, Is.True);
+        }
+
+        [Test]
+        public void NoRematchWhenTheOpponentHasLeft()
+        {
+            ResultsHudComponent results = NewResults();
+
+            results.Show(Finished(localWants: false, enemyWants: false, isEnemyPresent: false));
+
+            Assert.That(results.DisplayedStatus, Is.EqualTo("Соперник покинул матч"));
+            Assert.That(results.CanRequestRematch, Is.False);
         }
 
         [Test]
@@ -162,6 +210,30 @@ namespace DreamDuelArena.Tests.EditMode
 
             return hud;
         }
+
+        private ResultsHudComponent NewResults()
+        {
+            ResultsHudComponent results = HudTools.CreateResultsHud();
+            created.Add(results.transform.root.gameObject);
+
+            return results;
+        }
+
+        private static MatchHudSnapshot Finished(bool localWants, bool enemyWants, bool isEnemyPresent) =>
+            new MatchHudSnapshot(
+                MatchPhase.Finished,
+                5,
+                3,
+                1,
+                0,
+                0,
+                0,
+                HudOutcome.Won,
+                RoundEndReason.Elimination,
+                HudOutcome.Won,
+                localWants,
+                enemyWants,
+                isEnemyPresent);
 
         private static MatchHudSnapshot Snapshot(
             MatchPhase phase,

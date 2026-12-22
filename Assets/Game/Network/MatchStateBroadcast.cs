@@ -23,5 +23,9 @@ namespace DreamDuelArena.Network
         public byte LastReason;
         public int MatchWinnerOwnerId;
         public ushort ConsecutiveDraws;
+
+        // After the match: bit 0 and bit 1 are the rematch votes of slot 0 and slot 1.
+        public byte RematchVotes;
+        public byte PlayersPresent;
     }
 }

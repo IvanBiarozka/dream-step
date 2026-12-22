@@ -100,6 +100,32 @@ namespace DreamDuelArena.Tests.EditMode
         }
 
         [Test]
+        public void ARematchTurnsTheFinishedMatchBackIntoARunningOne()
+        {
+            ServerLifecycle lifecycle = InMatch();
+            lifecycle.Finish(FinishReason.Completed, 1);
+
+            bool isRestarted = lifecycle.TryRematch();
+
+            Assert.IsTrue(isRestarted);
+            Assert.AreEqual(LifecycleState.InMatch, lifecycle.State);
+            Assert.AreEqual(FinishReason.None, lifecycle.Reason);
+            Assert.AreEqual(ServerLifecycle.NoPlayer, lifecycle.LoserId);
+        }
+
+        [Test]
+        public void NoRematchAfterAPlayerLeft()
+        {
+            ServerLifecycle lifecycle = InMatch();
+            lifecycle.Remove(1);
+
+            bool isRestarted = lifecycle.TryRematch();
+
+            Assert.IsFalse(isRestarted);
+            Assert.AreEqual(LifecycleState.Finished, lifecycle.State);
+        }
+
+        [Test]
         public void ASecondFinishKeepsTheFirstResult()
         {
             ServerLifecycle lifecycle = InMatch();

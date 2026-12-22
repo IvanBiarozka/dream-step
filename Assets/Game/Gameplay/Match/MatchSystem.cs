@@ -78,6 +78,33 @@ namespace DreamDuelArena.Gameplay.Match
             return MatchEvent.MatchFinished;
         }
 
+        /// <summary>
+        /// A finished match starts again once both players asked for it; the first vote only waits for the other.
+        /// The caller checks that both players are still there.
+        /// </summary>
+        public MatchEvent VoteRematch(MatchState state, int slot)
+        {
+            if (state.Phase != MatchPhase.Finished || state.RematchVotes[slot])
+                return MatchEvent.None;
+
+            state.RematchVotes[slot] = true;
+
+            if (!state.RematchVotes[Other(slot)])
+                return MatchEvent.RematchVoted;
+
+            state.ResetForRematch();
+            StartRound(state);
+
+            return MatchEvent.RoundStarted;
+        }
+
+        /// <summary>The opponent left the results screen: a waiting vote can no longer be answered.</summary>
+        public static void ClearRematchVotes(MatchState state)
+        {
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+                state.RematchVotes[slot] = false;
+        }
+
         private MatchEvent StepCountdown(MatchState state)
         {
             state.TicksLeft--;

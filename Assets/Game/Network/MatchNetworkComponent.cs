@@ -31,15 +31,20 @@ namespace DreamDuelArena.Network
 
         private readonly MatchState state = new MatchState();
         private readonly int[] ownerIds = { NoOwner, NoOwner };
+
+        // Rematch requests heard between ticks; the match takes them on its next tick.
+        private readonly bool[] pendingVotes = new bool[MatchState.Slots];
         private NetworkManager manager;
         private MatchSystem system;
         private ServerLifecycleComponent lifecycle;
         private CapturePointComponent capturePoint;
         private PlayerSpawner spawner;
         private MatchHudComponent hud;
+        private ResultsHudComponent results;
         private MatchStateBroadcast sent;
         private uint revision;
         private uint clientRevision;
+        private int playersPresent;
         private MatchPhase clientPhase = MatchPhase.Waiting;
 
         /// <summary>
@@ -67,17 +72,36 @@ namespace DreamDuelArena.Network
             manager = InstanceFinder.NetworkManager;
             lifecycle = GetComponent<ServerLifecycleComponent>();
             spawner = GetComponent<PlayerSpawner>();
-            capturePoint = FindFirstObjectByType<CapturePointComponent>();
+            capturePoint = FindAnyObjectByType<CapturePointComponent>();
             hud = FindAnyObjectByType<MatchHudComponent>();
+            results = FindAnyObjectByType<ResultsHudComponent>();
 
-            if (manager != null)
-                manager.ClientManager.RegisterBroadcast<MatchStateBroadcast>(OnMatchState);
+            if (results != null)
+            {
+                results.RematchRequested += RequestRematch;
+                results.LeaveRequested += Leave;
+            }
+
+            if (manager == null)
+                return;
+
+            manager.ClientManager.RegisterBroadcast<MatchStateBroadcast>(OnMatchState);
+            manager.ServerManager.RegisterBroadcast<RematchRequestBroadcast>(OnRematchRequest);
         }
 
         private void OnDestroy()
         {
-            if (manager != null)
-                manager.ClientManager.UnregisterBroadcast<MatchStateBroadcast>(OnMatchState);
+            if (results != null)
+            {
+                results.RematchRequested -= RequestRematch;
+                results.LeaveRequested -= Leave;
+            }
+
+            if (manager == null)
+                return;
+
+            manager.ClientManager.UnregisterBroadcast<MatchStateBroadcast>(OnMatchState);
+            manager.ServerManager.UnregisterBroadcast<RematchRequestBroadcast>(OnRematchRequest);
         }
 
         /// <summary>Server: one match tick; resets the round through combat when a new round starts.</summary>
@@ -89,7 +113,11 @@ namespace DreamDuelArena.Network
             if (system == null)
                 system = new MatchSystem(settings, manager.TimeManager.TickRate);
 
+            playersPresent = CountPresent(adapters);
             MatchEvent happened = Advance(adapters);
+
+            if (happened == MatchEvent.None)
+                happened = TakeRematchVotes();
 
             if (happened == MatchEvent.RoundStarted)
                 StartRound(adapters, combat);
@@ -99,6 +127,20 @@ namespace DreamDuelArena.Network
 
             if (happened != MatchEvent.None || HasVisibleChange())
                 Publish();
+        }
+
+        /// <summary>Client: asks the server to play the finished match again.</summary>
+        public void RequestRematch()
+        {
+            if (manager != null && manager.IsClientStarted)
+                manager.ClientManager.Broadcast(new RematchRequestBroadcast());
+        }
+
+        /// <summary>Client: leaves the finished match; the server drops its slot and waiting rematch vote.</summary>
+        public void Leave()
+        {
+            if (manager != null && manager.IsClientStarted)
+                manager.ClientManager.StopConnection();
         }
 
         /// <summary>Server: brings a client that has just joined up to date.</summary>
@@ -122,6 +164,67 @@ namespace DreamDuelArena.Network
             MatchContestant second = Contestant(adapters, 1);
 
             return system.Step(state, first, second);
+        }
+
+        /// <summary>
+        /// Rematch votes count only on the results screen while both players are still there; a player who left
+        /// takes the waiting votes with it. The second vote starts a new match with the same players.
+        /// </summary>
+        private MatchEvent TakeRematchVotes()
+        {
+            ServerLifecycle match = lifecycle != null ? lifecycle.Lifecycle : null;
+            bool canRematch = state.Phase == MatchPhase.Finished
+                && playersPresent == MatchState.Slots
+                && (match == null || match.State == LifecycleState.Finished);
+            MatchEvent happened = MatchEvent.None;
+
+            if (!canRematch)
+            {
+                ClearPendingVotes();
+                MatchSystem.ClearRematchVotes(state);
+                return MatchEvent.None;
+            }
+
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+            {
+                if (!pendingVotes[slot])
+                    continue;
+
+                pendingVotes[slot] = false;
+                MatchEvent voted = system.VoteRematch(state, slot);
+
+                if (voted != MatchEvent.None)
+                    happened = voted;
+            }
+
+            if (happened != MatchEvent.RoundStarted)
+                return happened;
+
+            Debug.Log("[Match] rematch: both players agreed, a new match starts");
+
+            if (match != null)
+                match.TryRematch();
+
+            return happened;
+        }
+
+        private void ClearPendingVotes()
+        {
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+                pendingVotes[slot] = false;
+        }
+
+        private int CountPresent(IReadOnlyList<PlayerNetworkAdapter> adapters)
+        {
+            int present = 0;
+
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+            {
+                if (ownerIds[slot] != NoOwner && Find(adapters, ownerIds[slot]) != null)
+                    present++;
+            }
+
+            return present;
         }
 
         private MatchEvent TryBegin(IReadOnlyList<PlayerNetworkAdapter> adapters, ServerLifecycle match)
@@ -202,6 +305,9 @@ namespace DreamDuelArena.Network
                 case MatchEvent.MatchFinished:
                     FinishLifecycle();
                     break;
+                case MatchEvent.RematchVoted:
+                    Debug.Log($"[Match] rematch asked votes={state.RematchVotes[0]},{state.RematchVotes[1]}");
+                    break;
                 default:
                     Debug.Log($"[Match] round {state.Round} {happened}");
                     break;
@@ -227,8 +333,9 @@ namespace DreamDuelArena.Network
             bool isTimeChanged = now.SecondsLeft != sent.SecondsLeft;
             bool isCaptureChanged = now.FirstCapturePercent != sent.FirstCapturePercent
                 || now.SecondCapturePercent != sent.SecondCapturePercent;
+            bool isRematchChanged = now.RematchVotes != sent.RematchVotes || now.PlayersPresent != sent.PlayersPresent;
 
-            return isTimeChanged || isCaptureChanged;
+            return isTimeChanged || isCaptureChanged || isRematchChanged;
         }
 
         private void Publish()
@@ -261,7 +368,22 @@ namespace DreamDuelArena.Network
                 LastReason = (byte)last.Reason,
                 MatchWinnerOwnerId = isMatchOver ? ownerIds[state.MatchWinnerSlot] : NoOwner,
                 ConsecutiveDraws = (ushort)state.ConsecutiveDraws,
+                RematchVotes = VoteBits(),
+                PlayersPresent = (byte)playersPresent,
             };
+        }
+
+        private byte VoteBits()
+        {
+            int bits = 0;
+
+            for (int slot = 0; slot < MatchState.Slots; slot++)
+            {
+                if (state.RematchVotes[slot])
+                    bits |= 1 << slot;
+            }
+
+            return (byte)bits;
         }
 
         private byte CapturePercent(int slot)
@@ -285,8 +407,17 @@ namespace DreamDuelArena.Network
             clientPhase = phase;
             ClientState = message;
 
+            string statusBefore = results != null ? results.DisplayedStatus : null;
+            MatchHudSnapshot view = ToHud(message);
+
             if (hud != null)
-                hud.Show(ToHud(message));
+                hud.Show(view);
+
+            if (results != null)
+                results.Show(view);
+
+            if (isPhaseChanged && phase == MatchPhase.Finished && SpikeLauncher.AutoRematch)
+                RequestRematch();
 
             if (isPhaseChanged)
             {
@@ -298,12 +429,24 @@ namespace DreamDuelArena.Network
             // A headless client draws nothing, so the run log proves what the HUD would say.
             if (isPhaseChanged && hud != null)
                 LogHud();
+
+            bool isStatusChanged = !ReferenceEquals(statusBefore, results != null ? results.DisplayedStatus : null);
+
+            if (results != null && results.IsShown && (isPhaseChanged || isStatusChanged))
+                LogResults();
         }
 
         private void LogHud()
         {
             string banner = hud.IsBannerShown ? $"{hud.DisplayedBannerTitle} / {hud.DisplayedBannerDetail}" : "-";
             Debug.Log($"[Hud] score=\"{hud.DisplayedScore}\" phase=\"{hud.DisplayedPhase}\" banner=\"{banner}\"");
+        }
+
+        private void LogResults()
+        {
+            Debug.Log(
+                $"[Hud] results shown={results.IsShown} \"{results.DisplayedTitle} / {results.DisplayedDetail}\" " +
+                $"status=\"{results.DisplayedStatus}\" rematch={results.CanRequestRematch}");
         }
 
         /// <summary>The message from the local player's side: its own wins and capture first.</summary>
@@ -325,7 +468,20 @@ namespace DreamDuelArena.Network
                 isSecond ? message.FirstCapturePercent : message.SecondCapturePercent,
                 MatchHudSystem.Outcome(isRoundDecided, message.LastWinnerOwnerId, local),
                 reason,
-                MatchHudSystem.Outcome(phase == MatchPhase.Finished, message.MatchWinnerOwnerId, local));
+                MatchHudSystem.Outcome(phase == MatchPhase.Finished, message.MatchWinnerOwnerId, local),
+                HasVote(message.RematchVotes, isSecond ? 1 : 0),
+                HasVote(message.RematchVotes, isSecond ? 0 : 1),
+                message.PlayersPresent >= MatchState.Slots);
+        }
+
+        private static bool HasVote(byte votes, int slot) => (votes & (1 << slot)) != 0;
+
+        private void OnRematchRequest(NetworkConnection connection, RematchRequestBroadcast message, Channel channel)
+        {
+            int slot = SlotOf(connection.ClientId);
+
+            if (slot != NoOwner)
+                pendingVotes[slot] = true;
         }
 
         private int SlotOf(int ownerId)

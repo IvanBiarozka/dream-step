@@ -19,6 +19,11 @@ namespace DreamDuelArena.Presentation
         public readonly RoundEndReason Reason;
         public readonly HudOutcome MatchOutcome;
 
+        // The results screen: who asked for a rematch, and whether the opponent is still there to answer.
+        public readonly bool LocalWantsRematch;
+        public readonly bool EnemyWantsRematch;
+        public readonly bool IsEnemyPresent;
+
         public MatchHudSnapshot(
             MatchPhase phase,
             int round,
@@ -29,7 +34,10 @@ namespace DreamDuelArena.Presentation
             int enemyCapturePercent,
             HudOutcome roundOutcome,
             RoundEndReason reason,
-            HudOutcome matchOutcome)
+            HudOutcome matchOutcome,
+            bool localWantsRematch = false,
+            bool enemyWantsRematch = false,
+            bool isEnemyPresent = true)
         {
             Phase = phase;
             Round = round;
@@ -41,6 +49,9 @@ namespace DreamDuelArena.Presentation
             RoundOutcome = roundOutcome;
             Reason = reason;
             MatchOutcome = matchOutcome;
+            LocalWantsRematch = localWantsRematch;
+            EnemyWantsRematch = enemyWantsRematch;
+            IsEnemyPresent = isEnemyPresent;
         }
     }
 }
