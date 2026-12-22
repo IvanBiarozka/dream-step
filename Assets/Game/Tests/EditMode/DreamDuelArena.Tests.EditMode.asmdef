@@ -5,6 +5,7 @@
     "DreamDuelArena.Application",
     "DreamDuelArena.Loop",
     "DreamDuelArena.Gameplay",
+    "DreamDuelArena.Server",
     "Unity.InputSystem",
     "DreamDuelArena.Bootstrap",
     "UniTask",

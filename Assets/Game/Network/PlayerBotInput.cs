@@ -26,7 +26,11 @@ namespace DreamDuelArena.Network
         private const uint WallBounceTick = 150; // jump during the run: a wall bounce
         private const float WallPressure = 0.3f;
         private const uint WallLegTicks = 200;
+        private const uint HostileFromTick = 600;
         private const float TurnAroundLookCounts = 1800f; // 180 degrees at the look scale
+
+        /// <summary>A hostile bot sends NaN movement after a while: the server must reject it and drop it.</summary>
+        public static bool IsHostile { get; set; }
 
         /// <summary>After Stop the bots send empty input, so a run can check that the state settles.</summary>
         public static bool IsStopped { get; private set; }
@@ -37,6 +41,9 @@ namespace DreamDuelArena.Network
         {
             if (IsStopped)
                 return new PlayerInputFrame(tick, 1, tick, 0f, 0f, 0f, 0f, 0, 0, 0);
+
+            if (IsHostile && tick > HostileFromTick)
+                return new PlayerInputFrame(tick, 1, tick, float.NaN, 1f, 0f, 0f, 0, 0, 0);
 
             return ownerId % 2 == 0 ? Circle(tick) : WallHop(tick);
         }

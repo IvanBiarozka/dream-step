@@ -10,7 +10,7 @@ namespace DreamDuelArena.Gameplay.Player
     {
         public const float MaxLookCountsPerTick = 2000f;
 
-        private const InputButtons AllButtons = InputButtons.Jump
+        public const InputButtons AllButtons = InputButtons.Jump
             | InputButtons.Slide
             | InputButtons.Dash
             | InputButtons.Attack

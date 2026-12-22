@@ -29,6 +29,7 @@ namespace DreamDuelArena.Network
         private long latencyMs;
         private double loss;
         private float seconds;
+        private bool exitOnFinish;
 
         public static bool BotRequested { get; private set; }
 
@@ -45,6 +46,12 @@ namespace DreamDuelArena.Network
             }
 
             GetComponent<SpikeProbe>()?.Configure(role);
+
+            ServerLifecycleComponent lifecycle = manager.GetComponent<ServerLifecycleComponent>();
+
+            if (lifecycle != null)
+                lifecycle.QuitOnExit = exitOnFinish;
+
             ConfigureLatencySimulator(manager);
             StartConnections(manager);
 
@@ -85,6 +92,9 @@ namespace DreamDuelArena.Network
                     Debug.Log(
                         $"[Spike] final role={role} owner={adapter.OwnerId} " +
                         $"pos={position.x:F3},{position.y:F3},{position.z:F3}");
+                    Debug.Log(
+                        $"[Spike] guard role={role} owner={adapter.OwnerId} rejected={adapter.RejectedInputs} " +
+                        $"neutralTicks={adapter.SilentTicksPlayedNeutral} last={adapter.LastRejection}");
                 }
             }
         }
@@ -139,6 +149,12 @@ namespace DreamDuelArena.Network
                         break;
                     case "-spike-bot":
                         BotRequested = true;
+                        break;
+                    case "-spike-hostile":
+                        PlayerBotInput.IsHostile = true;
+                        break;
+                    case "-exit-on-finish":
+                        exitOnFinish = true;
                         break;
                 }
             }

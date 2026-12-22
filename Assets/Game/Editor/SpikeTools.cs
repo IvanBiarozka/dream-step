@@ -5,6 +5,7 @@ using DreamDuelArena.Gameplay.Player;
 using DreamDuelArena.Network;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
+using FishNet.Managing.Server;
 using FishNet.Managing.Timing;
 using FishNet.Object;
 using UnityEditor;
@@ -22,7 +23,7 @@ namespace DreamDuelArena.Editor
     {
         private const string PrefabPath = "Assets/Game/Network/NetworkPlayer.prefab";
         private const string ScenePath = "Assets/Game/Scenes/Spike.unity";
-                private const string BuildRoot = "Builds/Spike";
+        private const string BuildRoot = "Builds/Spike";
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
         private const int BytesPerMegabyte = 1048576;
         private const ushort TickRate = 60;
@@ -146,6 +147,18 @@ namespace DreamDuelArena.Editor
             SerializedObject timeSettings = new SerializedObject(time);
             timeSettings.FindProperty("_tickRate").intValue = TickRate;
             timeSettings.ApplyModifiedPropertiesWithoutUndo();
+
+            network.AddComponent<ServerLifecycleComponent>();
+            network.AddComponent<ClientHeartbeatComponent>();
+            HandshakeAuthenticator authenticator = network.AddComponent<HandshakeAuthenticator>();
+            ServerManager server = network.GetComponent<ServerManager>();
+
+            if (server == null)
+                server = network.AddComponent<ServerManager>();
+
+            SerializedObject serverSettings = new SerializedObject(server);
+            serverSettings.FindProperty("_authenticator").objectReferenceValue = authenticator;
+            serverSettings.ApplyModifiedPropertiesWithoutUndo();
 
             PlayerSpawner spawner = network.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(prefab.GetComponent<NetworkObject>());

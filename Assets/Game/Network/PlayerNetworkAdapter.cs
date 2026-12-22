@@ -1,5 +1,6 @@
 using UnityEngine;
 using DreamDuelArena.Gameplay.Player;
+using DreamDuelArena.Server;
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
@@ -25,8 +26,12 @@ namespace DreamDuelArena.Network
         private PlayerInputComponent input;
         private PlayerMoveComponent move;
         private PlayerActionComponent action;
+        private readonly ClientWatchdog watchdog = new ClientWatchdog();
+        private ConnectionState connectionState;
+        private ServerLifecycleComponent lifecycle;
         private PlayerReplicateData lastTicked;
         private bool isInitialized;
+        private bool isTimeoutReported;
 
         public SpikeMetrics Metrics { get; } = new SpikeMetrics();
         public bool Bot { get; set; }
@@ -34,6 +39,11 @@ namespace DreamDuelArena.Network
         public int ReplicateCalls { get; private set; }
         public int TickedReplicates { get; private set; }
         public int ReconcileCalls { get; private set; }
+
+        // Server side: input the validator refused and ticks played as neutral because the client went silent.
+        public int RejectedInputs => connectionState.RejectedTotal;
+        public InputRejection LastRejection => connectionState.LastRejection;
+        public int SilentTicksPlayedNeutral { get; private set; }
 
         // Ticks of live simulation spent in each state: proves a run exercised the mechanic through the network.
         public int WallRunTicks { get; private set; }
@@ -65,6 +75,9 @@ namespace DreamDuelArena.Network
             move.Initialize(transform.position, transform.eulerAngles.y);
             action.Initialize(move.Settings);
             input.Initialize(new EntityId(OwnerId), local && !Bot);
+
+            if (IsServerStarted)
+                lifecycle = NetworkManager.GetComponent<ServerLifecycleComponent>();
 
             if (local && !Bot)
                 input.RequestContext(InputContext.Gameplay);
@@ -98,7 +111,9 @@ namespace DreamDuelArena.Network
             ReplicateState state = ReplicateState.Invalid,
             Channel channel = Channel.Unreliable)
         {
-            if (!IsServerStarted && !IsOwner)
+            if (IsServerStarted)
+                rd = GuardServerInput(rd, state);
+            else if (!IsOwner)
                 rd = PredictRemote(rd, state);
 
             ReplicateCalls++;
@@ -134,6 +149,75 @@ namespace DreamDuelArena.Network
             PlayerSnapshot snapshot = rd.ToSnapshot();
             move.Restore(snapshot);
             action.Restore(snapshot);
+        }
+
+        /// <summary>
+        /// The server's view of one client: a frame no honest client could send is replaced by neutral input,
+        /// a client that keeps doing it is disconnected, and a silent client first loses its held buttons,
+        /// then the match is told about the timeout.
+        /// </summary>
+        private PlayerReplicateData GuardServerInput(PlayerReplicateData rd, ReplicateState state)
+        {
+            // Ticked alone is data Fish-Net made up for a missing tick; Created means the client really sent it.
+            bool received = state.IsTickedCreated();
+            WatchdogState dog = watchdog.Observe(received || IsHeard());
+
+            if (dog == WatchdogState.TimedOut && !isTimeoutReported)
+                ReportTimeout();
+
+            // A client back from a pause resumes with old ticks; its tick lead is measured anew.
+            if (dog != WatchdogState.Active)
+                connectionState.HasBaseline = false;
+
+            if (!received)
+                return dog == WatchdogState.Active ? rd : Neutral(rd);
+
+            PlayerInputFrame frame = rd.ToFrame(Epoch);
+
+            if (InputValidator.TryAccept(frame, TimeManager.Tick, Epoch, ref connectionState))
+                return rd;
+
+            WarnAboutRejection(frame, state);
+
+            if (connectionState.ShouldDisconnect)
+            {
+                Debug.LogWarning($"[Server] owner {OwnerId} disconnected: input kept being rejected");
+                Owner.Disconnect(true);
+            }
+
+            return Neutral(rd);
+        }
+
+        // Fish-Net sends no idle input, so a standing client is known to be alive only by its heartbeat.
+        private bool IsHeard() =>
+            lifecycle == null || lifecycle.TicksSinceHeard(OwnerId) <= ClientWatchdog.HeartbeatGraceTicks;
+
+        private PlayerReplicateData Neutral(PlayerReplicateData rd)
+        {
+            SilentTicksPlayedNeutral++;
+            PlayerReplicateData neutral = default;
+            neutral.SetTick(rd.GetTick());
+            return neutral;
+        }
+
+        private void ReportTimeout()
+        {
+            isTimeoutReported = true;
+            Debug.LogWarning($"[Server] owner {OwnerId} sent no input for {watchdog.SilentTicks} ticks");
+
+            if (lifecycle != null)
+                lifecycle.ReportTimeout(Owner);
+        }
+
+        private void WarnAboutRejection(in PlayerInputFrame frame, ReplicateState state)
+        {
+            if (connectionState.RejectedTotal > 8 && connectionState.ConsecutiveRejects != 1)
+                return;
+
+            Debug.LogWarning(
+                $"[Server] owner {OwnerId} input rejected: {connectionState.LastRejection} " +
+                $"frameTick={frame.Tick} lastAccepted={connectionState.LastSequence} serverTick={TimeManager.Tick} " +
+                $"state={state}");
         }
 
         /// <summary>
