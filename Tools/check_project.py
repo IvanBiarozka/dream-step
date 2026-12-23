@@ -103,9 +103,15 @@ for base in (ROOT / 'Packages', ROOT / 'Library/PackageCache', ROOT / 'Assets/Pl
         if any(part.endswith('~') for part in path.parts):
             continue
         external_names.add(json.loads(path.read_text(encoding='utf-8-sig'))['name'])
+# Without Unity and its package cache (CI) the package assemblies are unknown: only our own names are checked.
+has_packages = (ROOT / 'Library/PackageCache').is_dir() and builtin.is_dir()
+if not has_packages:
+    print('NOTE: no Library/PackageCache or Unity install; references to package assemblies are not checked.')
 for name, (path, definition) in assemblies.items():
     for reference in definition.get('references', []):
-        if reference not in assemblies and reference not in external_names:
+        is_own = reference.startswith('DreamDuelArena.')
+        is_known = reference in assemblies or reference in external_names
+        if not is_known and (has_packages or is_own):
             errors.append(f'{name}: unknown assembly reference {reference}')
         if path.relative_to(ROOT / 'Assets/Game').parts[0] not in NON_RUNTIME and ('.Tests.' in reference or reference.endswith('.Editor')):
             errors.append(f'{name}: runtime references test/editor assembly {reference}')
