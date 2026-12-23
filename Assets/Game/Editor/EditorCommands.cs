@@ -79,10 +79,10 @@ namespace DreamDuelArena.Editor
                     SpikeTools.CreateSpikeScene();
                     break;
                 case "spike-build-linux-server":
-                    SpikeTools.BuildLinuxServer();
+                    BuildEntry.BuildServerLinuxX64();
                     break;
                 case "spike-build-mac":
-                    SpikeTools.BuildMacPlayer();
+                    BuildEntry.BuildSpikeMac();
                     break;
                 default:
                     Debug.LogWarning("[Commands] unknown command ignored: " + command);

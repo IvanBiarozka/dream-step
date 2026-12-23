@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using DreamDuelArena.Gameplay.Match;
@@ -11,26 +10,20 @@ using FishNet.Managing.Server;
 using FishNet.Managing.Timing;
 using FishNet.Object;
 using UnityEditor;
-using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 
 namespace DreamDuelArena.Editor
 {
     /// <summary>
-    /// T07a helpers: builds the arena shell scene (network, HUD, camera; the map is loaded into it), the player
-    /// prefab and the server and client players.
+    /// Builds the arena shell scene (network, HUD, camera; the map is loaded into it) and the network player
+    /// prefab. Players are built by BuildEntry.
     /// </summary>
     public static class SpikeTools
     {
         private const string PrefabPath = "Assets/Game/Network/NetworkPlayer.prefab";
         private const string ScenePath = "Assets/Game/Scenes/Spike.unity";
-        private const string BuildRoot = "Builds/Spike";
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
-        private const int BytesPerMegabyte = 1048576;
         private const ushort TickRate = 60;
-        private const string LinuxArm64Folder = "linux-arm64-server";
-        private const string LinuxArm64Executable = "DreamDuelArenaServer";
 
         [MenuItem("Tools/Dream Duel Arena/Spike/Create Spike Scene")]
         public static void CreateSpikeScene()
@@ -49,47 +42,6 @@ namespace DreamDuelArena.Editor
             Debug.Log(
                 "Spike scene saved to " + ScenePath + ". If the player prefab is missing from " +
                 "Assets/DefaultPrefabObjects.asset, run Tools > Fish-Networking > Utility > Refresh Default Prefabs.");
-        }
-
-        [MenuItem("Tools/Dream Duel Arena/Spike/Build Linux Dedicated Server")]
-        public static void BuildLinuxServer()
-        {
-            string output = Path.Combine(BuildRoot, "linux-server", "spike-server.x86_64");
-            Build(BuildTarget.StandaloneLinux64, StandaloneBuildSubtarget.Server, output);
-        }
-
-        /// <summary>
-        /// The dedicated server for Linux ARM64 (IL2CPP): runs natively in Docker on Apple silicon and on ARM
-        /// hosts such as Oracle Cloud Always Free. Needs the com.unity.toolchain.macos-arm64-linux and
-        /// com.unity.sdk.linux-arm64 packages. The scripting backend and architecture are restored afterwards.
-        /// </summary>
-        [MenuItem("Tools/Dream Duel Arena/Spike/Build Linux ARM64 Dedicated Server (IL2CPP)")]
-        public static void BuildLinuxArm64Server()
-        {
-            ScriptingImplementation backend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Server);
-            OSArchitecture architecture = UnityEditor.LinuxStandalone.UserBuildSettings.architecture;
-
-            try
-            {
-                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.IL2CPP);
-                UnityEditor.LinuxStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
-                string output = Path.Combine(BuildRoot, LinuxArm64Folder, LinuxArm64Executable);
-                Build(BuildTarget.StandaloneLinux64, StandaloneBuildSubtarget.Server, output);
-            }
-            finally
-            {
-                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, backend);
-                UnityEditor.LinuxStandalone.UserBuildSettings.architecture = architecture;
-            }
-        }
-
-        // One development player serves both roles: run it with -batchmode -nographics -spike-role server
-        // for the server.
-        [MenuItem("Tools/Dream Duel Arena/Spike/Build macOS Player (server and clients)")]
-        public static void BuildMacPlayer()
-        {
-            string output = Path.Combine(BuildRoot, "mac", "spike.app");
-            Build(BuildTarget.StandaloneOSX, StandaloneBuildSubtarget.Player, output);
         }
 
         /// <summary>The offline Player prefab plus the network components, saved as its own variant.</summary>
@@ -240,67 +192,6 @@ namespace DreamDuelArena.Editor
             SerializedObject fields = new SerializedObject(views);
             fields.FindProperty("shurikenPrefab").objectReferenceValue = ProjectileTools.LoadOrCreateShurikenPrefab();
             fields.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void LogBuildErrors(BuildReport report)
-        {
-            foreach (BuildStep step in report.steps)
-            {
-                foreach (BuildStepMessage message in step.messages)
-                {
-                    if (message.type == LogType.Error || message.type == LogType.Exception)
-                        Debug.Log("Spike build error in '" + step.name + "': " + message.content);
-                }
-            }
-        }
-
-        private static void Build(BuildTarget target, StandaloneBuildSubtarget subtarget, string output)
-        {
-            if (!File.Exists(ScenePath))
-            {
-                Debug.LogError("Spike: create the scene first (Create Spike Scene).");
-                return;
-            }
-
-            // Addressables builds the map content for the active platform, and a platform switch needs a script
-            // reload first, so the editor must already run on the target (Tools/build.sh passes -buildTarget).
-            if (EditorUserBuildSettings.activeBuildTarget != target)
-            {
-                Debug.LogError(
-                    $"Spike: the active platform is {EditorUserBuildSettings.activeBuildTarget}, not {target}. " +
-                    "Build with Tools/build.sh, or switch the platform in Build Profiles first.");
-                return;
-            }
-
-            StandaloneBuildSubtarget previousSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
-            EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;
-
-            try
-            {
-                // The map scenes travel as Addressables content, not as build scenes.
-                if (!MapTools.BuildContent())
-                    return;
-
-                BuildPlayerOptions options = new BuildPlayerOptions
-                {
-                    scenes = new[] { ScenePath },
-                    locationPathName = output,
-                    target = target,
-                    subtarget = (int)subtarget,
-                    options = BuildOptions.Development,
-                };
-                BuildReport report = BuildPipeline.BuildPlayer(options);
-                BuildSummary summary = report.summary;
-                Debug.Log(
-                    $"Spike build {target}/{subtarget}: {summary.result}, " +
-                    $"{summary.totalSize / BytesPerMegabyte} MB, errors={summary.totalErrors}, {output}, " +
-                    $"output exists: {File.Exists(output) || Directory.Exists(output)}");
-                LogBuildErrors(report);
-            }
-            finally
-            {
-                EditorUserBuildSettings.standaloneBuildSubtarget = previousSubtarget;
-            }
         }
     }
 }

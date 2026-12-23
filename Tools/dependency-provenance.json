@@ -118,5 +118,13 @@
     "origin": "https://download.packages.unity.com/com.unity.sdk.linux-x86_64/-/com.unity.sdk.linux-x86_64-1.1.1.tgz",
     "importVerified": true,
     "source": "registry"
+  },
+  {
+    "name": "com.unity.toolchain.linux-x86_64-linux",
+    "version": "1.1.1",
+    "path": "Packages/manifest.json",
+    "origin": "https://download.packages.unity.com/com.unity.toolchain.linux-x86_64-linux/-/com.unity.toolchain.linux-x86_64-linux-1.1.1.tgz",
+    "importVerified": true,
+    "source": "registry"
   }
 ]

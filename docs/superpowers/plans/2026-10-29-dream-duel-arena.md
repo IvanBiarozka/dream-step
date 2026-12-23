@@ -186,12 +186,12 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 
 ### T07c 🔴 P0 — CI и воспроизводимые сборки
 
-**Files:** .github/workflows/ci.yml (или Tools/ci.sh); Editor/Build/BuildEntry.cs (BuildClient/BuildServer, ранний вариант); docs/agents/verification.md.
+**Files:** .github/workflows/ci.yml (или Tools/ci.sh); Editor/Build/BuildEntry.cs (BuildClient/BuildServer, ранний вариант); docs/agents/verification.md. **Факт (2026-12-23):** `.github/workflows/{checks,unity}.yml`, `Editor/Build/BuildEntry.cs`, `Tools/build.sh`, раздел CI в [operations.md](../../operations.md).
 **Depends:** T07a. **Interfaces:** команды `check_project.py`, portable-тесты, Unity EditMode (при наличии лицензии/раннера), Linux server build.
 
-- [ ] Автоматически запускать `python3 Tools/check_project.py` и `Tools/verify_t01_t02.py` на каждый push.
-- [ ] Unity EditMode/PlayMode в CI только если доступен бесплатный путь активации; иначе явно документировать «локально перед commit» вместо притворной проверки.
-- [ ] Скрипт сборки Linux server и Windows/macOS client; артефакты вне git.
+- [x] Автоматически запускать `python3 Tools/check_project.py` и `Tools/verify_t01_t02.py` на каждый push. Слой 1 (`checks.yml`, без Unity): `check_project.py`, `code_style.py`, `shellcheck`, `hadolint`. `verify_t01_t02.py` берёт NUnit и библиотеки из установленной Unity, поэтому в облаке без Unity не запускается; его роль там выполняет настоящая компиляция и тесты в Unity (слой 2), локально он снова проходит (ссылки на Addressables и модуль Linux добавлены, 19/19). Workflow проверены `actionlint`, проверки — локально в тех же Docker-образах; на GitHub ещё не запускались (ветка не отправлена).
+- [ ] Unity EditMode/PlayMode в CI только если доступен бесплатный путь активации; иначе явно документировать «локально перед commit» вместо притворной проверки. `unity.yml` через GameCI (образы `unityci/editor` 6000.5.0f1, версия образов 3.2.2): тесты, release-сервер Linux x64 IL2CPP + Docker-проверка запуска, release-игра Windows. Нужны секреты лицензии Personal (`UNITY_LICENSE`/`UNITY_EMAIL`/`UNITY_PASSWORD`); без них задачи пропускаются с пометкой. Не запускался: нет секретов и ветка не отправлена. Если активация Unity 6 Personal в облаке не заработает — Unity-проверки остаются локальными (operations.md).
+- [x] Скрипт сборки Linux server и Windows/macOS client; артефакты вне git. `BuildEntry` + `Tools/build.sh`: серверы Linux ARM64 и x86_64 (IL2CPP), игра macOS и Windows, spike-клиент; `release` без development-режима (сервер ARM64: 94 МБ кода вместо 641, образ 341 МБ вместо 1,2 ГБ). Сборки — в `Builds/` (вне git) и артефакты CI. Игра Windows локально не собирается, пока не установлен модуль Windows Build Support (Unity Hub больше не ставит модули из командной строки).
 - [ ] **Готово:** проблемы IL2CPP/stripping и Fish-Net codegen выявляются в первых этапах, а не в T19.
 
 ### T07d 🔴 P0 — Handshake, lifecycle сервера и дисконнект

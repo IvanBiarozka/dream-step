@@ -20,7 +20,6 @@ for name in "${PROFILES[@]}"; do
   echo "== $name"
   "$APP" -batchmode -nographics -logFile "$OUT/server.log" -spike-role server -map spike -spike-free-play -spike-seconds 75 \
     "${DUEL[@]}" "${NET[@]}" ${SERVER_EXTRA[@]+"${SERVER_EXTRA[@]}"} >/dev/null 2>&1 &
-  SERVER=$!
   sleep 4
   "$APP" -batchmode -nographics -logFile "$OUT/client1.log" -spike-role client -spike-bot -spike-seconds 67 \
     "${DUEL[@]}" "${NET[@]}" -net-stats "$OUT/netstats-client1.csv" >/dev/null 2>&1 &

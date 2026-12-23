@@ -140,3 +140,6 @@ secrets/
 # Addressables: content state is rewritten by every content build (only needed for content updates)
 Assets/AddressableAssetsData/*/addressables_content_state.bin
 Assets/AddressableAssetsData/*/addressables_content_state.bin.meta
+
+# Build code (BuildEntry), not build output.
+!/Assets/Game/Editor/Build/

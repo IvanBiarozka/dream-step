@@ -1,0 +1,36 @@
+# Layer 1: fast checks that need no Unity, on every push and pull request (docs/operations.md, "CI").
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Project structure, assembly graph, docs and line length
+        run: python3 Tools/check_project.py
+
+      - name: C# code style
+        run: python3 Tools/code_style.py
+
+      - name: Shell scripts
+        run: shellcheck -S warning Tools/*.sh Deployment/*.sh
+
+      - name: Server Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Deployment/Dockerfile.server
+          failure-threshold: warning

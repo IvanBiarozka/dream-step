@@ -2,7 +2,7 @@
 # The Linux ARM64 dedicated server in Docker against bot clients of the macOS spike player.
 # Usage: Tools/run_docker_server.sh spike [one-way-latency-ms] [loss] [seconds]   prediction run (free play)
 #        Tools/run_docker_server.sh duel [map]                                    a whole bot match on a map
-# Needs Builds/Spike/linux-arm64-server (Tools/build.sh server-linux-arm64), Builds/Spike/mac and Docker.
+# Needs Builds/Server/linux-arm64 (Tools/build.sh server-linux-arm64), Builds/Spike/mac and Docker.
 # The image is rebuilt from the current server build. Logs: Logs/spike/docker-*/ and Logs/docker/duel-<map>/.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -4,14 +4,13 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using DreamDuelArena.Presentation;
 using UnityEditor;
-using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 
 namespace DreamDuelArena.Editor
 {
     /// <summary>
-    /// Builds the main menu scene and the game player: Bootstrap, Menu and the arena (Spike) in one build that
-    /// starts in the menu. The spike player stays a separate build for scripted runs and the server.
+    /// Builds the main menu scene and lists the scenes of the game player (Bootstrap, Menu and the arena shell),
+    /// which BuildEntry builds; the game starts in the menu.
     /// </summary>
     public static class MenuTools
     {
@@ -19,12 +18,10 @@ namespace DreamDuelArena.Editor
 
         private const string ArenaScenePath = "Assets/Game/Scenes/Spike.unity";
         private const string DefaultAddress = "127.0.0.1";
-        private const string GameBuildPath = "Builds/Game/mac/DreamDuelArena.app";
         private const int TitleFontSize = 80;
         private const int NoticeFontSize = 28;
         private const float Row = 100f;
         private const float NoticeWidth = 1400f;
-        private const long BytesPerMegabyte = 1024 * 1024;
 
         private static readonly Color BackgroundColor = new Color(0.08f, 0.09f, 0.12f);
 
@@ -42,29 +39,6 @@ namespace DreamDuelArena.Editor
             Debug.Log("Menu scene saved to " + MenuScenePath);
         }
 
-        [MenuItem("Tools/Dream Duel Arena/Menu/Build macOS Game")]
-        public static void BuildMacGame()
-        {
-            // A server build before leaves the Server subtarget set; the game is a player.
-            EditorUserBuildSettings.standaloneBuildSubtarget = StandaloneBuildSubtarget.Player;
-
-            if (!MapTools.BuildContent())
-                return;
-
-            BuildPlayerOptions options = new BuildPlayerOptions
-            {
-                scenes = GameScenes(),
-                locationPathName = GameBuildPath,
-                target = BuildTarget.StandaloneOSX,
-                options = BuildOptions.Development,
-            };
-            BuildReport report = BuildPipeline.BuildPlayer(options);
-            BuildSummary summary = report.summary;
-            Debug.Log(
-                $"Game build: {summary.result}, {summary.totalSize / BytesPerMegabyte} MB, " +
-                $"errors={summary.totalErrors}, {GameBuildPath}");
-        }
-
         /// <summary>Play in the Editor goes Bootstrap, Menu, arena like the game build.</summary>
         public static void ConfigureBuildScenes()
         {
@@ -77,7 +51,8 @@ namespace DreamDuelArena.Editor
             EditorBuildSettings.scenes = scenes;
         }
 
-        private static string[] GameScenes()
+        /// <summary>The scenes of the game player in order: Bootstrap, Menu, the arena shell.</summary>
+        public static string[] GameScenes()
         {
             string[] scenes = { BootstrapPlayMode.ScenePath, MenuScenePath, ArenaScenePath };
 

@@ -24,6 +24,10 @@
     <Reference Include="Unity.InputSystem"><HintPath>../../Library/ScriptAssemblies/Unity.InputSystem.dll</HintPath></Reference>
     <Reference Include="Unity.InputSystem.TestFramework"><HintPath>../../Library/ScriptAssemblies/Unity.InputSystem.TestFramework.dll</HintPath></Reference>
     <Reference Include="nunit.framework"><HintPath>$(UnityContents)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll</HintPath></Reference>
+    <Reference Include="Unity.Addressables"><HintPath>../../Library/ScriptAssemblies/Unity.Addressables.dll</HintPath></Reference>
+    <Reference Include="Unity.Addressables.Editor"><HintPath>../../Library/ScriptAssemblies/Unity.Addressables.Editor.dll</HintPath></Reference>
+    <Reference Include="Unity.ResourceManager"><HintPath>../../Library/ScriptAssemblies/Unity.ResourceManager.dll</HintPath></Reference>
+    <Reference Include="UnityEditor.LinuxStandalone.Extensions"><HintPath>$(UnityContents)/../../PlaybackEngines/LinuxStandaloneSupport/UnityEditor.LinuxStandalone.Extensions.dll</HintPath></Reference>
     <Reference Include="DOTween"><HintPath>../../Assets/Plugins/Demigiant/DOTween/DOTween.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

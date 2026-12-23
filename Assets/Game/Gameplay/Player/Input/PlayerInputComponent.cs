@@ -1,10 +1,11 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Gameplay.Player
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>
     /// Holds the input buffer and Input System bindings of one player entity. It has no Update:
     /// callbacks only latch values, InputCollectSystem reads them when the application loop asks.

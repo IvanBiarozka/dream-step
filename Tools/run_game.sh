@@ -2,7 +2,7 @@
 # T16: the game build end to end. Clients boot into the menu and join through it (-connect skips the clicks),
 # play a duel to the results (a bot against an idle human), then return to the menu once the server closes the
 # match. A third client is refused (server full), a fourth aims at a closed port (cannot connect). Logs: Logs/game/.
-# Needs Builds/Spike (server) and Builds/Game (clients): SpikeTools.BuildMacPlayer and MenuTools.BuildMacGame.
+# Needs Builds/Spike (server) and Builds/Game (clients): Tools/build.sh spike-mac and Tools/build.sh game-mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SERVER_APP=$(ls -d "$PWD"/Builds/Spike/mac/spike.app/Contents/MacOS/* | head -1)

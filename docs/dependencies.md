@@ -25,8 +25,9 @@
 | Linux toolchain для macOS arm64 (`com.unity.toolchain.macos-arm64-linux`) | 1.1.1 | Unity Registry, manifest + lock | Unity Companion License (код) / Unity Package Runtime Distribution License (библиотеки) |
 | Linux sysroot ARM64 (`com.unity.sdk.linux-arm64`) | 1.1.1 | Unity Registry, manifest + lock | то же; внутри — сторонние библиотеки со своими лицензиями (Third Party Notices в пакете) |
 | Linux sysroot x86_64 (`com.unity.sdk.linux-x86_64`) | 1.1.1 | Unity Registry, manifest + lock | то же |
+| Linux toolchain для Linux x86_64 (`com.unity.toolchain.linux-x86_64-linux`) | 1.1.1 | Unity Registry, manifest + lock | то же; нужен для IL2CPP-сборки сервера на Linux-машине CI |
 
-Три Linux-пакета нужны только для сборки сервера IL2CPP под Linux с Mac ([operations.md](operations.md)); в игру они не попадают. `com.unity.sysroot.base` 1.1.1 приходит с ними транзитивно. Без `sdk.linux-x86_64` Unity считает конфигурацию Linux-сборки неполной даже для ARM64 и сам добавляет его в manifest.
+Четыре Linux-пакета нужны только для сборки сервера IL2CPP под Linux (с Mac и в CI) ([operations.md](operations.md)); в игру они не попадают. `com.unity.sysroot.base` 1.1.1 приходит с ними транзитивно. Без `sdk.linux-x86_64` Unity считает конфигурацию Linux-сборки неполной даже для ARM64 и сам добавляет его в manifest.
 
 URP **17.5.0**, uGUI **2.5.0**, Test Framework **1.7.0**, Collections **6.5.0** закреплены в manifest. Точный транзитивный граф — в lock. Burst, Mono.Cecil и Performance Testing приходят с инструментами Unity и не означают использование DOTS в gameplay.
 

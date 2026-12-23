@@ -21,11 +21,11 @@ start() { # name, seconds, extra args...
 DUEL=(); SERVER_SECS=50; CLIENT_SECS=40
 # A whole match to three wins takes about 35 s of client time, and the bots stop 10 s before the end.
 if [ "$SCENARIO" = duel ]; then DUEL=(-spike-duel); SERVER_SECS=80; CLIENT_SECS=70; fi
-start server "$SERVER_SECS" -spike-role server -map spike -exit-on-finish ${DUEL[@]+"${DUEL[@]}"}; SERVER=$PID
+start server "$SERVER_SECS" -spike-role server -map spike -exit-on-finish ${DUEL[@]+"${DUEL[@]}"}
 # In the duel both bots also ask for a rematch on the results screen, so a second match starts.
 if [ "$SCENARIO" = duel ]; then DUEL+=(-spike-rematch); fi
 sleep 4
-start client1 "$CLIENT_SECS" -spike-role client -spike-bot -spike-latency 30 ${DUEL[@]+"${DUEL[@]}"}; C1=$PID
+start client1 "$CLIENT_SECS" -spike-role client -spike-bot -spike-latency 30 ${DUEL[@]+"${DUEL[@]}"}
 if [ "$SCENARIO" = hostile ]; then
   start client2 40 -spike-role client -spike-bot -spike-hostile -spike-latency 30; C2=$PID
 else
@@ -34,7 +34,7 @@ fi
 case "$SCENARIO" in
   freeze-short) sleep 15; kill -STOP "$C2"; sleep 3; kill -CONT "$C2" ;;
   freeze-long)  sleep 15; kill -STOP "$C2"; sleep 9; kill -CONT "$C2" ;;
-  third-client) sleep 10; start client3 15 -spike-role client -spike-bot; C3=$PID ;;
+  third-client) sleep 10; start client3 15 -spike-role client -spike-bot ;;
 esac
 wait
 for f in "$OUT"/*.log; do

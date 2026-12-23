@@ -4,10 +4,11 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.TestTools.TestRunner.Api;
-using Application = UnityEngine.Application;
 
 namespace DreamDuelArena.Editor
 {
+    using Application = UnityEngine.Application;
+
     [InitializeOnLoad]
     public static class BootstrapPlayMode
     {

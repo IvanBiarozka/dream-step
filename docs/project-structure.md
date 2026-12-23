@@ -32,6 +32,7 @@ dream-duel-arena/
 ├── Packages/                        # Embedded packages + manifest + настоящий UPM lock
 ├── ProjectSettings/                 # Версия редактора и Unity project settings
 ├── Backend/{src,tests,migrations}/  # Целевая реализация API/статистики
+├── .github/workflows/               # CI: checks.yml (без Unity), unity.yml (GameCI: тесты, сборки) — docs/operations.md
 ├── Deployment/                      # Dockerfile.server, compose.yaml, entrypoint (docs/operations.md)
 ├── Tools/                           # check_project.py, build.sh, run_*.sh (сеть, Docker, задержка), portable/type checks
 └── docs/

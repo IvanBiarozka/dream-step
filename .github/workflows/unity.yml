@@ -1,0 +1,176 @@
+# Layer 2: Unity in CI through GameCI (docs/operations.md, "CI"). Needs the repository secrets UNITY_LICENSE
+# (contents of the .ulf file), UNITY_EMAIL and UNITY_PASSWORD; without them the Unity jobs are skipped.
+# Runs on pushes to the main lines and by hand, not on pull requests from forks (they get no secrets).
+name: unity
+
+on:
+  push:
+    branches: [master, main, "setup/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UNITY_VERSION: 6000.5.0f1
+  GAMECI_IMAGE: "3.2.2"
+
+jobs:
+  license:
+    runs-on: ubuntu-24.04
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Unity secrets are not set; Unity tests and builds are skipped (docs/operations.md)."
+          fi
+
+  tests:
+    needs: license
+    if: needs.license.outputs.available == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-tests-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-tests-
+
+      - name: EditMode and PlayMode tests
+        id: tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          customImage: unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-base-${{ env.GAMECI_IMAGE }}
+          testMode: all
+          artifactsPath: test-results
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity tests
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+          retention-days: 14
+
+  # The dedicated server, IL2CPP for Linux x64, release: IL2CPP, stripping and Fish-Net code generation
+  # problems show here at every push. The image built from it must start and load a map.
+  server:
+    needs: license
+    if: needs.license.outputs.available == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-server-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-server-
+
+      - name: Build the Linux x64 server
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          customImage: unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-linux-il2cpp-${{ env.GAMECI_IMAGE }}
+          targetPlatform: StandaloneLinux64
+          buildMethod: DreamDuelArena.Editor.BuildEntry.BuildFromCommandLine
+          customParameters: -ddaTarget server-linux-x64 -ddaRelease -standaloneBuildSubtarget Server
+          versioning: None
+
+      - name: Pack and start the server image
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" Builds
+          docker build -f Deployment/Dockerfile.server --build-arg SERVER_BUILD=Builds/Server/linux-x64 \
+            -t dream-duel-arena-server:ci .
+          docker run -d --name server -e MAP=ring -e SERVER_ARGS="-spike-seconds 30" dream-duel-arena-server:ci
+          for _ in $(seq 1 30); do
+            if docker logs server 2>&1 | grep -q "\[Map\] bound ring"; then break; fi
+            sleep 2
+          done
+          docker logs server 2>&1 | grep -E "\[Map\]|lifecycle"
+          docker logs server 2>&1 | grep -q "\[Map\] bound ring"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-x64
+          path: |
+            Builds/Server/linux-x64
+            !Builds/Server/linux-x64/*_BackUpThisFolder_ButDontShipItWithYourGame
+            !Builds/Server/linux-x64/*_BurstDebugInformation_DoNotShip
+          retention-days: 14
+
+  windows-client:
+    needs: license
+    if: needs.license.outputs.available == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-windows-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-windows-
+
+      - name: Build the Windows game
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          customImage: unityci/editor:ubuntu-${{ env.UNITY_VERSION }}-windows-mono-${{ env.GAMECI_IMAGE }}
+          targetPlatform: StandaloneWindows64
+          buildMethod: DreamDuelArena.Editor.BuildEntry.BuildFromCommandLine
+          customParameters: -ddaTarget game-windows -ddaRelease -standaloneBuildSubtarget Player
+          versioning: None
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-windows
+          path: |
+            Builds/Game/windows
+            !Builds/Game/windows/*_BurstDebugInformation_DoNotShip
+          retention-days: 14

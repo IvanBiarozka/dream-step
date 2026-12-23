@@ -1,16 +1,21 @@
 # Dream Duel Arena dedicated server, Linux ARM64 (IL2CPP): build it on an ARM host (Apple silicon, Oracle
 # Cloud) or with "docker buildx build --platform linux/arm64". Native on Apple silicon Docker and on ARM hosts
-# such as Oracle Cloud Always Free. Build the player first: Tools/build.sh server-linux-arm64.
+# such as Oracle Cloud Always Free. Build the player first: Tools/build.sh server-linux-arm64 (or -x64).
 # One container process serves one match (and its rematches); with a restart policy the next match gets a
 # fresh process (-exit-on-finish ends it once the finished match has lingered).
 FROM ubuntu:24.04
 
+# The server build to pack: Builds/Server/linux-arm64 (default) or Builds/Server/linux-x64 on an x86 host.
+ARG SERVER_BUILD=Builds/Server/linux-arm64
+
+# Certificates only; pinning their version would break the build once the distribution updates them.
+# hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /usr/sbin/nologin server
 
-COPY --chown=server:server Builds/Spike/linux-arm64-server/ /opt/dream-duel-arena/
+COPY --chown=server:server ${SERVER_BUILD}/ /opt/dream-duel-arena/
 COPY --chown=server:server Deployment/server-entrypoint.sh /opt/dream-duel-arena/server-entrypoint.sh
 RUN chmod +x /opt/dream-duel-arena/DreamDuelArenaServer /opt/dream-duel-arena/server-entrypoint.sh
 

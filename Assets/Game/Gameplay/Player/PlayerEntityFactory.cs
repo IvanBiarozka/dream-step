@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Application = UnityEngine.Application;
 using Object = UnityEngine.Object;
 
 namespace DreamDuelArena.Gameplay.Player
 {
+    using Application = UnityEngine.Application;
+
     /// <summary>Creates player entities, registers their component set and removes it on despawn.</summary>
     public sealed class PlayerEntityFactory : IDisposable
     {
