@@ -22,6 +22,11 @@
 | Profiling Core | 1.0.2 | Unity Registry, manifest + lock | Unity Companion License |
 | Newtonsoft JSON | 3.2.1 | embedded `Packages/com.unity.nuget.newtonsoft-json` | лицензии Unity wrapper / Newtonsoft MIT в пакете |
 | DOTween Free | 1.3.045 | `Assets/Plugins/Demigiant/DOTween` | собственная бесплатная лицензия Demigiant |
+| Linux toolchain для macOS arm64 (`com.unity.toolchain.macos-arm64-linux`) | 1.1.1 | Unity Registry, manifest + lock | Unity Companion License (код) / Unity Package Runtime Distribution License (библиотеки) |
+| Linux sysroot ARM64 (`com.unity.sdk.linux-arm64`) | 1.1.1 | Unity Registry, manifest + lock | то же; внутри — сторонние библиотеки со своими лицензиями (Third Party Notices в пакете) |
+| Linux sysroot x86_64 (`com.unity.sdk.linux-x86_64`) | 1.1.1 | Unity Registry, manifest + lock | то же |
+
+Три Linux-пакета нужны только для сборки сервера IL2CPP под Linux с Mac ([operations.md](operations.md)); в игру они не попадают. `com.unity.sysroot.base` 1.1.1 приходит с ними транзитивно. Без `sdk.linux-x86_64` Unity считает конфигурацию Linux-сборки неполной даже для ARM64 и сам добавляет его в manifest.
 
 URP **17.5.0**, uGUI **2.5.0**, Test Framework **1.7.0**, Collections **6.5.0** закреплены в manifest. Точный транзитивный граф — в lock. Burst, Mono.Cecil и Performance Testing приходят с инструментами Unity и не означают использование DOTS в gameplay.
 

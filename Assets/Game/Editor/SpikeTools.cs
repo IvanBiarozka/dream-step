@@ -29,6 +29,8 @@ namespace DreamDuelArena.Editor
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
         private const int BytesPerMegabyte = 1048576;
         private const ushort TickRate = 60;
+        private const string LinuxArm64Folder = "linux-arm64-server";
+        private const string LinuxArm64Executable = "DreamDuelArenaServer";
 
         [MenuItem("Tools/Dream Duel Arena/Spike/Create Spike Scene")]
         public static void CreateSpikeScene()
@@ -54,6 +56,31 @@ namespace DreamDuelArena.Editor
         {
             string output = Path.Combine(BuildRoot, "linux-server", "spike-server.x86_64");
             Build(BuildTarget.StandaloneLinux64, StandaloneBuildSubtarget.Server, output);
+        }
+
+        /// <summary>
+        /// The dedicated server for Linux ARM64 (IL2CPP): runs natively in Docker on Apple silicon and on ARM
+        /// hosts such as Oracle Cloud Always Free. Needs the com.unity.toolchain.macos-arm64-linux and
+        /// com.unity.sdk.linux-arm64 packages. The scripting backend and architecture are restored afterwards.
+        /// </summary>
+        [MenuItem("Tools/Dream Duel Arena/Spike/Build Linux ARM64 Dedicated Server (IL2CPP)")]
+        public static void BuildLinuxArm64Server()
+        {
+            ScriptingImplementation backend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Server);
+            OSArchitecture architecture = UnityEditor.LinuxStandalone.UserBuildSettings.architecture;
+
+            try
+            {
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, ScriptingImplementation.IL2CPP);
+                UnityEditor.LinuxStandalone.UserBuildSettings.architecture = OSArchitecture.ARM64;
+                string output = Path.Combine(BuildRoot, LinuxArm64Folder, LinuxArm64Executable);
+                Build(BuildTarget.StandaloneLinux64, StandaloneBuildSubtarget.Server, output);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Server, backend);
+                UnityEditor.LinuxStandalone.UserBuildSettings.architecture = architecture;
+            }
         }
 
         // One development player serves both roles: run it with -batchmode -nographics -spike-role server
@@ -235,15 +262,25 @@ namespace DreamDuelArena.Editor
                 return;
             }
 
-            // The map scenes travel as Addressables content, not as build scenes.
-            if (!MapTools.BuildContent())
+            // Addressables builds the map content for the active platform, and a platform switch needs a script
+            // reload first, so the editor must already run on the target (Tools/build.sh passes -buildTarget).
+            if (EditorUserBuildSettings.activeBuildTarget != target)
+            {
+                Debug.LogError(
+                    $"Spike: the active platform is {EditorUserBuildSettings.activeBuildTarget}, not {target}. " +
+                    "Build with Tools/build.sh, or switch the platform in Build Profiles first.");
                 return;
+            }
 
             StandaloneBuildSubtarget previousSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
             EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;
 
             try
             {
+                // The map scenes travel as Addressables content, not as build scenes.
+                if (!MapTools.BuildContent())
+                    return;
+
                 BuildPlayerOptions options = new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },

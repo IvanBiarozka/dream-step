@@ -1,0 +1,6 @@
+# Only the built server and the deployment files go into the image build context.
+*
+!Builds/Spike/linux-arm64-server/**
+!Deployment/**
+Builds/Spike/linux-arm64-server/*_BackUpThisFolder_ButDontShipItWithYourGame
+Builds/Spike/linux-arm64-server/*_BurstDebugInformation_DoNotShip

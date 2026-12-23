@@ -45,6 +45,9 @@ namespace DreamDuelArena.Editor
         [MenuItem("Tools/Dream Duel Arena/Menu/Build macOS Game")]
         public static void BuildMacGame()
         {
+            // A server build before leaves the Server subtarget set; the game is a player.
+            EditorUserBuildSettings.standaloneBuildSubtarget = StandaloneBuildSubtarget.Player;
+
             if (!MapTools.BuildContent())
                 return;
 

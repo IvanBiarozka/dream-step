@@ -8,6 +8,7 @@
 - Для размещения файла/новой подсистемы используй [карту проекта](docs/project-structure.md).
 - Для изменения механик сверяй [GDD](docs/GDD.md); QUESTIONNAIRE — архив, а не текущие правила.
 - Для settings, профиля, результатов, БД или Docker прочитай [сохранения](docs/persistence.md).
+- Для сборок плеера и сервера, Docker и хостинга — [эксплуатация](docs/operations.md); сборки запускай через `Tools/build.sh`.
 - Для начала работы выполни [workflow](docs/agents/workflow.md); до отчёта проверь [verification](docs/agents/verification.md).
 - Любой C# пиши и правь по [стилю кода](docs/code-style.md): явные типы без `var`, одна инструкция на строку, тело `if` на новой строке, порядок членов, без лямбд-обработчиков. Эталон — `PlayerInputComponent.cs`.
 

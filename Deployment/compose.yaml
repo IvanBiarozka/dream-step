@@ -1,0 +1,15 @@
+# Local dedicated server: docker compose -f Deployment/compose.yaml up --build
+# Clients connect to <this machine>:7770 (UDP). The API and the database join here in T15/T18.
+services:
+  game-server:
+    build:
+      context: ..
+      dockerfile: Deployment/Dockerfile.server
+    image: dream-duel-arena-server:dev
+    environment:
+      MAP: ${MAP:-ring}
+      SERVER_ARGS: ${SERVER_ARGS:-}
+    ports:
+      - "7770:7770/udp"
+    # A finished match ends the process; the next match starts in a fresh one.
+    restart: unless-stopped

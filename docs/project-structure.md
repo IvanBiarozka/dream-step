@@ -32,8 +32,8 @@ dream-duel-arena/
 ├── Packages/                        # Embedded packages + manifest + настоящий UPM lock
 ├── ProjectSettings/                 # Версия редактора и Unity project settings
 ├── Backend/{src,tests,migrations}/  # Целевая реализация API/статистики
-├── Deployment/                      # Будущие Dockerfiles/Compose/runbook
-├── Tools/                           # check_project.py, verify_t01_t02.py, portable/type checks
+├── Deployment/                      # Dockerfile.server, compose.yaml, entrypoint (docs/operations.md)
+├── Tools/                           # check_project.py, build.sh, run_*.sh (сеть, Docker, задержка), portable/type checks
 └── docs/
     ├── GDD.md                       # Единственный источник игровых правил
     ├── architecture.md              # Компоненты/системы, запуск, время, сеть
