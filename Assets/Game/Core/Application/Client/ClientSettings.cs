@@ -4,7 +4,7 @@ namespace DreamDuelArena.Application
 {
     /// <summary>
     /// What the player set for this machine: mouse sensitivity, field of view and key bindings (Input System
-    /// override JSON). Values are clamped on the way in. Saving them to disk is T17 (persistence.md).
+    /// override JSON). Values are clamped on the way in; SettingsService saves them (settings.json).
     /// </summary>
     public sealed class ClientSettings
     {
@@ -17,6 +17,9 @@ namespace DreamDuelArena.Application
 
         public event Action Changed;
 
+        /// <summary>The player is done editing (the settings screen closed): a good moment to save.</summary>
+        public event Action Committed;
+
         /// <summary>Multiplies mouse counts before they are sent; the server keeps its own scale.</summary>
         public float Sensitivity { get; private set; } = DefaultSensitivity;
 
@@ -28,6 +31,8 @@ namespace DreamDuelArena.Application
         public void SetSensitivity(float value) => Change(Clamp(value, MinSensitivity, MaxSensitivity), FieldOfView);
 
         public void SetFieldOfView(float value) => Change(Sensitivity, Clamp(value, MinFieldOfView, MaxFieldOfView));
+
+        public void Commit() => Committed?.Invoke();
 
         public void SetBindingOverrides(string json)
         {

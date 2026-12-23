@@ -11,6 +11,7 @@ namespace DreamDuelArena.Tests.EditMode
     public sealed class ClientFlowTests
     {
         private FakeScenes scenes;
+        private MemorySettingsStore store;
         private ClientFlow flow;
         private int settingsChanges;
 
@@ -18,6 +19,7 @@ namespace DreamDuelArena.Tests.EditMode
         public void SetUp()
         {
             scenes = new FakeScenes();
+            store = new MemorySettingsStore();
         }
 
         [TearDown]
@@ -175,6 +177,40 @@ namespace DreamDuelArena.Tests.EditMode
             Assert.That(settingsChanges, Is.EqualTo(2));
         }
 
+        [Test]
+        public void TheAddressAndMapOfTheLastGameComeBackAfterARestart()
+        {
+            Start(default);
+            scenes.Menu.Play("10.0.0.7:7800");
+            scenes.Session.End(ClientNotice.None);
+            scenes.Menu.Host("canyons");
+            flow.Dispose();
+
+            scenes = new FakeScenes();
+            Start(default);
+
+            Assert.That(scenes.Menu.LastAddress, Is.EqualTo("10.0.0.7:7800"));
+            Assert.That(scenes.Menu.LastMapId, Is.EqualTo("canyons"));
+        }
+
+        [Test]
+        public void ClosingTheSettingsScreenSavesOnceAndOnlyAfterAChange()
+        {
+            Start(default);
+            int before = store.Saves;
+
+            flow.Settings.Commit();
+            flow.Settings.SetSensitivity(2f);
+            flow.Settings.SetFieldOfView(100f);
+            int whileEditing = store.Saves;
+            flow.Settings.Commit();
+
+            Assert.That(whileEditing, Is.EqualTo(before));
+            Assert.That(store.Saves, Is.EqualTo(before + 1));
+            Assert.That(store.Saved.Sensitivity, Is.EqualTo(2f));
+            Assert.That(store.Saved.FieldOfView, Is.EqualTo(100f));
+        }
+
         [TestCase("127.0.0.1", "127.0.0.1", 7770)]
         [TestCase(" game.local:9000 ", "game.local", 9000)]
         public void AddressesParseWithAnOptionalPort(string text, string host, int port)
@@ -202,8 +238,25 @@ namespace DreamDuelArena.Tests.EditMode
 
         private void Start(ClientLaunch launch)
         {
-            flow = new ClientFlow(scenes, launch);
+            SettingsService saved = new SettingsService(store);
+            saved.Load();
+            flow = new ClientFlow(scenes, launch, saved);
             flow.StartAsync(CancellationToken.None).Forget();
+        }
+
+        private sealed class MemorySettingsStore : ISettingsStore
+        {
+            public SettingsData Saved { get; private set; }
+            public int Saves { get; private set; }
+
+            public SettingsLoad Load() =>
+                new SettingsLoad(Saved, Saved != null ? SettingsSource.File : SettingsSource.Defaults);
+
+            public void Save(SettingsData data)
+            {
+                Saved = data;
+                Saves++;
+            }
         }
 
         private sealed class FakeScenes : IClientScenes
@@ -261,9 +314,12 @@ namespace DreamDuelArena.Tests.EditMode
 
             public void UseSettings(ClientSettings settings) => Settings = settings;
 
-            public void Show(string address, ClientNotice notice)
+            public string LastMapId { get; private set; }
+
+            public void Show(string address, string mapId, ClientNotice notice)
             {
                 LastAddress = address;
+                LastMapId = mapId;
                 Shown.Add(notice);
             }
 

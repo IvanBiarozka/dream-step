@@ -62,9 +62,13 @@ namespace DreamDuelArena.Presentation
 
         public void UseSettings(ClientSettings value) => settingsScreen.Bind(value);
 
-        public void Show(string lastAddress, ClientNotice reason)
+        public void Show(string lastAddress, string lastMapId, ClientNotice reason)
         {
             address.text = lastAddress;
+
+            if (maps != null && maps.TryFind(lastMapId, out MapDefinition remembered))
+                ShowMap(remembered);
+
             notice.text = MenuSystem.NoticeText(reason);
             notice.color = MenuSystem.IsError(reason) ? ErrorColor : InfoColor;
             Debug.Log($"[Menu] shown address={lastAddress} notice={reason}");

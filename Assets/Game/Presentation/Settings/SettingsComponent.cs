@@ -92,6 +92,10 @@ namespace DreamDuelArena.Presentation
         {
             StopRebinding();
             panel.SetActive(false);
+
+            if (settings != null)
+                settings.Commit();
+
             Closed?.Invoke();
         }
 

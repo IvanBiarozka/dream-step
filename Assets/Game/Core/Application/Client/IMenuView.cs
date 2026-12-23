@@ -17,6 +17,7 @@ namespace DreamDuelArena.Application
         void UseSettings(ClientSettings settings);
 
         /// <summary>Shows the menu with the last address and why the player came back, if there is a reason.</summary>
-        void Show(string address, ClientNotice notice);
+        /// <param name="mapId">The map chosen last time; the menu offers it again.</param>
+        void Show(string address, string mapId, ClientNotice notice);
     }
 }

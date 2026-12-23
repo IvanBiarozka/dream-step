@@ -316,11 +316,11 @@ Unity batch-пример после успешного импорта (UNITY_EDI
 ### T17 🟡 P2 — Локальные сохранения настроек
 
 **Files:** Core/Application/SettingsService.cs; Infrastructure/{LocalSettingsStore,SettingsMigration}.cs; Tests/EditMode/SettingsTests.cs.
-**Depends:** T03, T16. **Interfaces:** LoadAsync(CancellationToken) → SettingsData; SaveAsync(SettingsData, CancellationToken); schemaVersion и последовательная очередь записи.
+**Depends:** T03, T16. **Interfaces:** LoadAsync(CancellationToken) → SettingsData; SaveAsync(SettingsData, CancellationToken); schemaVersion и последовательная очередь записи. **Факт (2026-12-23):** Core/Application/Settings/{SettingsData,SettingsMigration,SettingsService,ISettingsStore,SettingsLoad,SettingsSource}.cs, Infrastructure/LocalSettingsStore.cs, Tests/EditMode/SettingsTests.cs. Чтение и запись синхронные: файл меньше 1 КБ и пишется редко (меню, закрытие экрана настроек, выход), поэтому записи сами идут по одной и асинхронность не нужна.
 
-- [ ] Тесты отсутствующего/повреждённого файла, миграции старой schema, диапазонов и прерванной записи.
-- [ ] Сохранять sensitivity/FOV/audio/graphics/input overrides (rebinding из T16), temp+replace и last-valid backup; не только OnApplicationQuit.
-- [ ] **Готово:** перезапуск возвращает настройки, повреждение восстанавливается безопасно, файл не пишет каждый тик.
+- [x] Тесты отсутствующего/повреждённого файла, миграции старой schema, диапазонов и прерванной записи. `SettingsTests` (9) и 2 в `ClientFlowTests`: нет файла → умолчания; повреждён основной → резервная копия; повреждены оба → умолчания; прерванная запись (обрезанный временный файл) не трогает старые настройки; после записи не остаётся временного файла; чувствительность 1000 и FOV −5 приводятся к пределам, пустой адрес → 127.0.0.1; файл версии 0 без новых полей сохраняет известные и получает умолчания для остальных.
+- [x] Сохранять sensitivity/FOV/audio/graphics/input overrides (rebinding из T16), temp+replace и last-valid backup; не только OnApplicationQuit. Сохраняются чувствительность, FOV, переназначенные клавиши, последний адрес и карта (громкости и графики в игре пока нет — добавятся полями с новой версией формата). `settings.json` в `Application.persistentDataPath`: запись во временный файл и `File.Replace`, прежний исправный файл — `settings.backup.json`. Пишется при закрытии экрана настроек (если что-то менялось), при «Играть»/«Создать игру»/«Тренировка» (адрес, карта) и при выходе — то, что не записано.
+- [x] **Готово:** перезапуск возвращает настройки, повреждение восстанавливается безопасно, файл не пишет каждый тик. Вживую в сборке игры: первый запуск `[Settings] loaded from Defaults` и запись выбранной карты, второй — `loaded from File`. Атомарность `File.Replace` проверена только на macOS; на Windows и Linux-клиентах не проверялась. Глазами экран настроек после перезапуска не проверялся.
 
 ### T18 🟡 P2 — Серверная карьерная статистика
 

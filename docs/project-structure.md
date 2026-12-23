@@ -12,7 +12,7 @@ dream-duel-arena/
 │   ├── Core/                        # Каркас приложения
 │   │   ├── Bootstrap/               # AppLifetimeScope, AppEntryPoint, scopes, выбор client/server
 │   │   ├── Loop/                    # AppLoop, FrameSystemGroup, контракты фаз
-│   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile); Client/: путь клиента меню → арена → меню (ClientFlow, IMenuView, IMatchSession, ServerAddress)
+│   │   └── Application/             # Контракты запуска, use cases (connect/search/load/profile); Client/: путь клиента меню → арена → меню (ClientFlow, IMenuView, IMatchSession, ServerAddress); Settings/: сохранение настроек (SettingsService, миграция формата)
 │   ├── Gameplay/                    # Одна сборка, по папке на фичу; плоско, пока в фиче до ~15 файлов (Player уже разделён на Input, Movement и Actions; Maps — данные карты: MapComponent, каталог, хеш коллизий)
 │   │   ├── Player/                  # EntityId, TickContext, PlayerEntity/Registry/Factory, Player.prefab
 │   │   │   ├── Input/               # InputBuffer/Buttons/Context/Frame, PlayerInputComponent, InputCollectSystem, InputSanitizer, PlayerControls.inputactions
@@ -23,7 +23,7 @@ dream-duel-arena/
 │   │   └── Pickups/                 # Аптечки и точки сюрикенов (T10): PickupSystem/State/Taker/Event, PickupComponent, HealthPickup/AmmoPickup.prefab
 │   ├── Network/                     # Fish-Net: PlayerNetworkAdapter, replicate/reconcile data, HandshakeAuthenticator, ServerLifecycleComponent, ClientHeartbeatComponent, ServerCombatComponent, ClientProjectileComponent, PickupSyncComponent, MatchNetworkComponent
 │   ├── Server/                      # Чистая серверная логика без Fish-Net: InputValidator, ClientWatchdog, ServerLifecycle, HandshakeChecker; Result collector/outbox позже
-│   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend; UnityClientScenes грузит меню и арену поверх Bootstrap; ContentLoader — аренда сцены карты вне сети
+│   ├── Infrastructure/              # Addressables, настройки, HTTP-клиент backend; UnityClientScenes грузит меню и арену поверх Bootstrap; ContentLoader — аренда сцены карты вне сети; LocalSettingsStore — settings.json
 │   ├── Presentation/                # HUD/меню, камера, эффекты, аудио (Hud/: здоровье своё и соперника, сюрикены и рывок, счёт/время/захват и баннер фаз матча; Projectiles/: вид сюрикенов; Menu/: главное меню, тексты причин возврата; Settings/: экран настроек — чувствительность, FOV, клавиши; Players/: интерполяция тела соперника по серверным снимкам)
 │   ├── Diagnostics/                 # Profiler markers, network overlay, метрики
 │   ├── Scenes/                      # Bootstrap, Menu, Spike (оболочка арены: сеть, HUD, камера), Maps/ (сцены карт из Addressables и MapCatalog: Кольцо, Каньоны, Тренировочная комната, Полигон для скриптов), Training

@@ -13,10 +13,11 @@ namespace DreamDuelArena.Application
         private readonly IClientScenes scenes;
         private readonly ClientLaunch launch;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
-        private readonly ClientSettings settings = new ClientSettings();
+        private readonly SettingsService saved;
+        private readonly ClientSettings settings;
         private IMenuView menu;
         private IMatchSession session;
-        private string address = ServerAddress.LocalHost;
+        private string address;
         private bool isBusy;
         private bool isDisposed;
 
@@ -24,8 +25,11 @@ namespace DreamDuelArena.Application
         public ClientNotice LastNotice { get; private set; }
         public ClientSettings Settings => settings;
 
-        public ClientFlow(IClientScenes scenes, ClientLaunch launch)
+        public ClientFlow(IClientScenes scenes, ClientLaunch launch, SettingsService saved)
         {
+            this.saved = saved;
+            settings = saved.Settings;
+            address = saved.LastAddress;
             this.scenes = scenes;
             this.launch = launch;
         }
@@ -46,6 +50,7 @@ namespace DreamDuelArena.Application
                 return;
 
             isDisposed = true;
+            saved.Dispose();
             State = ClientFlowState.Stopped;
             lifetime.Cancel();
             lifetime.Dispose();
@@ -63,11 +68,12 @@ namespace DreamDuelArena.Application
             if (!ServerAddress.TryParse(text, out ServerAddress target))
             {
                 LastNotice = ClientNotice.InvalidAddress;
-                menu?.Show(text, ClientNotice.InvalidAddress);
+                menu?.Show(text, saved.LastMapId, ClientNotice.InvalidAddress);
                 return;
             }
 
             address = text.Trim();
+            saved.RememberAddress(address);
             EnterArenaAsync(target, ArenaMode.Join, null).Forget();
         }
 
@@ -78,6 +84,7 @@ namespace DreamDuelArena.Application
             if (isBusy || isDisposed)
                 return;
 
+            saved.RememberMap(mapId);
             ServerAddress local = new ServerAddress(ServerAddress.LocalHost, ServerAddress.DefaultPort);
             EnterArenaAsync(local, ArenaMode.Host, mapId).Forget();
         }
@@ -87,6 +94,7 @@ namespace DreamDuelArena.Application
             if (isBusy || isDisposed)
                 return;
 
+            saved.RememberMap(mapId);
             EnterArenaAsync(default, ArenaMode.Training, mapId).Forget();
         }
 
@@ -147,7 +155,7 @@ namespace DreamDuelArena.Application
             menu.UseSettings(settings);
             LastNotice = notice;
             State = ClientFlowState.Menu;
-            menu.Show(address, notice);
+            menu.Show(address, saved.LastMapId, notice);
         }
 
         private void DetachMenu()

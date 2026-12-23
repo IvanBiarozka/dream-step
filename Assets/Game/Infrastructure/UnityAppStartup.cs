@@ -25,7 +25,9 @@ namespace DreamDuelArena.Infrastructure.Content
                 throw new InvalidOperationException("Menu is already loaded outside the application boot.");
 
             ClientLaunch launch = ClientLaunch.Parse(Environment.GetCommandLineArgs());
-            ClientFlow flow = new ClientFlow(new UnityClientScenes(), launch);
+            SettingsService settings = new SettingsService(LocalSettingsStore.ForPlayer());
+            settings.Load();
+            ClientFlow flow = new ClientFlow(new UnityClientScenes(), launch, settings);
 
             try
             {

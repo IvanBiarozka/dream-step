@@ -12,7 +12,8 @@
     "DreamDuelArena.Bootstrap",
     "UniTask",
     "VContainer",
-    "DreamDuelArena.Diagnostics"
+    "DreamDuelArena.Diagnostics",
+    "DreamDuelArena.Infrastructure"
   ],
   "autoReferenced": false,
   "noEngineReferences": false,
